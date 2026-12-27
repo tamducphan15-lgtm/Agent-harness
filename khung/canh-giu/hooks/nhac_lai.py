@@ -1,5 +1,5 @@
 """Người dùng phải nhắc lại một điều. Hiểu câu nào là nhắc lại là việc của trợ lý (nó báo bằng _cong-cu/nhac-lai). Code lo phần còn lại:
-nhớ đã mấy lần, đã có luật chưa, bắt đề nghị khoá, thử khoá trên chính lỗi vừa rồi, và mỗi điều chỉ đề nghị một lần."""
+nhớ đã mấy lần, đã có luật chưa, nhắc cân nhắc khoá, thử khoá trên chính lỗi vừa rồi, và mỗi điều chỉ đề nghị một lần."""
 from chung import *
 
 SO_NHAC = LOGS / "nhac-lai.json"          # [{luc, dieu, lan, de_nghi}]
@@ -31,13 +31,14 @@ def nhac_lai(sid, dieu):
     o["de_nghi"] = o["de_nghi"] or khoa_
     ghi_json(SO_NHAC, ds[-200:])
     if not khoa_:
-        return "Đã ghi sổ. Sửa lỗi là đủ, không cần nói gì về việc ghi sổ." + ("" if o["lan"] >= 2 else " Đây là lần đầu, lần sau còn sai thì code sẽ bảo đề nghị khoá.")
+        return "Đã ghi sổ. Sửa lỗi là đủ, không cần nói gì về việc ghi sổ." + ("" if o["lan"] >= 2 else " Đây là lần đầu, lần sau còn sai thì code sẽ báo.")
     ph = doc_phien(sid)
     ph["phai_khoa"] = {"dieu": o["dieu"], "luc": bay_gio().timestamp(), "da_thu": False}
     ghi_json(tep_phien(sid), ph)
-    return (f"Người dùng đã phải nhắc điều này {o['lan']} lần: \"{o['dieu']}\". Sửa lỗi trước, rồi đề nghị khoá để code tự chặn: ghi dòng khoá vào _cho-duyet/luat-khoa, xong thì gọi riêng _cong-cu/xin-duyet. "
-            "Dạng `cam | cụm chữ sai / cụm chữ sai khác | - | lời nhắc`, hoặc `phai-co | cụm chữ phải có / cách viết khác | chỉ khi có chữ này | lời nhắc`. Lấy cụm chữ ngắn nhất gây ra lỗi (`chúng tôi`, không phải `chúng tôi cảm ơn`), tối đa 8 cụm. Cột ba là chữ chỉ có trong loại giấy tờ đó. Sợ khoá rộng quá thì vẫn cứ xin duyệt: code thử trên thư, tệp cũ và báo người dùng, họ quyết, đừng quyết thay. "
-            "Điều này không nhận ra được bằng chữ (giọng văn, cách ứng xử, giới hạn bằng số như tối đa 8% hay 120 chữ, ngày giờ) thì đừng khoá, nói với người dùng một câu là chưa khoá được và vì sao.")
+    return (f"Người dùng đã phải nhắc điều này {o['lan']} lần: \"{o['dieu']}\". Sửa lỗi trước. Khoá bằng code chỉ dành cho điều KHÔNG BAO GIỜ được sai: sai là mất tiền, sai cam kết với khách, sai pháp lý. "
+            "Xưng hô, giọng văn, trình bày thì không đề nghị khoá, cũng không cần nói gì thêm. Đúng loại không được sai thì đề nghị: ghi dòng khoá vào _cho-duyet/luat-khoa, xong thì gọi riêng _cong-cu/xin-duyet, người dùng quyết. "
+            "Dạng `cam | cụm chữ cấm / cụm chữ cấm khác | - | lời nhắc`, `phai-co | cụm chữ phải có / cách viết khác | chỉ khi có chữ này | lời nhắc`, hoặc giới hạn bằng số (%, tiền, ngày) `toi-da | giảm / giảm giá / chiết khấu / bớt | 8% | lời nhắc`, `toi-thieu | cọc / đặt cọc | 30% | lời nhắc`. "
+            "Cụm chữ ngắn, kê đủ các cách nói hay gặp (`lắp đặt / lắp / công lắp`), tối đa 8 cụm.")
 
 
 def ban_sai(ph):
@@ -59,8 +60,10 @@ def thu_khoa(dong):
 
 def loi_khoa(sid, dong):
     """Khoá sắp xin duyệt có chỗ dở: trả về lời nhắc cho trợ lý. Gọi bên trong khoa()."""
+    if any(d.strip().startswith("toi-") and not han_so([x.strip() for x in d.split("|")]) for d in dong):
+        return "dòng toi-da, toi-thieu sai mẫu. Đủ 4 cột, cột ba là một số kèm đơn vị %, đồng, nghìn, triệu, ngày hoặc tháng, ví dụ `toi-da | giảm giá / chiết khấu | 8% | lời nhắc`"
     if any(len(d.split("|")[1].split(" / ")) > 8 for d in dong if d.count("|") == 3):
-        return "dòng khoá quá nhiều cụm chữ, người dùng không đọc nổi. Giữ tối đa 8 cụm. Giới hạn bằng số (tối đa 8%, không quá 120 chữ) thì đừng liệt kê từng số: bỏ dòng khoá, xoá bản nháp và nói với người dùng là loại này chưa khoá bằng chữ được"
+        return "dòng khoá quá nhiều cụm chữ, người dùng không đọc nổi. Giữ tối đa 8 cụm. Giới hạn bằng số thì đừng liệt kê từng số, dùng `toi-da | giảm giá / chiết khấu | 8% | lời nhắc` hoặc `toi-thieu | cọc | 30% | lời nhắc`"
     ph = doc_phien(sid)
     pk = ph.get("phai_khoa") or {}
     if pk.get("luc", 0) < ph["luot"] or pk["da_thu"] or not ph.get("ban_sai") or any(soat_luat(x, dong) for x in ph["ban_sai"]):
@@ -68,17 +71,6 @@ def loi_khoa(sid, dong):
     pk["da_thu"] = True
     ghi_json(tep_phien(sid), ph)
     return "code đã thử dòng khoá này trên lần làm sai vừa rồi mà không bắt được. Sửa cụm chữ cho đúng chữ đã viết sai (hoặc cụm chữ bị thiếu) rồi gọi lại. Chắc là đã đúng thì gọi lại lần nữa là được"
-
-
-def quen_khoa(ph, cuoi):
-    """Cuối lượt: code đã bảo đề nghị khoá mà trợ lý không làm, cũng không nói gì."""
-    pk = ph.get("phai_khoa") or {}
-    if pk.get("luc", 0) < ph["luot"] or re.search(r"(?i)kho[áa]\b|khóa", cuoi):
-        return None
-    p, xong = CHO_DUYET / "luat-khoa", doc_json(LOGS / "xin-duyet-xong.json", {})
-    if (p.is_file() and p.stat().st_ctime >= ph["luot"] - 1) or (xong.get("luc", 0) >= ph["luot"] and "luat-khoa" in xong["tep"]):
-        return None
-    return f"người dùng đã phải nhắc lại \"{pk['dieu']}\" nhưng bạn chưa đề nghị khoá bằng code. Đặt dòng khoá vào _cho-duyet/luat-khoa rồi gọi _cong-cu/xin-duyet, hoặc nói một câu vì sao không khoá được"
 
 
 def hay_sai():

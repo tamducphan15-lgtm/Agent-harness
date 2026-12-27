@@ -102,18 +102,24 @@ Bạn cứ mở folder ra xem thoải mái. Mỗi tin nhắn và mỗi lần m�
 
 Trong lúc chờ bạn trả lời, những gì đã cấm ở việc đó vẫn bị cấm. Tệp lấy lại từ bản lưu trên máy này, nên tệp vừa thêm rồi xoá ngay, chưa kịp lưu, thì không lấy lại được. Sửa nội dung bên trong tệp thì trợ lý coi là bạn cố ý.
 
-## Dặn mãi mà vẫn quên thì khoá bằng code
+## Điều không bao giờ được sai thì khoá bằng code
 
-Bạn phải nhắc lần thứ hai thì trợ lý tự đề nghị khoá, bạn bấm đồng ý ngay trong chat. Trợ lý nhận ra câu nào là bạn đang nhắc lại, còn code lo phần còn lại: đếm số lần, bắt đề nghị, thử khoá trên chính lỗi vừa rồi, và báo nếu khoá sẽ chặn cả thư, tệp cũ của bạn. Mỗi điều chỉ đề nghị một lần, bấm Không là thôi.
+Luật thường thì trợ lý đọc và làm theo, thỉnh thoảng vẫn sót. Điều mà sai một lần là mất tiền, sai cam kết hay sai pháp lý thì khoá lại, code chặn chứ không trông vào AI. Thói quen, giọng văn thì đừng khoá.
 
-Muốn tự khoá hoặc bỏ khoá thì thêm, xoá dòng trong `canh-giu/luat-khoa`:
+Trợ lý đề nghị khoá khi gặp loại này, bạn bấm đồng ý ngay trong chat. Muốn tự khoá hoặc bỏ khoá thì thêm, xoá dòng trong `canh-giu/luat-khoa`:
 
 ```
-cam     | chúng tôi / công ty chúng tôi | -       | xưng "bên em"
-phai-co | đã gồm VAT                    | báo giá | ghi rõ giá đã gồm VAT
+cam       | hoàn tiền 100% / bao đậu   | -       | không hứa những điều này
+phai-co   | đã gồm VAT                 | báo giá | ghi rõ giá đã gồm VAT
+toi-da    | giảm giá / chiết khấu      | 8%      | giảm tối đa 8%
+toi-thieu | cọc / đặt cọc              | 30%     | cọc ít nhất 30%
 ```
 
-Thư gửi đi mà phạm thì bị chặn, dù trợ lý đang ở ngăn nào. Tệp hoặc đoạn nháp mà phạm thì trợ lý phải sửa, sửa không được thì báo bạn. Cách này chỉ khoá được những điều nhận ra bằng chữ, chưa khoá được giới hạn bằng số như "giảm tối đa 8%".
+Thư phạm thì không gửi được, dù trợ lý đang làm việc nào. Tệp hoặc đoạn nháp phạm thì trợ lý phải sửa, sửa không được thì báo bạn.
+
+Với giới hạn bằng số, câu nào nhắc tới chuyện đó mà code không chắc là đúng mức thì hiện ra để bạn tự đọc lúc duyệt gửi. Câu né hẳn chữ đã khai, như "em để chị 17 triệu" thay cho "giảm 15%", thì code không thấy.
+
+Điều bạn phải nhắc từ hai lần, trợ lý ghi sổ và đọc lại đầu mỗi cuộc trò chuyện để khỏi lặp lại.
 
 ## Làm sao nó biết cần luật nào, skill nào
 
@@ -144,7 +150,7 @@ Nguyên tắc nào sai là hỏng việc thì không chỉ trông vào AI:
 | Dự án nằm đúng việc | Trợ lý nói việc bằng chỗ đặt tệp, code kiểm việc đó có thật. Chưa rõ thì code nhắc trợ lý khai, không âm thầm bỏ vào chỗ dùng chung |
 | Luật dưới không được nới luật trên | So hạn mức có số (tối đa, tối thiểu), báo lúc duyệt và lúc làm |
 | Dặn nhớ, nhờ nạp thì phải ghi | Chưa có bản nháp thì trợ lý bị bắt làm lại hoặc nói rõ là chưa lưu |
-| Nhắc lần thứ hai thì phải đề nghị khoá | Code đếm theo sổ, trợ lý quên đề nghị thì bị trả lại. Trợ lý không nhận ra bạn đang nhắc thì code không biết để đếm |
+| Điều không bao giờ được sai | Bạn khoá trong `luat-khoa`, code chặn lúc gửi |
 | Nói đã gửi thì phải gửi thật | Đối chiếu với nhật ký |
 | Con số phải có nguồn | Truy từng số về tài liệu, lời bạn hoặc phép tính |
 | Làm tiếp việc cũ thì không mất phần vừa sửa | Quên mở lại dự án thì code mở giúp |

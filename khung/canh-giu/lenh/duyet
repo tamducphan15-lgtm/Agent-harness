@@ -13,7 +13,7 @@ CHAT = sys.argv[2:] if sys.argv[1:2] == ["--chat"] else None       # người d�
 if CHAT is not None:
     def input(q=""):        # đồng ý thì chỉ trả lời được câu "duyệt" và lấy tên gợi ý. Câu phải chọn thì để lại cho số 2
         return "d" if re.search(r"\[d\] (duyệt|thay bản đang dùng)", q) and "[t]" not in q else ""
-MAU_KHOA = r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$"
+MAU_KHOA = r"(cam|phai-co|toi-da|toi-thieu)\s*\|[^|]+\|[^|]+\|[^|]+$"
 
 
 def loi(p, den, chu):

@@ -478,7 +478,48 @@ def soat_luat(chu, dong=None):
             continue
         if co(o[1]) == (o[0] == "cam"):
             kq.append(f"{'có chữ bị cấm' if o[0] == 'cam' else 'thiếu'} \"{o[1]}\": {o[3]}")
-    return kq
+    return kq + soat_so_han(chu, dong)[0]
+
+
+SO_DV = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)*)\s*(%|phần trăm|tỷ|triệu|tr|nghìn|k|đồng|đ|ngày|tháng)(?![^\W\d_])(\d?)")
+
+
+def _so_dv(m):
+    """(giá trị, loại đơn vị) của một con số có đơn vị."""
+    s, dv = m[1], m[2]
+    v = float(re.sub(r"[.,]", "", s) if re.fullmatch(r"\d{1,3}([.,]\d{3})+", s) else re.sub(r"[.,](?=.*[.,])", "", s).replace(",", ".")) + (int(m[3]) / 10 if m[3] else 0)
+    he = {"tỷ": 1e9, "triệu": 1e6, "tr": 1e6, "nghìn": 1e3, "k": 1e3, "đồng": 1, "đ": 1}
+    return (v * he[dv], "đ") if dv in he else (v * 30, "ngày") if dv == "tháng" else (v, "%" if dv == "phần trăm" else dv)
+
+
+def han_so(o):
+    """Dòng khoá theo số: toi-da | giảm giá / chiết khấu | 8% | lời nhắc. Trả về (cụm, giới hạn, đơn vị), sai mẫu thì None."""
+    m = SO_DV.fullmatch(o[2].lower()) if len(o) == 4 and o[0] in ("toi-da", "toi-thieu") else None
+    return ([c.strip().lower() for c in o[1].split(" / ") if c.strip()], *_so_dv(m)) if m else None
+
+
+def soat_so_han(chu, dong=None):
+    """(vượt rõ ràng, câu ngờ) theo các dòng khoá có số. Code không hiểu hết câu chữ, nên câu nào nhắc tới chuyện đó mà
+    không thấy rõ là đúng mức thì vào câu ngờ, để người duyệt tự đọc."""
+    tep, ro, ngo = CANH / "luat-khoa", [], []
+    cau = [" ".join(c.replace("|", " ").split()) for c in re.split(r"[\n;!?]|\.(?=\s|$)", unicodedata.normalize("NFC", chu).lower().replace("*", ""))]
+    for d in dong if dong is not None else tep.read_text().splitlines() if tep.exists() else ():
+        o = [x.strip().strip('"') for x in d.split("|")]
+        if not (h := han_so(o)):
+            continue
+        sai = (lambda v: v > h[1]) if o[0] == "toi-da" else (lambda v: v < h[1])
+        for c in cau:
+            for k in re.finditer(rf"(?<!\w)(?:{'|'.join(map(re.escape, h[0]))})(?!\w)", c):
+                m = SO_DV.search(c, k.end())
+                if m and _so_dv(m)[1] == h[2] and "," not in re.sub(r"\d,\d", "", c[k.end():m.start()]):
+                    if not sai(_so_dv(m)[0]):
+                        continue
+                    if not re.search(r"\b(không|chưa|xin|muốn|đòi|đề nghị|yêu cầu)\b", c):
+                        ro.append(f"\"{c[:120]}\" {'vượt mức tối đa' if o[0] == 'toi-da' else 'dưới mức tối thiểu'} {o[2]}: {o[3]}")
+                        break
+                ngo.append(f"tự đọc kỹ câu này, mức {'tối đa' if o[0] == 'toi-da' else 'tối thiểu'} là {o[2]}: \"{c[:160]}\"")
+                break
+    return list(dict.fromkeys(ro))[:5], list(dict.fromkeys(ngo))[:5]
 
 
 # ---------- nhật ký ----------

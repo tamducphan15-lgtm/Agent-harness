@@ -30,9 +30,12 @@ def mo_ta(ds):
         chu = p.read_text(errors="replace") if str(o) == "luat-khoa" else chu_luu(p)
         if str(o) == "luat-khoa":
             for o in ([x.strip().strip('"') for x in d.split("|")] for d in chu.splitlines() if d.strip() and not d.lstrip().startswith("#")):
-                if len(o) == 4 and o[0] in ("cam", "phai-co"):
+                if han_so(o):
+                    ra.append(f"KHOÁ BẰNG CODE: {' / '.join(han_so(o)[0])} {'tối đa' if o[0] == 'toi-da' else 'tối thiểu'} {o[2]}. Lý do: {o[3]}. Vượt mức rõ ràng thì không gửi được, câu nào code không chắc thì hiện ra cho bạn đọc lúc duyệt gửi.")
+                elif len(o) == 4 and o[0] in ("cam", "phai-co"):
                     cum = " hoặc ".join(f'"{c.strip()}"' for c in o[1].split(" / ") if c.strip())
                     ra.append(f"KHOÁ BẰNG CODE: {'không được có' if o[0] == 'cam' else 'phải có'} chữ {cum}" + (f", mỗi khi nhắc tới \"{o[2]}\"" if o[2] != "-" else "") + f". Lý do: {o[3]}. Thư phạm thì không gửi được, tệp phạm thì trợ lý phải sửa.")
+            ra.append("  Chỉ nên đồng ý nếu đây là điều KHÔNG BAO GIỜ được sai. Còn chỉ là thói quen thì bấm Không, trợ lý vẫn nhớ.")
             bi, tong = thu_khoa(chu.splitlines())
             if bi:
                 ra.append(f"  ⚠ Thử trên {tong} thư và tệp đã làm thì {bi} cái phạm. Nếu những cái đó vốn đúng thì khoá này quá rộng, nên bấm Không.")

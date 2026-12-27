@@ -51,7 +51,7 @@ def nguoi_nhan(inp):
 
 def canh_bao_gui(sid, ph, inp):
     """Những điều người duyệt cần để ý, do code tự soát."""
-    cb, loi = [], "\n".join(g[1] for g in ph["de_bai"])
+    cb, loi = soat_so_han("\n".join(chu_trong(inp)))[1], "\n".join(g[1] for g in ph["de_bai"])
     tin = loi + "\n".join(map(chu_luu, tep_nguon()))
     if la := [e for e in nguoi_nhan(inp) if e.lower() not in tin.lower()]:
         cb.append("địa chỉ không có trong _du-lieu/ hay lời bạn: " + ", ".join(la))
