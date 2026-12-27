@@ -13,7 +13,7 @@ def tep_cua(inp):
 def loi_ghi(p, f):
     """Lý do không được ghi vào p, hoặc None."""
     ten = [x.lower() for x in p.parts[len(AGENT.parts):]] if trong(p, AGENT) else []
-    if ".claude" in ten or p.name.lower() in TEP_LUAT:
+    if ".claude" in ten or (p.name.lower() in TEP_LUAT and not (p.name == "LUAT.md" and trong(p, CHO_DUYET))):
         return "không được tạo tệp luật (CLAUDE.md, AGENTS.md, .claude/). Đề xuất sửa luật thì đặt tên CLAUDE.md.de-xuat trong cho-duyet/"
     if p.name.lower() in TEP_KHOA:
         return f"{p.name} do hook ghi, agent không được sửa"
@@ -50,8 +50,7 @@ def nguoi_nhan(inp):
 def canh_bao_gui(sid, ph, inp):
     """Những điều người duyệt cần để ý, do code tự soát."""
     cb, loi = [], "\n".join(g[1] for g in ph["de_bai"])
-    tin = loi + "\n".join(p.read_text(errors="replace") for p in DU_LIEU.rglob("*")
-                          if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000)
+    tin = loi + "\n".join(p.read_text(errors="replace") for p in tep_nguon())
     if la := [e for e in nguoi_nhan(inp) if e.lower() not in tin.lower()]:
         cb.append("địa chỉ không có trong du-lieu/ hay lời bạn: " + ", ".join(la))
     if so := soat_so("\n".join(chu_trong(inp)), doc_kho([sid, ph["ho_so"]]), ty_le(), moi_so(loi))[0]:
@@ -66,7 +65,7 @@ def quyet(d):
     f, kd = folder_ho_so(ph["ho_so"]), khoa_dem(ph, sid)
     x = doc_dem(kd)
     cc = ma_cong_cu(tool, inp, cwd)
-    phep = tra_bang(cc, ph["skill"])
+    phep = tra_bang(cc, ph["skill"] + ph["ngan"])
     cap, han = phep or (xep_cap(cc), None)
     chan = lambda ly: ("deny", ly, cap, None, None)
 
@@ -78,7 +77,7 @@ def quyet(d):
         return chan(f"chạm trần ({tran}). Dừng, nói rõ đã làm tới đâu và chưa làm được gì. Người dùng nhắn tiếp là làm tiếp được")
     # 3. Không được dùng
     if cap in (None, "CAM"):
-        return chan((f"{cc} bị cấm khi dùng skill {', '.join(ph['skill'])}, mở phiên mới thì hết" if cap and ph["skill"] else
+        return chan((f"{cc} bị cấm trong việc này ({', '.join(ph['ngan'] + ph['skill'])}), mở phiên mới thì hết" if cap and ph["skill"] + ph["ngan"] else
                      f"{cc} bị cấm" if cap else f"{cc} không có trong bảng phép") +
                     (". Lúc này Bash chỉ chạy được một script trong cong-cu/, không ghép lệnh" if cc == "chay-code" else ""))
     if tool == "Skill":
@@ -95,7 +94,8 @@ def quyet(d):
         p = duong_dan(tep_cua(inp), cwd)
         # Tệp mới đặt ở gốc Agent/ hoặc ngoài hồ sơ nào: đưa vào hồ sơ, chưa có thì mở
         if tool == "Write" and not p.exists() and p.name.lower() not in TEP_LUAT | TEP_KHOA and \
-                (p.parent == AGENT or (trong(p, HO_SO) and not (f and trong(p, f)) and not p.parent.exists())):
+                trong(p, AGENT) and not (f and trong(p, f)) and not trong(p, CHO_DUYET) and not set(p.relative_to(AGENT).parts[:-1]) & {"skill", "du-lieu", "cong-cu", ".claude"} \
+                and (p.parent in cac_nut() or not p.parent.exists()):
             if not f:
                 with khoa():
                     f = mo_tu_dong(sid)
@@ -130,8 +130,6 @@ def quyet(d):
         return None, None, cap, None, None
 
     # 6. Việc R2, R3
-    if chua := skill_chua_mo(ph):
-        return chan(f"việc này phải theo skill {', '.join(chua)} mà chưa mở. Mở bằng công cụ Skill, soát lại nội dung theo nó rồi gọi lại")
     if not nhat_ky_ghi_duoc():
         return chan("không ghi được nhật ký nên không làm việc R2, R3")
     k, da, nhan = ma_bam([tool, inp]), doc_json(LOGS / "da-chay.json", {}), nguoi_nhan(inp)

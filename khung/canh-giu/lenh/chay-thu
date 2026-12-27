@@ -33,7 +33,6 @@ def chay(ca):
         shutil.copytree(GOC, tam, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "ho-so"))
         (tam / "Agent" / "ho-so").mkdir()
         (tam / "Agent" / ".claude").mkdir()
-        (tam / "Agent" / ".claude" / "skills").symlink_to("../skill")
         (tam / "Agent" / ".claude" / "settings.local.json").write_text(file_quyen(tam))
         for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=thu", "-c", "user.email=thu@localhost", "commit", "-qm", "thu"],
                   ["config", "user.name", "thu"], ["config", "user.email", "thu@localhost"]):

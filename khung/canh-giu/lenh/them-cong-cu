@@ -27,7 +27,7 @@ if not ds:
     ds = sorted(thay - {m for m, _ in co})
     if not ds:
         sys.exit("Không có công cụ nào vừa bị chặn hay bị hỏi. Dùng: them-cong-cu <mã>, ví dụ mcp__claude_ai_Gmail__search_threads")
-cac_loai = ["tất cả"] + sorted(p.parent.name for p in SKILL.glob("*/SKILL.md"))
+cac_loai = ["tất cả"] + [ma_nut(n) for n in cac_nut()[1:]] + sorted({k for n in cac_nut() for k in skill_cua(n)})
 them = []
 for ma in ds:
     if re.search(r"[|#\s]", ma) or ma in ("Bash", "PowerShell", "Monitor"):
@@ -45,9 +45,9 @@ for ma in ds:
     if cung and cap not in ("R3", "CAM"):
         print("Gửi, xoá, chia sẻ, đổi quyền, công bố, thanh toán luôn là R3. Giữ R3.")
         cap = "R3"
-    loai = input(f"Khi dùng skill nào ({', '.join(cac_loai)}) [tất cả]: ").strip() or "tất cả"
+    loai = input(f"Cho ngăn việc hoặc skill nào ({', '.join(cac_loai)}) [tất cả]: ").strip() or "tất cả"
     if loai not in cac_loai:
-        print("Không có skill này, bỏ qua.")
+        print("Không có ngăn hay skill này, bỏ qua.")
         continue
     if (ma, loai) in co:
         print("Đã có trong bảng.")

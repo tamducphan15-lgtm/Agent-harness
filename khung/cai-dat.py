@@ -9,9 +9,9 @@ DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly").resolve()
 # Phần của khung: luôn thay bằng bản mới
 CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-giu/file-quyen.json", "canh-giu/bang-phep",
              "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau", "canh-giu/bo-thu/chung",
-             "Agent/CLAUDE.md", "Agent/skill/_mau.md", "Agent/cong-cu/mo-ho-so", "Agent/cong-cu/tra-cuu", "Agent/cong-cu/tinh"]
+             "canh-giu/mau-skill.md", "Agent/CLAUDE.md", "Agent/cong-cu/mo-ho-so", "Agent/cong-cu/tra-cuu", "Agent/cong-cu/tinh"]
 # Phần của người dùng: chỉ tạo khi chưa có, không bao giờ ghi đè
-CUA_BAN = ["Agent/luat/cua-toi.md", "Agent/luat/theo-viec.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
+CUA_BAN = ["Agent/LUAT.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
 
 if str(DICH).startswith("/mnt/") or KHUNG in (DICH, *DICH.parents):
     sys.exit(f"Không đặt trợ lý ở {DICH} được.")
@@ -83,7 +83,7 @@ for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep"):      # tệp của khung mà
         cat.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(DICH / x, cat)
         print(f"Bạn đã sửa {x}, tệp này thuộc về khung nên được thay mới. Bản của bạn cất ở {cat}. "
-              f"Phần muốn giữ hãy chép sang {'Agent/luat/cua-toi.md' if 'CLAUDE' in x else 'canh-giu/bang-phep-cua-toi'}.")
+              f"Phần muốn giữ hãy chép sang {'Agent/LUAT.md' if 'CLAUDE' in x else 'canh-giu/bang-phep-cua-toi'}.")
 for x in CUA_KHUNG:
     a, b = KHUNG / x, DICH / x
     b.parent.mkdir(parents=True, exist_ok=True)
@@ -101,12 +101,12 @@ for x in CUA_BAN:
 if cu:
     bao, them, phep, cat = cu
     if them:
-        with open(DICH / "Agent/luat/cua-toi.md", "a") as f:
+        with open(DICH / "Agent/LUAT.md", "a") as f:
             f.write("\n".join(["", *them]) + "\n")
     if phep:
         with open(DICH / "canh-giu/bang-phep-cua-toi", "a") as f:
             f.write("\n".join(phep) + "\n")
-    print("Đã chuyển sang cách sắp mới: " + ", ".join(bao) + (f"; {len(them)} dòng luật bạn tự thêm sang luat/cua-toi.md" if them else "") +
+    print("Đã chuyển sang cách sắp mới: " + ", ".join(bao) + (f"; {len(them)} dòng luật bạn tự thêm sang LUAT.md" if them else "") +
           (f"; {len(phep)} dòng quyền sang bang-phep-cua-toi" if phep else "") + f". Bản cũ cất ở {cat}")
 # Sổ bài học của bản cũ: chuyển các dòng còn hạn sang luật
 so = DICH / "Agent" / "bai-hoc.md"
@@ -118,31 +118,38 @@ if so.exists():
             if not han or han[1] >= nay:
                 luat.append(f"- {m[2]}" + (f" (tới hết {han[1]})" if han else ""))
     if luat:
-        with open(DICH / "Agent/luat/cua-toi.md", "a") as f:
+        with open(DICH / "Agent/LUAT.md", "a") as f:
             f.write("\n".join(["", *luat]) + "\n")
     cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
     cat.mkdir(parents=True, exist_ok=True)
     shutil.move(str(so), str(cat / "bai-hoc.md"))
-    print(f"Đã chuyển {len(luat)} bài học sang luat/cua-toi.md. Bản cũ cất ở {cat}")
+    print(f"Đã chuyển {len(luat)} bài học sang LUAT.md. Bản cũ cất ở {cat}")
 nhap = DICH / "Agent" / "cho-duyet" / "bai-hoc.md"       # bài học đang chờ duyệt
 if nhap.exists():
-    moi_ = [f"- {m[1]}" for d in nhap.read_text().splitlines() if (m := re.match(r"\[[^\]]*\]\s*(.+)", d))]
-    (nhap.parent / "luat").mkdir(exist_ok=True)
-    with open(nhap.parent / "luat" / "cua-toi.md", "a") as f:
-        f.write("\n".join(moi_) + "\n")
+    with open(nhap.parent / "LUAT.md", "a") as f:
+        f.writelines(f"- {m[1]}\n" for d in nhap.read_text().splitlines() if (m := re.match(r"\[[^\]]*\]\s*(.+)", d)))
     nhap.unlink()
+# Folder luat/ của bản cũ: gộp vào LUAT.md ở gốc cây
+for goc in (DICH / "Agent", DICH / "Agent" / "cho-duyet"):
+    dong = [d.strip() for x in ("cua-toi.md", "theo-viec.md") if (goc / "luat" / x).exists() for d in (goc / "luat" / x).read_text().splitlines() if d.startswith("- ")]
+    if (goc / "luat").is_dir():
+        if dong:
+            with open(goc / "LUAT.md", "a") as f:
+                f.write("\n".join(["", *dong]) + "\n")
+        cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
+        cat.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(goc / "luat"), str(cat / f"luat-{goc.name}"))
+        print(f"Đã gộp {len(dong)} luật vào {'LUAT.md' if goc.name == 'Agent' else 'cho-duyet/LUAT.md'}. Muốn xếp chúng vào từng ngăn việc thì nhờ trợ lý: \"Xếp lại luật và skill thành cây việc giúp mình\".")
+(DICH / "Agent" / "skill" / "_mau.md").unlink(missing_ok=True)
 for x in ("ho-so", "cho-duyet", "du-lieu", ".claude"):
     (DICH / "Agent" / x).mkdir(parents=True, exist_ok=True)
-noi = DICH / "Agent" / ".claude" / "skills"     # Claude Code tự nhận skill qua folder này
-if not noi.exists() and not noi.is_symlink():
-    noi.symlink_to("../skill")
 for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/cong-cu").iterdir()]:
     p.chmod(0o755)
 tep_moc.write_text(json.dumps({"ten": moc["ten"], **{x: bam(DICH / x) for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep")}}, ensure_ascii=False))
 (DICH / ".gitignore").write_text("agent-logs/\nthu-vien/\nAgent/.claude/\n__pycache__/\ncanh-giu/bo-thu/ket-qua/\n")
 
 sys.path.insert(0, str(DICH / "canh-giu" / "hooks"))
-from chung import AGENT, CANH, bay_gio, cau_hinh_hook, file_quyen, git, tao_muc_luc
+from chung import AGENT, CANH, bay_gio, cau_hinh_hook, file_quyen, git, noi_skill, tao_muc_luc
 
 # Gắn vào Claude Code. Giữ nguyên mọi hook khác, chỉ thay phần của mình.
 nha = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
@@ -181,6 +188,7 @@ if subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib"
 
 # Điểm khôi phục: git chỉ nằm trên máy này, không nối đi đâu
 tao_muc_luc()
+noi_skill()
 if not (DICH / ".git").exists():
     git("init", "-q")
     git("config", "user.name", moc["ten"])

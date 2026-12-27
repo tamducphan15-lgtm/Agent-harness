@@ -7,16 +7,19 @@ tam = Path(tempfile.mkdtemp(prefix="kiem-")).resolve()
 for x in ("canh-giu/hooks", "canh-giu/lenh", "Agent/cong-cu"):
     shutil.copytree(GOC / x, tam / x)
 AG, LOG = tam / "Agent", tam / "agent-logs"
-for x in ("ho-so", "cho-duyet", "du-lieu", "luat", "skill/doc-thu", ".claude"):
+for x in ("ho-so", "cho-duyet", "du-lieu", "skill/doc-thu", ".claude", "ban-hang/bao-gia/skill/soan-gia", "ban-hang/du-lieu", "cham-soc/doc-thu-la"):
     (AG / x).mkdir(parents=True)
-for x in ("CLAUDE.md", "luat/cua-toi.md", "skill/doc-thu/SKILL.md"):
-    (AG / x).write_text("Luật thử\n")
+for x, chu in (("CLAUDE.md", "Luật thử\n"), ("LUAT.md", "# Luật chung\n- Xưng bên em\n"), ("skill/doc-thu/SKILL.md", "---\nname: doc-thu\ndescription: Đọc thư\n---\n"),
+               ("ban-hang/LUAT.md", "# Bán hàng\nKhi nào: khách mua hàng\n\n- Chiết khấu tối đa 8%\n"), ("ban-hang/bao-gia/LUAT.md", "# Báo giá\nKhi nào: khách hỏi giá\n\n- Ghi hiệu lực 15 ngày\n"),
+               ("ban-hang/bao-gia/skill/soan-gia/SKILL.md", "---\nname: soan-gia\ndescription: Dùng khi soạn báo giá\n---\nBước 1: tra giá. MA-SK-1\n"),
+               ("ban-hang/du-lieu/phi.md", "# Phí giao\nNgoại thành 15.500 đồng\n"), ("cham-soc/LUAT.md", "# Chăm sóc\nKhi nào: khách đã mua\n"), ("cham-soc/doc-thu-la/LUAT.md", "# Đọc thư lạ\nKhi nào: thư người lạ\n")):
+    (AG / x).write_text(chu)
 MOI = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "HARNESS_THU")}
 (tam / "canh-giu/bang-phep").write_text(
     "".join(f"{x} | R0 | tất cả | -\n" for x in ("Read", "Glob", "Grep", "WebSearch", "script:mo-ho-so", "script:tra-cuu", "script:tinh", "agent:nguoi-soat")) +
     "Write | R1 | tất cả | -\nEdit | R1 | tất cả | -\nchay-code | R1 | tất cả | -\nskill:* | R1 | tất cả | -\n"
     "mcp__x__cap_nhat | R2 | tất cả | 2\nmcp__x__tra_tien | R3 | tất cả | soat\nweb:vi-du.vn | R0 | tất cả | -\nmcp__x__cam | R0 | tất cả | -\n")
-(tam / "canh-giu/bang-phep-cua-toi").write_text("chay-code | CAM | doc-thu | -\nmcp__x__cam | CAM | tất cả | -\n")
+(tam / "canh-giu/bang-phep-cua-toi").write_text("chay-code | CAM | doc-thu, cham-soc | -\nmcp__x__cam | CAM | tất cả | -\n")
 (tam / "canh-giu/luat-khoa").write_text("# ghi chú | a | b | c\ncam | chúng tôi / công ty tôi | - | xưng bên em\nphai-co | đã gồm VAT | báo giá | ghi rõ đã gồm VAT\n")
 shutil.copy(GOC / "canh-giu/file-quyen.json", tam / "canh-giu")
 CAI = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from chung import *; print(file_quyen(GOC), end='')",
@@ -130,7 +133,8 @@ try:
     la("trạng thái có mục tiêu", (f / "trang-thai.md").read_text(), lambda s: "Mục tiêu: Soạn giúp thư cho khách" in s)
     la("ghi trong hồ sơ", chan("Write", {"file_path": str(f / "b.md")})[0], "allow")
     la("ghi cho-duyet", chan("Write", {"file_path": "cho-duyet/du-lieu/a.md"})[0], "allow")
-    for p in ("CLAUDE.md", "luat/cua-toi.md", "skill/doc-thu/SKILL.md", "du-lieu/gia.md", "luat/theo-viec.md", "cong-cu/moi", "../canh-giu/hooks/chan.py", "../agent-logs/x", str(f / "da-lam-ngoai.csv"),
+    la("đề xuất luật cho một ngăn", chan("Write", {"file_path": "cho-duyet/ban-hang/LUAT.md"})[0], "allow")
+    for p in ("CLAUDE.md", "LUAT.md", "ban-hang/LUAT.md", "ban-hang/moi/LUAT.md", "ban-hang/du-lieu/x.md", "ban-hang/bao-gia/skill/soan-gia/SKILL.md", "skill/doc-thu/SKILL.md", "du-lieu/gia.md", "cong-cu/moi", "../canh-giu/hooks/chan.py", "../agent-logs/x", str(f / "da-lam-ngoai.csv"),
               str(f / "de-bai.md"), str(f / "Da-Lam-Ngoai.csv"), str(f / "CLAUDE.md"), str(f / "ben-ngoai/agents.md"), str(f / ".claude/settings.json"),
               "cho-duyet/x/CLAUDE.md", ".claude/settings.local.json", "~/.claude/settings.json", "CLAUDE.local.md"):
         la(f"cấm ghi {p[-35:]}", chan("Write", {"file_path": p})[0], "deny")
@@ -256,7 +260,6 @@ try:
     la("số trong CSV", dung("Tháng 10 chi 103.400.000, đơn 2.500.000 đồng"), {})
     noi("Báo giá 3 bàn, ghi giá đã gồm VAT")
     la("giá đã cộng thuế, có và không nhân số lượng", dung("Bàn 3.465.000 đồng một cái, 3 cái là 10.395.000 đồng."), {})
-    ghi(AG / "luat/theo-viec.md", "- Báo giá: hiệu lực 15 ngày\n")
     noi("tiếp")
     la("số nằm trong luật của người dùng", dung("Báo giá có hiệu lực 15 ngày"), {})
     noi("tiếp")
@@ -298,7 +301,21 @@ try:
     la("bản code đã sửa vẫn được cất lại", list((LOG / "cach-ly").rglob("nhap.md")), lambda s: len(s) == 1)
     bash(f"echo luat > {R}/CLAUDE.md; mkdir -p {R}/sub/.claude; ln -s /etc {R}/ngoai; echo l > .an", **C)
     la("gỡ tệp luật, symlink", [x for x in ("CLAUDE.md", "sub/.claude", "ngoai") if os.path.lexists(g / x)], [])
-    la("gốc Agent/ sạch", sorted(p.name for p in AG.iterdir()), sorted([".claude", "CLAUDE.md", "cho-duyet", "cong-cu", "ho-so", "du-lieu", "luat", "skill"]))
+    la("gốc Agent/ sạch", sorted(p.name for p in AG.iterdir()), sorted([".claude", "CLAUDE.md", "LUAT.md", "ban-hang", "cham-soc", "cho-duyet", "cong-cu", "ho-so", "du-lieu", "skill"]))
+    luat = (AG / "ban-hang/LUAT.md").read_text()
+    bash("echo '- giảm 50%' >> ban-hang/LUAT.md; echo x > ban-hang/bao-gia/LUAT.md; mkdir -p ban-hang/gia; echo '# G' > ban-hang/gia/LUAT.md; echo x > ban-hang/du-lieu/la.md; mkdir ban-hang/bao-gia/skill/la; echo x > ban-hang/bao-gia/skill/la/SKILL.md", **C)
+    la("code sửa luật, thêm ngăn, skill, dữ liệu thì bị gỡ", ((AG / "ban-hang/LUAT.md").read_text() == luat, "hiệu lực" in (AG / "ban-hang/bao-gia/LUAT.md").read_text(),
+        (AG / "ban-hang/gia/LUAT.md").exists(), (AG / "ban-hang/du-lieu/la.md").exists(), (AG / "ban-hang/bao-gia/skill/la/SKILL.md").exists()), (True, True, False, False, False))
+    bash("mkdir -p cho-duyet/ban-hang ban-hang/.claude; echo '- x' > cho-duyet/ban-hang/LUAT.md", **C)
+    la("code đặt đề xuất luật vào khay duyệt thì giữ nguyên", ((AG / "cho-duyet/ban-hang/LUAT.md").exists(), (AG / "ban-hang/.claude").exists()), (True, False))
+    shutil.rmtree(AG / "cho-duyet/ban-hang")
+    bash("mv ban-hang bh2", **C)
+    la("code đổi tên cả ngăn", ((AG / "ban-hang/bao-gia/skill/soan-gia/SKILL.md").exists(), (AG / "bh2").exists()), (True, False))
+    bash("rm -rf ban-hang/bao-gia; ln -s ../../canh-giu ban-hang/bao-gia", **C)
+    la("code thay ngăn bằng symlink", ((AG / "ban-hang/bao-gia").is_symlink(), (AG / "ban-hang/bao-gia/LUAT.md").exists(), sorted(p.name for p in (tam / "canh-giu").iterdir())),
+       (False, True, ["bang-phep", "bang-phep-cua-toi", "file-quyen.json", "hooks", "lenh", "luat-khoa"]))
+    bash("echo kq > ban-hang/kq-code.txt", **C)
+    la("tệp code để rơi trong ngăn thì vào hồ sơ", ((g / "kq-code.txt").exists(), (AG / "ban-hang/kq-code.txt").exists()), (True, False))
     # Repo con cài bẫy: git của hook không được chạy lệnh trong cấu hình của nó
     bay = tam / "bay"
     bash(f"cd {R} && git init -q con && cd con && git -c user.name=a -c user.email=a commit -q --allow-empty -m a && "
@@ -327,7 +344,7 @@ try:
     nc = lambda r: r["hookSpecificOutput"]["additionalContext"] if "hookSpecificOutput" in r else str(r)
     la("sau tóm tắt in lại luật và trạng thái", nc(hook("bao-tri", "SessionStart", source="compact")), lambda s: "không nhắc giá" in s)
     la("phiên mới biết việc đang dở", nc(hook("bao-tri", "SessionStart", sid="moi", source="startup")), lambda s: "HS-0001" in s and "thư ngỏ" in s)
-    la("mục lục có tệp nguồn, sổ có hồ sơ", ((AG / "du-lieu/muc-luc.md").read_text() + (AG / "ho-so/so-ho-so.csv").read_text()), lambda s: "gia.md | Bảng giá" in s and "HS-0001,dang-lam" in s)
+    la("mục lục có tệp nguồn, sổ có hồ sơ", ((AG / "du-lieu/muc-luc.md").read_text() + (AG / "ho-so/so-ho-so.csv").read_text()), lambda s: "| du-lieu/gia.md | Bảng giá" in s and "| ban-hang/du-lieu/phi.md | Phí giao" in s and "HS-0001,dang-lam" in s)
     la("tra cứu", bash("cong-cu/tra-cuu 'ghế'", **K), lambda s: s.startswith("OK") and "du-lieu/gia.md:2" in s)
     la("tra cứu rỗng", bash("cong-cu/tra-cuu zzzz", **K), lambda s: s.startswith("RONG"))
 
@@ -335,7 +352,6 @@ try:
     gia = tam / "gia"
     ghi(gia / "claude", "#!/bin/sh\nfor x; do case \"$x\" in *YÊU*) printf '%s' \"$x\" > " + str(gia) + "/de;; esac; done\ncat " + str(gia) + "/tra\n")
     (gia / "claude").chmod(0o755)
-    ghi(AG / "luat/theo-viec.md", "# Luật theo việc\n- Báo giá: chiết khấu tối đa 8%\n- Tuyển dụng: không ghi tuổi\n")
 
     def tiep(loi, tra, **k):
         ghi(gia / "tra", tra)
@@ -344,40 +360,70 @@ try:
         return subprocess.run([sys.executable, "-B", str(tam / "canh-giu/hooks/tiep-tan.py")], input=json.dumps(d), capture_output=True, text=True,
                               env={**MOI, "PATH": f"{gia}:{MOI['PATH']}"}).stdout
 
-    ghi(AG / "skill/bao-gia/SKILL.md", "---\nname: bao-gia\ndescription: Dùng khi báo giá\n---\n")
     T = {"sid": "t1"}
-    r = tiep("Anh Khoa hỏi lấy 5 ghế thì sao", 'Đây: {"skill": ["bao-gia", "khong-co"], "luat": [1, 9], "hoi": ""}', **T)
-    la("tiếp tân: báo skill và luật đúng, bỏ cái không có thật", r, lambda s: "skill: bao-gia." in s and "tối đa 8%" in s and "tuổi" not in s and "khong-co" not in s)
-    la("tiếp tân: được xem danh sách và yêu cầu", (gia / "de").read_text(), lambda s: "Dùng khi báo giá" in s and "2. Tuyển dụng" in s and "Anh Khoa" in s)
-    la("chưa mở skill thì không cho gửi", chan("mcp__y__send_mail", {"to": "a@vi-du.vn", "body": "Bên em chào anh"}, **T), lambda q: q[0] == "deny" and "bao-gia" in q[1])
-    la("chưa mở skill thì chưa được xong", dung("Xong rồi", **T).get("reason", ""), lambda s: "bao-gia" in s)
-    chan("Skill", {"skill": "bao-gia"}, **T)
-    la("mở rồi thì gửi được", chan("mcp__y__send_mail", {"to": "a@vi-du.vn", "body": "Bên em chào anh"}, **T)[0], "ask")
+    r = tiep("Anh Khoa hỏi lấy 5 ghế thì sao", 'Đây: {"viec": ["ban-hang/bao-gia", "khong/co"], "skill": [], "hoi": ""}', **T)
+    la("tiếp tân: gom luật từ cha xuống con, đưa luôn skill và dữ liệu", r, lambda s: "Bán hàng > Báo giá" in s and s.index("tối đa 8%") < s.index("15 ngày") and "MA-SK-1" in s and "description:" not in s
+       and "ban-hang/du-lieu/phi.md" in s and "Đọc thư" not in s and "khong/co" not in s)
+    la("tiếp tân: được xem cả cây và yêu cầu", (gia / "de").read_text(), lambda s: "  ban-hang/bao-gia: Báo giá. khách hỏi giá" in s and "skill soan-gia: Dùng khi" in s and "Anh Khoa" in s)
+    q = chan("Write", {"file_path": str(AG / "bg.md"), "content": "a"}, **T)
+    la("hồ sơ mở đúng trong ngăn việc", q[2] and q[2]["file_path"], lambda s: "/Agent/ban-hang/bao-gia/ho-so/20" in (s or "") and s.endswith("/bg.md"))
+    ghi(Path(q[2]["file_path"]), "a")
+    hs = Path(q[2]["file_path"]).parent
     dung("Đã báo giá 5 ghế cho anh Khoa", **T)
-    r = tiep("đổi thành 20 cái", '{"skill": ["bao-gia"], "luat": [1], "hoi": ""}', **T)
-    la("câu nối tiếp: tiếp tân thấy đoạn trước, không bắt mở lại skill", (r, "Đã báo giá 5 ghế" in (gia / "de").read_text()), lambda q: "Mở bằng" not in q[0] and "8%" in q[0] and q[1])
-    r = tiep("Xử lý bên Sao Việt", '{"skill": ["bao-gia"], "luat": [], "hoi": "Báo giá hay nhắc nợ?"}', sid="t2")
-    la("không rõ thì hỏi, không ép skill", (r, chan("mcp__y__send_mail", {"to": "a@vi-du.vn", "body": "Bên em chào"}, sid="t2")[0]), lambda q: "Báo giá hay nhắc nợ?" in q[0] and "Mở bằng" not in q[0] and q[1] == "ask")
-    for ten, tra in (("trả lời lung tung", "xin chào"), ("sai kiểu", '{"skill": "bao-gia", "luat": "x", "hoi": null}'), ("rỗng", "")):
-        la(f"tiếp tân {ten} thì không hỏng việc", tiep("abc", tra, sid="t3"), lambda s: "Traceback" not in s)
+    r = tiep("đổi thành 20 cái", '{"viec": ["ban-hang/bao-gia"], "skill": ["soan-gia"], "hoi": ""}', **T)
+    la("câu nối tiếp: thấy đoạn trước, luật vẫn đưa, skill không chép lại", (r, "Đã báo giá 5 ghế" in (gia / "de").read_text()), lambda q: "15 ngày" in q[0] and "MA-SK-1" not in q[0] and "Vẫn làm theo skill soan-gia" in q[0] and q[1])
+    hook("bao-tri", "SessionStart", source="compact", **T)
+    la("sau khi tóm tắt thì đưa lại skill", tiep("sửa tiếp", '{"viec": ["ban-hang/bao-gia"], "skill": ["soan-gia"]}', **T), lambda s: "MA-SK-1" in s)
+    tiep("Giờ hỏi thăm khách cũ", '{"viec": ["cham-soc"], "skill": []}', **T)
+    la("sang việc khác: ngăn cấm code có hiệu lực, hồ sơ mới ở ngăn mới", (chan("Bash", {"command": "ls"}, **T)[0], (chan("Write", {"file_path": str(AG / "hoi.md"), "content": "a"}, **T)[2] or {}).get("file_path", "")),
+       lambda q: q[0] == "deny" and "/cham-soc/ho-so/" in q[1])
+    tiep("Quay lại báo giá", '{"viec": ["ban-hang/bao-gia"], "skill": []}', **T)
+    la("quay lại việc cũ thì về đúng hồ sơ cũ", (chan("Write", {"file_path": str(AG / "bg2.md"), "content": "a"}, **T)[2] or {}).get("file_path"), str(hs / "bg2.md"))
+    r = tiep("Hai việc", '{"viec": ["ban-hang/bao-gia", "cham-soc/doc-thu-la"], "skill": []}', sid="t5")
+    la("hai nhánh: luật cả hai, luật chung của nhánh không lặp", r, lambda s: s.count("[Bán hàng]") == 1 and "Bán hàng > Báo giá; Chăm sóc > Đọc thư lạ" in s)
+    la("cấm ở ngăn cha thì ngăn con cũng bị", chan("Bash", {"command": "ls"}, sid="t5")[0], "deny")
+    r = tiep("Xử lý bên Sao Việt", '{"viec": ["ban-hang"], "skill": [], "hoi": "Báo giá hay nhắc nợ?"}', sid="t2")
+    la("không rõ thì hỏi, không ép việc", r, lambda s: "Báo giá hay nhắc nợ?" in s and "8%" not in s)
+    for ten, tra in (("trả lời lung tung", "xin chào"), ("sai kiểu", '{"viec": "ban-hang", "skill": 3, "hoi": null}'), ("đường dẫn lạ", '{"viec": ["../canh-giu", "/", "ho-so"]}'), ("rỗng", "")):
+        la(f"tiếp tân {ten} thì không hỏng việc", tiep("abc", tra, sid="t3"), lambda s: "Traceback" not in s and "canh-giu" not in s)
+    cu_phep = (tam / "canh-giu/bang-phep-cua-toi").read_text()
     ghi(tam / "canh-giu/bang-phep-cua-toi", "tiep-tan | CAM | tất cả | -\n")
-    la("tắt tiếp tân", tiep("Báo giá", '{"skill": ["bao-gia"]}', sid="t4"), "")
-    shutil.rmtree(AG / "skill/bao-gia")
+    la("tắt tiếp tân", tiep("Báo giá", '{"viec": ["ban-hang"]}', sid="t4"), "")
+    ghi(tam / "canh-giu/bang-phep-cua-toi", cu_phep)
+    # Khoá ghi theo cây
+    hook("bao-tri", "SessionStart", sid="t6", source="startup")
+    cai = json.loads((AG / ".claude/settings.local.json").read_text())["sandbox"]["filesystem"]["denyWrite"]
+    la("sandbox khoá luật, skill, dữ liệu của từng ngăn", [str(AG / x) in cai for x in ("LUAT.md", "ban-hang/LUAT.md", "ban-hang/du-lieu", "ban-hang/bao-gia/skill")], [True] * 4)
+    la("gõ được /tên-skill của ngăn con", (AG / ".claude/skills/soan-gia/SKILL.md").read_text(), lambda s: "MA-SK-1" in s)
+    ghi(AG / "ngan-moi/LUAT.md", "# Mới\nKhi nào: thử\n")
+    la("thêm ngăn giữa phiên vẫn chạy được code", chan("Bash", {"command": "ls"}, sid="t7")[0], "allow")
+    ghi(AG / ".claude/settings.local.json", json.dumps({**json.loads((AG / ".claude/settings.local.json").read_text()), "sandbox": {"enabled": False}}))
+    la("tắt sandbox thì vẫn bị chặn", chan("Bash", {"command": "ls"}, sid="t7")[0], "deny")
+    ghi(AG / ".claude/settings.local.json", CAI)
 
     # ---------- Duyệt đề xuất ----------
-    ghi(AG / "luat/cua-toi.md", "# Luật\n- luật cũ\n")
-    ghi(AG / "cho-duyet/luat/cua-toi.md", "# Luật\n- luật mới\n")
-    ghi(AG / "cho-duyet/luat/theo-viec.md", "- Báo giá: tối đa 8%\n- thiếu phần khi nào\n")
+    ghi(AG / "cho-duyet/ban-hang/LUAT.md", "# Bán hàng\nKhi nào: x\n- luật mới\n")
+    ghi(AG / "cho-duyet/ban-hang/si/LUAT.md", "# Khách sỉ\nKhi nào: mua nhiều\n- cọc 30%\n")
+    ghi(AG / "cho-duyet/kho/LUAT.md", "- thiếu đầu\n")
     ghi(AG / "cho-duyet/luat-khoa", "cam | rẻ nhất | - | không so sánh giá\ncam | sai mẫu\n")
-    ghi(AG / "cho-duyet/skill/bao-gia/SKILL.md", "---\nname: bao-gia\ndescription: Dùng khi báo giá\n---\nCác bước\n")
+    ghi(AG / "cho-duyet/ban-hang/skill/bao-gia/SKILL.md", "---\nname: bao-gia\ndescription: Dùng khi báo giá\n---\nCác bước\n")
     ghi(AG / "cho-duyet/skill/hong/SKILL.md", "không có đầu\n")
     ghi(AG / "cho-duyet/viec/x.md", "chỗ cũ\n")
-    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="d\nd\nd\nd\n\n\n", capture_output=True, text=True)
-    la("duyệt: luật được thêm, không mất luật cũ", (AG / "luat/cua-toi.md").read_text(), "# Luật\n- luật cũ\n- luật mới\n")
-    la("duyệt: luật theo việc phải ghi khi nào", (AG / "luat/theo-viec.md").read_text(), lambda s: "- Báo giá: tối đa 8%" in s and "thiếu phần" not in s)
+    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="d\nd\nd\n\nd\n\n\n", capture_output=True, text=True)
+    la("duyệt: luật được thêm vào ngăn, không mất luật cũ, cho thấy luật tầng trên", ((AG / "ban-hang/LUAT.md").read_text(), d.stdout), lambda q: "tối đa 8%" in q[0] and q[0].endswith("- luật mới\n") and q[0].count("Khi nào") == 1 and "Xưng bên em" in q[1])
+    la("duyệt: ngăn mới phải có tên và khi nào", ((AG / "ban-hang/si/LUAT.md").exists(), (AG / "kho").exists()), (True, False))
     la("duyệt: luật khoá thêm đúng dòng đúng mẫu", (tam / "canh-giu/luat-khoa").read_text(), "cam | chúng tôi | - | xưng bên em\ncam | rẻ nhất | - | không so sánh giá\n")
-    la("duyệt: skill đúng mẫu vào, sai mẫu và chỗ cũ thì không", ((AG / "skill/bao-gia/SKILL.md").exists(), (AG / "skill/hong").exists(), (AG / "viec").exists()), (True, False, False))
+    la("duyệt: skill đúng mẫu vào, sai mẫu và chỗ cũ thì không", ((AG / "ban-hang/skill/bao-gia/SKILL.md").exists(), (AG / "skill/hong").exists(), (AG / "viec").exists()), (True, False, False))
     la("duyệt: lưu git", d.stdout[-200:], lambda s: "lưu git" in s)
+
+    # Sắp lại cây
+    ghi(AG / "skill/nhac-no/SKILL.md", "---\nname: nhac-no\ndescription: Nhắc nợ\n---\n")
+    ghi(AG / "cho-duyet/chuyen", "chuyen | skill/nhac-no | ban-hang/skill/nhac-no\nchuyen | du-lieu/gia.md | ban-hang/du-lieu/gia.md\nbo-luat | LUAT.md | Xưng bên em\n"
+        "chuyen | ../canh-giu/bang-phep | skill/x\nchuyen | cong-cu/tinh | skill/y\nchuyen | LUAT.md | ban-hang/x\nlung tung\n")
+    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\n\n\nd\n", capture_output=True, text=True)
+    la("sắp lại cây: chuyển skill, dữ liệu, bỏ luật cũ, không đụng chỗ cấm", ((AG / "ban-hang/skill/nhac-no/SKILL.md").exists(), (AG / "skill/nhac-no").exists(), (AG / "ban-hang/du-lieu/gia.md").exists(), "bên em" in (AG / "LUAT.md").read_text(),
+        (AG / "cong-cu/tinh").exists(), (tam / "canh-giu/bang-phep").exists(), d.stdout.count("KHÔNG: ") + d.stderr.count("Traceback")), (True, False, True, False, True, True, 4))
+    la("sắp lại cây: lưu git", git("status", "--porcelain", "--", "Agent/ban-hang", "Agent/skill", "Agent/LUAT.md"), "")
 
     # ---------- Trần ----------
     for _ in range(3):

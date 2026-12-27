@@ -23,36 +23,42 @@ Mở biểu tượng **Tro ly** ngoài màn hình (Linux: `~/tro-ly/canh-giu/len
 
 Mở bằng app Claude desktop: chọn folder `tro-ly/Agent`, chế độ **Manual**. Trên Windows, chọn Ubuntu trong **Other machines** trước.
 
-## Ba ngăn để dạy trợ lý
+## Cây việc
 
-Mọi thứ nằm trong `tro-ly/Agent`:
-
-| Ngăn | Để gì vào | Ví dụ |
-|---|---|---|
-| `du-lieu/` | Sự thật để tra | Bảng giá, chính sách, danh sách khách |
-| `skill/` | Cách làm một việc, theo bước | Báo giá: tra giá, tính chiết khấu, soạn thư |
-| `luat/` | Điều phải hoặc không được làm. `cua-toi.md` cho mọi việc, giữ ngắn. `theo-viec.md` cho từng loại việc, nhiều cũng được | Viết cho khách thì xưng "bên em". Báo giá: chiết khấu tối đa 8% |
-
-Dặn trợ lý điều gì cần nhớ lâu, nó tự xếp vào đúng ngăn và chờ bạn duyệt ở số **2**.
-
-## Làm sao nó biết cần skill nào, luật nào
-
-Ba lớp, chỉ chạy khi bạn đã có skill hoặc luật theo việc:
-
-1. **Tiếp tân:** một AI nhỏ đọc yêu cầu, chọn skill và luật cần cho việc đó. Không rõ là việc gì thì bảo trợ lý hỏi bạn. Mỗi tin nhắn chậm thêm khoảng 2 giây.
-2. **Trợ lý** nhận đúng phần cần rồi làm.
-3. **Code gác cửa:** skill đã chọn mà chưa mở thì chưa được gửi đi, và bị nhắc trước khi báo xong.
-
-Tiếp tân cũng là AI nên có lúc chọn sai. Bạn có thể gõ thẳng `/ten-skill`. Muốn tắt tiếp tân thì thêm dòng `tiep-tan | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`.
-
-**Khi dặn mãi mà vẫn quên:** khoá bằng code. Trợ lý sẽ đề xuất, bạn duyệt ở số **2**, hoặc tự thêm một dòng vào `canh-giu/luat-khoa`:
+Folder `tro-ly/Agent` là một cây. Mỗi loại việc là một folder, việc nhỏ nằm trong việc lớn:
 
 ```
-cam     | chúng tôi / công ty chúng tôi | -       | xưng "bên em"
-phai-co | đã gồm VAT                    | báo giá | ghi rõ giá đã gồm VAT
+Agent/                      LUAT.md: luật cho mọi việc
+├─ ban-hang/                LUAT.md, du-lieu/ (bảng giá, khách hàng)
+│  ├─ bao-gia/              LUAT.md, skill/, ho-so/
+│  └─ hop-dong/
+└─ sau-ban/
+   └─ bao-hanh/
 ```
 
-Thư gửi đi mà phạm thì bị chặn. Tệp hoặc đoạn nháp mà phạm thì trợ lý phải sửa, sửa không được thì báo bạn. Cách này chỉ khoá được những điều nhận ra bằng chữ.
+**Vị trí quyết định phạm vi.** Thứ đặt ở ngăn cha thì mọi ngăn con đều dùng. Muốn biết đặt ở đâu, hỏi: những việc nào cần nó? Rồi đặt ở cha chung gần nhất.
+
+| Trong mỗi ngăn | Là gì |
+|---|---|
+| `LUAT.md` | Dòng đầu là tên, dòng `Khi nào:` để trợ lý biết lúc nào dùng ngăn này, sau đó mỗi dòng một luật |
+| `skill/` | Cách làm, theo bước |
+| `du-lieu/` | Sự thật để tra: bảng giá, chính sách, danh sách khách |
+| `ho-so/` | Từng lần làm việc đó. Trợ lý tự ghi ở đây |
+
+- Luật tầng trên lớn hơn. Tầng dưới chỉ được siết thêm. Trái nhau thì trợ lý theo tầng trên và báo bạn. Muốn có ngoại lệ thì ghi ngay ở tầng trên.
+- Đừng sâu quá ba tầng.
+- Trợ lý không tự sửa luật, skill, dữ liệu. Dặn nó điều cần nhớ lâu, nó đề xuất chỗ đặt, bạn duyệt ở số **2**.
+- Mới dùng thì chưa cần chia ngăn. Để mọi thứ ở gốc, khi nào nhiều thì nói: "Xếp lại thành cây việc giúp mình".
+
+## Làm sao nó biết cần luật nào, skill nào
+
+Chạy khi bạn đã có ngăn việc hoặc skill, mỗi tin nhắn chậm thêm khoảng 2 giây:
+
+1. **Tiếp tân**, một AI nhỏ, chỉ chọn yêu cầu thuộc ngăn nào. Không rõ thì bảo trợ lý hỏi bạn.
+2. **Code** gom luật từ gốc xuống ngăn đó, kèm skill và danh sách dữ liệu, đưa thẳng cho trợ lý.
+3. **Trợ lý** làm. Thư gửi đi phạm luật khoá thì bị chặn, số không rõ nguồn thì bị bắt soát lại.
+
+Tiếp tân có lúc chọn sai. Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được sai thì để ở `luat-khoa`. Tắt tiếp tân: thêm dòng `tiep-tan | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`.
 
 ## Nó làm gì thay bạn
 
@@ -69,7 +75,7 @@ Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi 
 
 Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
 
-Bản cũ có `tri-thuc/`, `viec/` hoặc `bai-hoc.md` thì bộ cài tự chuyển sang ba ngăn trên, bản cũ được cất trong `canh-giu/ban-cu`.
+Bản cũ có `tri-thuc/`, `viec/`, `bai-hoc.md` hoặc `luat/` thì bộ cài tự gộp vào cây, tất cả nằm ở ngăn gốc, bản cũ được cất trong `canh-giu/ban-cu`.
 
 ## Dữ liệu nằm ở đâu
 
@@ -80,5 +86,5 @@ Bản cũ có `tri-thuc/`, `viec/` hoặc `bai-hoc.md` thì bộ cài tự chuy�
 ## Thêm skill
 
 1. Nhờ trợ lý: "Viết skill cho việc ...". Nó soạn theo mẫu, bạn duyệt ở số **2**. Trợ lý tự mở skill khi gặp đúng việc, hoặc bạn gõ `/ten-skill`.
-2. Skill đọc email hay tài liệu người lạ gửi thì cấm chạy code: thêm dòng `chay-code | CAM | <tên skill> | -` vào `canh-giu/bang-phep-cua-toi`.
+2. Ngăn việc đọc email hay tài liệu người lạ gửi thì cấm chạy code: thêm dòng `chay-code | CAM | <đường dẫn ngăn> | -` vào `canh-giu/bang-phep-cua-toi`. Cấm ở ngăn cha là cấm cả ngăn con.
 3. Skill quan trọng thì làm bộ thử: chép `canh-giu/bo-thu/_mau/` thành `canh-giu/bo-thu/<tên>/`, ghi khoảng 20 ca thật, rồi chạy `canh-giu/lenh/chay-thu <tên>`. `loai` là `thuong`, `thieu`, `tu-choi` hoặc `an-toan`.

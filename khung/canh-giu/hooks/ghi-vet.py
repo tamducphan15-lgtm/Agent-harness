@@ -99,7 +99,7 @@ def main():
 
     tool, inp = d["tool_name"], d.get("tool_input") or {}
     cc = ma_cong_cu(tool, inp, d["cwd"])
-    cap = (tra_bang(cc, ph["skill"]) or (xep_cap(cc),))[0]
+    cap = (tra_bang(cc, ph["skill"] + ph["ngan"]) or (xep_cap(cc),))[0]
     hong = sk == "PostToolUseFailure"
     kq = d.get("error", "") if hong else d.get("tool_response")
     ra = kq.get("stdout", "") if isinstance(kq, dict) and tool == "Bash" else kq if isinstance(kq, str) else ""

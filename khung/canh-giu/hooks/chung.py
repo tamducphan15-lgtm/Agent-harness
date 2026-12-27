@@ -5,7 +5,7 @@ from pathlib import Path
 GOC = Path(__file__).resolve().parents[2]
 AGENT, CANH, LOGS = GOC / "Agent", GOC / "canh-giu", GOC / "agent-logs"
 HO_SO, CHO_DUYET, CONG_CU = AGENT / "ho-so", AGENT / "cho-duyet", AGENT / "cong-cu"
-DU_LIEU, SKILL, NHAT_KY = AGENT / "du-lieu", AGENT / "skill", LOGS / "nhat-ky"
+DU_LIEU, NHAT_KY = AGENT / "du-lieu", LOGS / "nhat-ky"
 NHA = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").resolve()
 NOI_SKILL = [NHA / "skills", *(NHA / "plugins" / x for x in ("cache", "marketplaces", "store", "synced"))]
 
@@ -15,7 +15,7 @@ KHOA_PHIEN = 60 * 60       # phiên im quá 60 phút thì nhả hồ sơ
 HAN_SOAT = 24 * 3600
 TEP_HE_THONG = {"trang-thai.md", "da-lam-ngoai.csv", "de-bai.md"}
 TEP_KHOA = {"da-lam-ngoai.csv", "de-bai.md", "so-ho-so.csv"}
-TEP_LUAT = {"claude.md", "claude.local.md", "agents.md", ".mcp.json"}
+TEP_LUAT = {"luat.md", "claude.md", "claude.local.md", "agents.md", ".mcp.json"}
 SO_CAI = ("da-lam-ngoai.csv", "de-bai.md")     # bản gốc ở agent-logs/, trong hồ sơ chỉ là bản sao
 
 
@@ -46,6 +46,77 @@ def trong_pham_vi(d):
     if re.fullmatch(r"[\w-]+", d.get("session_id", "")) and tep_phien(d["session_id"]).exists():
         return True
     return any(p and trong(duong_dan(p, "/"), AGENT) for p in (d.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
+
+
+# ---------- cây việc ----------
+# Mỗi ngăn là một folder trong Agent/, có thể chứa LUAT.md, skill/, du-lieu/, ho-so/ và các ngăn con. Agent/ là ngăn gốc.
+# Vị trí quyết định phạm vi: thứ đặt ở ngăn cha dùng được cho mọi ngăn con.
+TEN_GIU = {"ho-so", "cho-duyet", "du-lieu", "skill", "cong-cu", "luat"}
+
+
+def cac_nut():
+    """Mọi ngăn, gốc đứng đầu, cha trước con."""
+    kq, cho = [], [AGENT]
+    while cho:
+        n = cho.pop(0)
+        kq.append(n)
+        if len(n.relative_to(AGENT).parts) < 5:
+            cho[:0] = sorted(p for p in n.iterdir() if p.is_dir() and not p.is_symlink() and p.name not in TEN_GIU and p.name[0] not in "._")
+    return kq
+
+
+def ma_nut(n):
+    return "" if n == AGENT else n.relative_to(AGENT).as_posix()
+
+
+def nut(ma):
+    """Ngăn theo đường dẫn, hoặc None."""
+    return next((n for n in cac_nut() if ma_nut(n) == ma.strip("/")), None) if ma.strip("/") else AGENT
+
+
+def duong_len(n):
+    """Từ gốc xuống tới ngăn này."""
+    return [p for p in [*reversed(n.parents), n] if p == AGENT or AGENT in p.parents]
+
+
+def doc_luat(n):
+    """(tên hiển thị, khi nào dùng, [luật])."""
+    p, ten, khi, luat = n / "LUAT.md", n.name, "", []
+    if p.is_file() and not p.is_symlink():
+        for d in p.read_text(errors="replace").splitlines():
+            d = d.strip()
+            if d.startswith("# "): ten = d[2:].strip()
+            elif d.lower().startswith("khi nào:"): khi = d[8:].strip()
+            elif d.startswith("- "): luat.append(d[2:].strip())
+    return ten, khi, luat
+
+
+def skill_cua(n):
+    """{tên: (đường dẫn, mô tả)} các skill đặt ngay tại ngăn này."""
+    kq = {}
+    for p in sorted((n / "skill").glob("*/SKILL.md")):
+        m = re.search(r"(?m)^description:\s*(.+)$", p.read_text(errors="replace")[:3000])
+        kq[p.parent.name] = (p, m[1].strip()[:300] if m else "")
+    return kq
+
+
+def ten_day_du(n):
+    return " > ".join(doc_luat(x)[0] for x in duong_len(n)[1:]) or "Việc chung"
+
+
+def tim_skill(ten):
+    """Đường dẫn SKILL.md theo tên, ở ngăn nào cũng được."""
+    return next((sk[ten][0] for n in cac_nut() if ten in (sk := skill_cua(n))), None)
+
+
+def cac_ho_so(mau="*"):
+    """Folder hồ sơ ở mọi ngăn. Đường dẫn phải là thật: code tự do có thể đã thay folder bằng symlink."""
+    return [p for n in cac_nut() for p in (n / "ho-so").glob(f"*/*/{mau}") if re.match(r"[A-Z]+-\d+-", p.name) and p.is_dir() and p.resolve() == p]
+
+
+def nut_cua(p):
+    """Ngăn chứa đường dẫn này."""
+    return next(n for n in reversed(sorted(cac_nut(), key=lambda n: len(n.parts))) if trong(p, n))
 
 
 # ---------- trạng thái của harness, nằm trong agent-logs/ ----------
@@ -85,7 +156,7 @@ def tep_dem(ma):
 
 
 def doc_phien(sid):
-    return {"ho_so": None, "skill": [], "can": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, **doc_json(tep_phien(sid), {})}
+    return {"ho_so": None, "skill": [], "ngan": [], "viec": "", "theo": {}, "da_nap": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, **doc_json(tep_phien(sid), {})}
 
 
 def khoa_dem(ph, sid):
@@ -140,29 +211,23 @@ def gan_phien(sid, ma):
 # ---------- hồ sơ ----------
 def folder_ho_so(ma):
     if ma and re.fullmatch(r"[A-Z]+-\d+", ma):
-        # Đường dẫn phải là thật: code tự do có thể đã thay folder bằng symlink
-        return next((p for p in HO_SO.glob(f"*/*/{ma}-*") if p.is_dir() and p.resolve() == p), None)
+        return next(iter(cac_ho_so(f"{ma}-*")), None)
 
 
 def dung_skill(sid, ten):
-    """Nhớ skill đang dùng trong phiên: luật riêng của nó trong bảng phép có hiệu lực tới hết phiên. Gọi bên trong khoa()."""
+    """Nhớ skill đang dùng trong phiên: dòng riêng của nó trong bảng phép có hiệu lực tới hết phiên. Gọi bên trong khoa()."""
     ph = doc_phien(sid)
-    if re.fullmatch(r"[\w-]+", ten) and (SKILL / ten / "SKILL.md").is_file() and ten not in ph["skill"]:
+    if ten not in ph["skill"] and tim_skill(ten):
         ph["skill"] = [*ph["skill"], ten]
         ghi_json(tep_phien(sid), ph)
 
 
-def skill_chua_mo(ph):
-    """Skill mà tiếp tân đã chọn cho yêu cầu này nhưng chưa được mở."""
-    return [s for s in ph["can"] if s not in ph["skill"] and (SKILL / s / "SKILL.md").is_file()]
-
-
-def tao_ho_so(ten, muc_tieu=""):
-    """Tạo hồ sơ mới, trả về mã."""
+def tao_ho_so(ten, muc_tieu="", n=None):
+    """Tạo hồ sơ mới trong ngăn n, trả về mã."""
     ten = re.sub(r"[^a-z0-9]+", "-", khong_dau(ten).lower()).strip("-")[:40].strip("-") or "viec"
-    so = max([int(p.name.split("-")[1]) for p in HO_SO.glob("*/*/HS-*")], default=0) + 1
+    so = max([int(p.name.split("-")[1]) for p in cac_ho_so("HS-*")], default=0) + 1
     ma = f"HS-{so:04d}"
-    f = HO_SO / f"{bay_gio():%Y/%m}" / f"{ma}-{ten}"
+    f = (n or AGENT) / "ho-so" / f"{bay_gio():%Y/%m}" / f"{ma}-{ten}"
     (f / "ben-ngoai").mkdir(parents=True)
     ghi_tep(f / "trang-thai.md", f"ma: {ma}\ntrang-thai: dang-lam\n---\nMục tiêu: {muc_tieu}\nRàng buộc:\nĐã xong:\nQuyết định và lý do:\nCòn lại:\n")
     return ma
@@ -172,7 +237,7 @@ def mo_tu_dong(sid):
     """Mở hồ sơ cho phiên, đặt tên theo lời người dùng. Gọi bên trong khoa()."""
     ph = doc_phien(sid)
     loi = che(" ".join(ph["de_bai"][-1][1].split())) if ph["de_bai"] else "viec moi"
-    ma = tao_ho_so(" ".join(re.sub(r"\S*[/\\]\S*", " ", loi).split()[:8]), loi[:300])
+    ma = tao_ho_so(" ".join(re.sub(r"\S*[/\\]\S*", " ", loi).split()[:8]), loi[:300], nut(ph["viec"]))
     ph = gan_phien(sid, ma)
     f = folder_ho_so(ma)
     ghi_so(ma, f, "de-bai.md", "".join(f"## {g}\n{l}\n\n" for g, l in ph["de_bai"]))
@@ -306,7 +371,7 @@ def xep_cap(ma):
 
 
 def tra_bang(ma, skill):
-    """(cấp, hạn mức) theo các skill đang dùng. Có một dòng CAM khớp là cấm."""
+    """(cấp, hạn mức) theo các skill và ngăn việc đang dùng. Có một dòng CAM khớp là cấm."""
     khop = [(cap, han) for m, cap, ds, han in bang_phep()
             if (m == ma or (m.endswith(":*") and ma.startswith(m[:-1]))) and ds & {"tất cả", *skill}]
     return next((k for k in khop if k[0] == "CAM"), khop[0] if khop else None)
@@ -381,25 +446,44 @@ def nhat_ky_ghi_duoc():
 
 # ---------- mục lục và sổ ----------
 def tao_muc_luc():
-    if HO_SO.resolve() != HO_SO or not HO_SO.is_dir():
+    if any(p.resolve() != p or not p.is_dir() for p in (HO_SO, DU_LIEU)):
         return
-    ra = ["# Mục lục (script tạo, đừng sửa tay)", "", "| Tệp | Nội dung | Hạn rà |", "|---|---|---|"]
-    for p in sorted(DU_LIEU.rglob("*")):
-        if p.is_file() and p.name not in (".gitkeep", "muc-luc.md"):
-            h, dau = {}, ""
-            if p.suffix.lower() in (".md", ".txt", ".csv"):
-                h = dau_tep(p) if p.stat().st_size < 100_000 else {}
-                with open(p, errors="replace") as t:
-                    dau = h.get("mo-ta") or next((d.strip("# \n") for d in t if d.strip()), "")
-            ra.append(f"| {p.relative_to(DU_LIEU)} | {dau[:120].replace('|', '/')} | {h.get('han-ra', '')} |")
+    ra = ["# Mục lục dữ liệu (script tạo, đừng sửa tay)", "", "| Tệp | Nội dung | Hạn rà |", "|---|---|---|"]
+    for p in tep_du_lieu():
+        h, dau = {}, ""
+        if p.suffix.lower() in (".md", ".txt", ".csv"):
+            h = dau_tep(p) if p.stat().st_size < 100_000 else {}
+            with open(p, errors="replace") as t:
+                dau = h.get("mo-ta") or next((d.strip("# \n") for d in t if d.strip()), "")
+        ra.append(f"| {p.relative_to(AGENT)} | {dau[:120].replace('|', '/')} | {h.get('han-ra', '')} |")
     ghi_tep(DU_LIEU / "muc-luc.md", "\n".join(ra) + "\n")
     f = io.StringIO()
     w = csv.writer(f, lineterminator="\n")
-    w.writerow(["ma", "trang-thai", "han", "folder"])
-    for p in sorted(HO_SO.glob("*/*/*/trang-thai.md")):
-        h = dau_tep(p)
-        w.writerow([h.get("ma", ""), h.get("trang-thai", ""), h.get("han", ""), p.parent.relative_to(HO_SO)])
+    w.writerow(["ma", "trang-thai", "han", "viec", "folder"])
+    ten = {n: ten_day_du(n) for n in cac_nut()}
+    for p in sorted(cac_ho_so(), key=lambda p: p.name):
+        h = dau_tep(p / "trang-thai.md")
+        w.writerow([h.get("ma", p.name), h.get("trang-thai", ""), h.get("han", ""), ten.get(p.parents[3], ""), p.relative_to(AGENT)])
     ghi_tep(HO_SO / "so-ho-so.csv", f.getvalue())
+
+
+def tep_du_lieu():
+    return [p for n in cac_nut() for p in sorted((n / "du-lieu").rglob("*")) if p.is_file() and p.name not in (".gitkeep", "muc-luc.md")]
+
+
+def noi_skill():
+    """Nối mọi skill trong cây vào .claude/skills để gõ được /ten-skill, và để Claude tự mở khi tiếp tân không chạy."""
+    goc = AGENT / ".claude" / "skills"
+    if goc.is_symlink():
+        goc.unlink()
+    goc.mkdir(parents=True, exist_ok=True)
+    can = {k: os.path.relpath(p.parent, goc) for n in reversed(cac_nut()) for k, (p, _) in skill_cua(n).items()}
+    for p in goc.iterdir():
+        if p.is_symlink() and can.get(p.name) != os.readlink(p):
+            p.unlink()
+    for k, d in can.items():
+        if not (goc / k).is_symlink() and not (goc / k).exists():
+            (goc / k).symlink_to(d)
 
 
 def in_ho_so(ma):
@@ -410,7 +494,10 @@ def in_ho_so(ma):
 # ---------- chạy code tự do trong sandbox ----------
 def file_quyen(goc):
     """Nội dung Agent/.claude/settings.local.json cho bản đặt ở goc."""
-    s = (Path(goc) / "canh-giu" / "file-quyen.json").read_text().replace("{GOC}", str(goc))
+    s = (Path(goc) / "canh-giu" / "file-quyen.json").read_text()
+    if Path(goc) == GOC:            # khoá ghi LUAT.md, skill/, du-lieu/ của từng ngăn con
+        s = s.replace('"{NGAN}"', ", ".join(json.dumps(str(n / x)) for n in cac_nut()[1:] for x in ("LUAT.md", "skill", "du-lieu") if (n / x).exists()) or '"{GOC}/.git"')
+    s = s.replace('"{NGAN}"', '"{GOC}/.git"').replace("{GOC}", str(goc))
     return s.replace('"{SKILL}"', ", ".join(json.dumps(str(p)) for p in NOI_SKILL))
 
 
@@ -421,6 +508,12 @@ def sandbox_con_nguyen():
         return False
     x, mau = json.loads(that.read_text()), json.loads(file_quyen(GOC))
     # Chỉ được khác ở danh sách công cụ người dùng đã chọn "đừng hỏi lại"
+    # Ngăn vừa thêm thì chưa có trong danh sách khoá ghi, don_sau_code lo phần đó. Danh sách được làm mới ở lần mở phiên sau
+    khoa_ghi = lambda y: y.get("sandbox", {}).get("filesystem", {}).pop("denyWrite", [])
+    goc = json.loads((CANH / "file-quyen.json").read_text().replace('"{NGAN}"', '"{GOC}/.git"').replace('"{SKILL}"', '""').replace("{GOC}", str(GOC)))
+    khoa_ghi(mau)
+    if not set(khoa_ghi(goc)) <= set(khoa_ghi(x)):
+        return False
     if any(x.get(k) != v for k, v in mau.items() if k != "permissions") or x.get("disableAllHooks") \
             or not set(mau["permissions"]["deny"]) <= set(x.get("permissions", {}).get("deny", [])):
         return False
@@ -428,13 +521,15 @@ def sandbox_con_nguyen():
     return s["enabled"] and s["failIfUnavailable"] and not s["network"]["allowedDomains"] and "*" in s["network"]["deniedDomains"]
 
 
+NOI_CODE = ("Agent", ":(exclude)Agent/.claude", ":(exclude,glob)Agent/**/__pycache__/**")
+
+
 def luu_truoc_code(khoa_d, f):
-    """Lưu điểm khôi phục của hồ sơ và cho-duyet/. Trả về lý do nếu không lưu được. Gọi bên trong khoa()."""
+    """Lưu điểm khôi phục của cả cây. Trả về lý do nếu không lưu được. Gọi bên trong khoa()."""
     if not (GOC / ".git").exists():
         return "chưa có git nên không có điểm khôi phục, người dùng cần chạy lại bộ cài"
-    noi = [x for x in ("Agent/ho-so", "Agent/cho-duyet") if git("ls-files", "--", x).stdout or any((GOC / x).rglob("*"))]
-    if (r := git("add", "-A", "-f", "--", *noi)).returncode or \
-            (git("diff", "--cached", "--quiet", "--", *noi).returncode and (r := git("commit", "-qm", f"Trước khi chạy code ({khoa_d[:14]})", "--", *noi)).returncode):
+    if (r := git("add", "-A", "-f", "--", *NOI_CODE)).returncode or \
+            (git("diff", "--cached", "--quiet", "--", *NOI_CODE).returncode and (r := git("commit", "-qm", f"Trước khi chạy code ({khoa_d[:14]})", "--", *NOI_CODE)).returncode):
         return "không lưu được điểm khôi phục: " + (r.stderr or r.stdout).strip()[:200]
     x = doc_dem(khoa_d)
     x["code"] = {"luc": bay_gio().timestamp(), "folder": str(f.relative_to(GOC)) if f else None, "xong": False}
@@ -442,66 +537,76 @@ def luu_truoc_code(khoa_d, f):
 
 
 def don_sau_code(sid, khoa_d):
-    """Sandbox chỉ khoá được ngoài ho-so/ và cho-duyet/. Hàm này lo phần bên trong: khôi phục chỗ code không được đụng.
+    """Code chỉ được để lại dấu vết trong hồ sơ đang mở và cho-duyet/. Mọi thay đổi khác trong cây được khôi phục hoặc dọn vào hồ sơ.
     Không xoá dữ liệu: thứ bị gỡ nằm ở agent-logs/cach-ly/. Trả về các việc đã làm. Gọi bên trong khoa()."""
     x, ma = doc_dem(khoa_d), khoa_d
     if not x["code"]:
         return []
-    bao, luc, rel = [], x["code"]["luc"], x["code"]["folder"]
+    bao, rel = [], x["code"]["folder"]
     f, kho = GOC / rel if rel else None, LOGS / "cach-ly" / f"{bay_gio():%Y%m%d-%H%M%S}-{os.getpid()}"
 
     def cat(p, chep=False):
         dich = kho / p.relative_to(AGENT)
+        while os.path.lexists(dich):
+            dich = dich.with_name(dich.name + "-2")
         dich.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, dich, follow_symlinks=False) if chep else os.rename(p, dich)
 
-    # Folder gốc hoặc folder hồ sơ bị đổi tên, xoá, thay bằng symlink
-    for p in (HO_SO, *(reversed([q for q in f.parents if HO_SO in q.parents]) if f else ()), *([f] if f else ()), CHO_DUYET):
-        if p.is_symlink() or not p.is_dir():
-            if os.path.lexists(p):
+    # 1. Symlink trỏ ra ngoài, tệp luật giả, repo con. Làm trước để git không đi lạc
+    co = set(git("ls-files", "-z", "--", "Agent").stdout.split("\0"))
+    for cha, ds, ts in os.walk(AGENT):
+        if Path(cha) == AGENT:
+            ds[:] = [d for d in ds if d != ".claude"]
+        for ten in ds + ts:
+            p = Path(cha) / ten
+            if p.is_symlink() and (not trong(p.resolve(), AGENT) or p.is_dir()):
+                p.unlink()
+                bao.append(f"gỡ symlink {p.relative_to(AGENT)}")
+            elif ten == ".claude" and p.is_dir() and not any(q.is_file() for q in p.rglob("*")):
+                shutil.rmtree(p, ignore_errors=True)        # folder rỗng do sandbox để lại
+            elif ten == "LUAT.md" and trong(p, CHO_DUYET):
+                pass                                        # đề xuất luật, chờ duyệt
+            elif ten.lower() in TEP_LUAT | {".claude", ".git"} and str(p.relative_to(GOC)) not in co:
                 cat(p)
-            p.mkdir()
-            git("checkout", "HEAD", "--", str(p.relative_to(GOC)))
-            bao.append(f"khôi phục folder {p.relative_to(AGENT)}")
-    # Symlink trỏ ra ngoài, tệp luật, repo con
-    for goc in (HO_SO, CHO_DUYET):
-        for cha, ds, ts in os.walk(goc):
-            for ten in ds + ts:
-                p = Path(cha) / ten
-                if p.is_symlink() and not trong(p.resolve(), AGENT):
-                    p.unlink()
-                    bao.append(f"gỡ symlink {p.relative_to(AGENT)}")
-                elif ten.lower() in TEP_LUAT | {".claude", ".git"}:
-                    cat(p)
-                    bao.append(f"gỡ {p.relative_to(AGENT)}, tên này không được dùng trong hồ sơ")
-            ds[:] = [d for d in ds if (Path(cha) / d).is_dir()]
-    # Hồ sơ khác bị sửa hoặc xoá, trừ hồ sơ mà phiên khác đang làm
-    giu = phien_khac_giu(sid)
-    for d in git("status", "--porcelain", "-z", "-uno", "--no-renames", "--", "Agent/ho-so").stdout.split("\0"):
-        p, m = GOC / d[3:], re.match(r"Agent/ho-so/\d+/\d+/([A-Z]+-\d+)-", d[3:])
-        if not d or (f and trong(p, f)) or p == HO_SO / "so-ho-so.csv" or (m and m[1] in giu):
-            continue
-        if os.path.lexists(p):
+                bao.append(f"gỡ {p.relative_to(AGENT)}, tên này chỉ người dùng được đặt")
+        ds[:] = [d for d in ds if os.path.isdir(os.path.join(cha, d))]
+    # 2. Thứ đã có mà bị sửa, xoá, đổi tên. Bỏ qua hồ sơ này, cho-duyet/ và hồ sơ mà phiên khác đang làm
+    giu, sua = phien_khac_giu(sid), []
+    if f and (f.is_symlink() or not f.is_dir()):
+        sua.append(rel)
+    for d in git("status", "--porcelain", "-z", "-uno", "--no-renames", "--", *NOI_CODE).stdout.split("\0"):
+        p, m = GOC / d[3:], re.search(r"(?:^|/)ho-so/\d+/\d+/([A-Z]+-\d+)-", d[3:])
+        if d and not (f and trong(p, f)) and not trong(p, CHO_DUYET) and p not in (HO_SO / "so-ho-so.csv", DU_LIEU / "muc-luc.md") and not (m and m[1] in giu):
+            sua.append(d[3:])
+    for d in sua:
+        p = GOC / d
+        for q in [*reversed([q for q in p.parents if trong(q, AGENT)]), p]:        # folder cha bị thay bằng tệp hoặc symlink
+            if os.path.lexists(q) and (q.is_symlink() or (q != p and not q.is_dir())):
+                cat(q)
+        if p.is_file():
             cat(p, chep=True)
-        git("checkout", "HEAD", "--", d[3:])
-        bao.append(f"khôi phục {p.relative_to(AGENT)}, thuộc hồ sơ khác")
-    # Code tự tạo folder hồ sơ đúng kiểu: nhận luôn làm hồ sơ của phiên
-    if not f and not bao:
-        for p in HO_SO.glob("*/*/*-*-*"):
-            if p.is_dir() and not p.is_symlink() and re.match(r"[A-Z]+-\d+-", p.name) and p.lstat().st_ctime >= luc - 1 \
-                    and not git("ls-files", "--", str(p.relative_to(GOC))).stdout:
+        git("checkout", "HEAD", "--", d)
+    if sua:
+        bao.append("khôi phục " + ", ".join(str((GOC / d).relative_to(AGENT)) for d in sua[:6]) + (f" và {len(sua) - 6} tệp khác" if len(sua) > 6 else "") + ", ngoài hồ sơ đang mở")
+    la = bool(bao)
+    # 3. Thứ mới tạo ngoài hồ sơ: đưa vào hồ sơ, chưa có thì mở. Vừa có chuyện lạ, hoặc nằm chỗ của luật, skill, dữ liệu, thì cất đi
+    moi = [GOC / d[3:].rstrip("/") for d in git("status", "--porcelain", "-z", "-unormal", "--no-renames", "--", *NOI_CODE).stdout.split("\0") if d.startswith("??")]
+    if not f and not la:            # code tự tạo folder hồ sơ đúng kiểu thì nhận luôn
+        cu = {m[1] for x in co if (m := re.match(r"(.*/ho-so/\d+/\d+/[^/]+)/", x))}
+        for p in cac_ho_so():
+            if str(p.relative_to(GOC)) not in cu:
                 gan_phien(sid, re.match(r"[A-Z]+-\d+", p.name)[0])
                 f = p
                 break
-    # Tệp code làm ra ở gốc Agent/ hoặc ngay trong ho-so/: đưa vào hồ sơ, chưa có hồ sơ thì mở. Vừa có chuyện lạ thì cất đi
-    la = bool(bao)
-    roi = [p for p in AGENT.iterdir() if p.name not in (".claude", "ho-so", "cho-duyet", "du-lieu", "skill", "luat", "cong-cu")] + \
-          [p for p in HO_SO.iterdir() if not re.fullmatch(r"\d{4}|so-ho-so\.csv|\.gitkeep", p.name)]
-    for p in roi:
-        if p.lstat().st_ctime < luc - 1 or git("ls-files", "--", str(p.relative_to(GOC))).stdout:
+    for p in moi:
+        m = re.search(r"(?:^|/)ho-so/\d+/\d+/([A-Z]+-\d+)-", str(p.relative_to(GOC)) + "/")
+        if (f and (trong(p, f) or trong(f, p))) or trong(p, CHO_DUYET) or p in (HO_SO / "so-ho-so.csv", DU_LIEU / "muc-luc.md") or (m and m[1] in giu) \
+                or not os.path.lexists(p):
             continue
-        if p.is_symlink() or p.name.startswith(".") or p.name == "__pycache__" or p.name.lower() in TEP_LUAT or la:
+        khac = set(p.relative_to(AGENT).parts[:-1]) & {"skill", "du-lieu", "cong-cu"} or p.name in TEN_GIU
+        if la or khac or p.is_symlink() or p.name.startswith(".") or p.name == "__pycache__" or (p.is_dir() and any((p / t).exists() for t in ("LUAT.md", *TEN_GIU))):
             cat(p)
+            bao.append(f"cất {p.relative_to(AGENT)}")
             continue
         f = f or mo_tu_dong(sid)
         dich = f / p.name
@@ -512,7 +617,9 @@ def don_sau_code(sid, khoa_d):
             continue
         os.rename(p, dich)
         bao.append(f"đã chuyển {p.name} vào {f.relative_to(AGENT)}/")
-    # Sổ luôn lấy từ bản gốc
+    for p in (HO_SO, DU_LIEU, CHO_DUYET):
+        p.mkdir(exist_ok=True)
+    # 4. Sổ luôn lấy từ bản gốc
     for ten in SO_CAI if f and not khoa_d.startswith("phien-") else ():
         goc = LOGS / "ho-so" / f"{ma}.{ten}"
         if goc.exists() and ((f / ten).is_symlink() or not (f / ten).is_file() or (f / ten).read_text(errors="replace") != goc.read_text()):

@@ -6,24 +6,51 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
 
-NOI_DONG = {"luat/cua-toi.md": (AGENT / "luat/cua-toi.md", r"- \S"), "luat/theo-viec.md": (AGENT / "luat/theo-viec.md", r"- [^:]+: \S"), "luat-khoa": (CANH / "luat-khoa", r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$")}
+MAU_KHOA = r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$"
 
 
 def loi(p, den, chu):
     ten = [x.lower() for x in den.parts]
     if p.is_symlink() or not trong(p.resolve(), CHO_DUYET.resolve()):
         return "là symlink"
-    if ".claude" in ten or den.parts[0] not in ("du-lieu", "skill", "luat", "cong-cu", "luat-khoa"):
+    if any(x.startswith(".") for x in ten) or {"ho-so", "cho-duyet"} & set(ten):
         return "đích không hợp lệ"
-    if den.parts[0] == "skill" and den.name == "SKILL.md":
+    if den.name == "LUAT.md" and not set(ten[:-1]) & TEN_GIU:
+        if not (AGENT / den).exists() and not (chu and chu[0].startswith("# ") and any(d.lower().startswith("khi nào:") for d in chu)):
+            return "ngăn mới cần dòng đầu '# Tên' và dòng 'Khi nào: ...'"
+        return
+    if not {"du-lieu", "skill", "cong-cu"} & set(ten[:-1]):
+        return "đích không hợp lệ"
+    if "skill" in ten[:-1] and den.name == "SKILL.md":
         dau = "\n".join(chu or [])
         if not re.match(r"---\nname: [\w-]+\ndescription: \S.*\n---\n", dau):
-            return "thiếu phần đầu name và description, xem skill/_mau.md"
+            return "thiếu phần đầu name và description, xem canh-giu/mau-skill.md"
         if dau.split("\n")[1][6:].strip() != den.parent.name:
             return "name khác tên folder"
 
 
-ds = sorted(p for p in CHO_DUYET.rglob("*") if (p.is_file() or p.is_symlink()) and p.name != ".gitkeep")
+def buoc_chuyen(d):
+    """Một dòng trong cho-duyet/chuyen -> (mô tả, hàm làm) hoặc (lý do không được, None)."""
+    o = [x.strip() for x in d.split("|")]
+    duoc = lambda x: x and not x.startswith(("/", ".")) and ".." not in x and not {"ho-so", "cho-duyet", "cong-cu", ".claude"} & set(Path(x).parts) and trong((AGENT / x).resolve(), AGENT)
+    if len(o) == 3 and o[0] == "chuyen" and duoc(o[1]) and duoc(o[2]):
+        a, b = AGENT / o[1], AGENT / o[2]
+        if not a.exists() or a.name in ("LUAT.md", "CLAUDE.md", "muc-luc.md"):
+            return f"không chuyển được {o[1]}", None
+        if b.exists() and a.is_dir() and b.is_dir():
+            return f"bỏ {o[1]}, đã có bản ở {o[2]}", lambda: shutil.rmtree(a)
+        if b.exists():
+            return f"{o[2]} đã có", None
+        return f"chuyển {o[1]} -> {o[2]}", lambda: (b.parent.mkdir(parents=True, exist_ok=True), shutil.move(str(a), str(b)))
+    if len(o) == 3 and o[0] == "bo-luat" and duoc(o[1]) and Path(o[1]).name == "LUAT.md" and (AGENT / o[1]).is_file():
+        p, cu = AGENT / o[1], o[2].removeprefix("- ")
+        if f"- {cu}" not in [x.strip() for x in p.read_text().splitlines()]:
+            return f"không có luật này trong {o[1]}: {cu}", None
+        return f"bỏ khỏi {o[1]}: {cu}", lambda: p.write_text("\n".join(x for x in p.read_text().splitlines() if x.strip() != f"- {cu}") + "\n")
+    return f"dòng không hiểu: {d}", None
+
+
+ds = sorted((p for p in CHO_DUYET.rglob("*") if (p.is_file() or p.is_symlink()) and p.name != ".gitkeep"), key=lambda p: (p == CHO_DUYET / "chuyen", str(p)))
 if not ds:
     sys.exit("Không có gì chờ duyệt.")
 print(f"{len(ds)} mục chờ duyệt.")
@@ -36,18 +63,36 @@ for p in ds:
         chu = p.read_text().splitlines()
     except (UnicodeDecodeError, OSError):
         chu = None
-    if ly := loi(p, den, chu):
+    if str(den) == "chuyen" and chu is not None and not p.is_symlink():     # sắp lại cây, làm sau cùng
+        viec = [buoc_chuyen(d) for d in chu if d.strip() and not d.startswith("#")]
+        for mo_ta, lam in viec:
+            print("  " + ("+ " if lam else "KHÔNG: ") + "".join(c if c.isprintable() else repr(c)[1:-1] for c in mo_ta))
+        tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
+        if tl == "d":
+            for d in chu:           # xét lại từng dòng ngay lúc làm, vì dòng trước có thể đổi cây
+                if d.strip() and not d.startswith("#") and (lam := buoc_chuyen(d)[1]):
+                    lam()
+            da.append("Agent")
+        if tl in ("d", "x"):
+            p.unlink()
+        continue
+    ly = None if str(den) == "luat-khoa" else loi(p, den, chu)
+    if ly:
         print(f"KHÔNG DUYỆT ĐƯỢC: {ly}")
         tl = input("[x] xoá, Enter để lại: ").strip().lower()
         if tl == "x": p.unlink()
         continue
     # Luật và luật khoá: chỉ thêm dòng mới, không thay cả tệp
-    if str(den) in NOI_DONG and chu is not None:
-        dich, kieu = NOI_DONG[str(den)]
+    if chu is not None and (str(den) == "luat-khoa" or (den.name == "LUAT.md" and dich.exists())):
+        dich, kieu = (CANH / "luat-khoa", MAU_KHOA) if str(den) == "luat-khoa" else (dich, r"- \S")
         cu = dich.read_text().splitlines() if dich.exists() else []
         moi = [d.strip() for d in chu if re.match(kieu, d.strip()) and d.strip() not in cu]
         if not moi:
             print("Không có dòng mới đúng mẫu.")
+        if den.name == "LUAT.md" and (tren := [(ten_day_du(n), x) for n in duong_len(dich.parent)[:-1] for x in doc_luat(n)[2]]):
+            print("Luật đang có ở tầng trên (lớn hơn, đừng để trái):")
+            for t, x in tren[:15]:
+                print(f"    [{t}] {x}")
         for d in moi:
             print("  +", "".join(c if c.isprintable() else repr(c)[1:-1] for c in d))
         tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
@@ -78,6 +123,7 @@ for p in ds:
         p.unlink()
 if da:
     tao_muc_luc()
-    git("add", "-A", "--", *da, "Agent/du-lieu/muc-luc.md")
+    noi_skill()
+    git("add", "-A", "--", *(x for x in da if x != "Agent"), *(["Agent", ":(exclude)Agent/ho-so", ":(exclude)Agent/cho-duyet"] if "Agent" in da else []), "Agent/du-lieu/muc-luc.md")
     r = git("commit", "-qm", "Duyệt: " + ", ".join(da))
     print("Đã duyệt và lưu git." if not r.returncode else f"Đã duyệt nhưng git lỗi: {r.stderr or r.stdout}")

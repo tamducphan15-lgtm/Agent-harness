@@ -9,9 +9,9 @@ def luu_git(canh_bao):
     if git("rev-parse", "--git-dir").returncode:
         return canh_bao.append("chưa có git nên không có điểm khôi phục. Chạy lại bộ cài")
     doi = [d[3:].strip('"') for d in git("status", "--porcelain", "-uall").stdout.splitlines()]
-    la = [p for p in doi if not p.startswith(("Agent/ho-so/", "Agent/cho-duyet/")) and p != "Agent/du-lieu/muc-luc.md"]
+    la = [p for p in doi if not p.startswith("Agent/")]
     if la:
-        canh_bao.append("thay đổi không qua duyệt: " + ", ".join(la[:10]))
+        canh_bao.append("lớp canh bị đổi ngoài các lệnh của Tro ly: " + ", ".join(la[:10]))
     if doi:
         git("add", "-A")
         if (r := git("commit", "-qm", f"Lưu tự động {bay_gio():%Y-%m-%d}")).returncode:
@@ -19,12 +19,16 @@ def luu_git(canh_bao):
 
 
 def nguong(cb, nay):
-    n = len((AGENT / "CLAUDE.md").read_text().splitlines())
-    n += len((AGENT / "luat" / "cua-toi.md").read_text().splitlines()) if (AGENT / "luat" / "cua-toi.md").exists() else 0
-    if n > 100: cb.append(f"luật {n} dòng, quá 100: AI dễ bỏ sót. Chuyển bớt sang luat/theo-viec.md, skill hoặc luật khoá")
+    ds = cac_nut()
+    n = len(doc_luat(AGENT)[2])
+    if n > 30: cb.append(f"LUAT.md ở gốc có {n} luật, quá 30: AI dễ bỏ sót. Chuyển luật nào chỉ dùng cho một mảng việc xuống ngăn đó")
+    if sau := [ma_nut(x) for x in ds if len(x.relative_to(AGENT).parts) > 3]:
+        cb.append("cây việc sâu quá ba tầng, dễ quên luật nằm đâu: " + ", ".join(sau[:3]))
+    if thieu := [ma_nut(x) for x in ds[1:] if not doc_luat(x)[1] and not skill_cua(x)]:
+        cb.append("ngăn chưa ghi 'Khi nào:' trong LUAT.md nên tiếp tân khó chọn đúng: " + ", ".join(thieu[:5]))
     cu = [p.name for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep" and time.time() - p.stat().st_mtime > 14 * 86400]
     if cu: cb.append(f"cho-duyet/ có {len(cu)} mục quá 14 ngày")
-    la = [str(p.relative_to(AGENT)) for p in HO_SO.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
+    la = [str(p.relative_to(AGENT)) for h in cac_ho_so() for p in h.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
     if la: cb.append("tệp luật lạ trong hồ sơ: " + ", ".join(la[:5]))
     if not sandbox_con_nguyen():
         cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại bộ cài")
@@ -47,7 +51,7 @@ def nguong(cb, nay):
 
 
 def hang_thang(cb, nay):
-    qua = [p.stem for p in DU_LIEU.rglob("*.md") if (dau_tep(p).get("han-ra") or "9") < nay]
+    qua = [p.stem for p in tep_du_lieu() if p.suffix == ".md" and (dau_tep(p).get("han-ra") or "9") < nay]
     if qua: cb.append("dữ liệu quá hạn rà: " + ", ".join(sorted(qua)[:10]))
     nk = [p for p in NHAT_KY.glob("*.jsonl") if p.stem < nay][-30:]
     if len(nk) >= 20:
@@ -79,6 +83,9 @@ def main():
 
     with khoa():
         ph = doc_phien(sid)
+        if nguon in ("compact", "clear"):       # nội dung skill đã đưa có thể đã rơi khỏi ngữ cảnh
+            ph["da_nap"] = []
+            ghi_json(tep_phien(sid), ph)
         if ph["ho_so"] and folder_ho_so(ph["ho_so"]):
             ph = gan_phien(sid, ph["ho_so"])
         else:
@@ -89,11 +96,11 @@ def main():
             ngu_canh.append("Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC.")
         ngu_canh.append(in_ho_so(ph["ho_so"]))
 
-    elif nguon in ("startup", "clear") and HO_SO.is_dir():          # để "làm tiếp việc hôm qua" là hiểu ngay
-        dang = sorted((p for p in HO_SO.glob("*/*/*/trang-thai.md") if dau_tep(p).get("trang-thai") != "xong"), key=lambda p: -p.stat().st_mtime)[:5]
+    elif nguon in ("startup", "clear"):          # để "làm tiếp việc hôm qua" là hiểu ngay
+        dang = sorted((p for p in (h / "trang-thai.md" for h in cac_ho_so()) if p.is_file() and dau_tep(p).get("trang-thai") != "xong"), key=lambda p: -p.stat().st_mtime)[:5]
         if dang:
             ngu_canh.append("Việc gần đây chưa ghi là xong (mở lại bằng cong-cu/mo-ho-so mo <mã>):\n" + "\n".join(
-                f"- {dau_tep(p).get('ma')} ({dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m %H:%M}): " +
+                f"- {dau_tep(p).get('ma')} [{ten_day_du(nut_cua(p))}] ({dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m %H:%M}): " +
                 (m[1][:150] if (m := re.search(r"(?m)^Mục tiêu:\s*(.+)$", p.read_text(errors='replace'))) else p.parent.name) for p in dang))
 
     cb, nay = [], f"{bay_gio():%Y-%m-%d}"
@@ -102,6 +109,10 @@ def main():
         moi = {"ngay": nay, "thang": nay[:7], "quy": f"{nay[:4]}Q{(int(nay[5:7]) + 2) // 3}"}
         ghi_json(LOGS / "bao-tri.json", moi)
     tao_muc_luc()                                                                           # 3
+    noi_skill()
+    tep = AGENT / ".claude" / "settings.local.json"         # có ngăn mới thì thêm vào danh sách khoá ghi
+    if sandbox_con_nguyen() and (x := json.loads(tep.read_text()))["sandbox"] != (moi_ := json.loads(file_quyen(GOC))["sandbox"]):
+        tep.write_text(json.dumps({**x, "sandbox": moi_}, ensure_ascii=False, indent=2) + "\n")
     if moc.get("ngay") != nay:
         luu_git(cb)                                                                         # 2
         nguong(cb, nay)                                                                     # 4

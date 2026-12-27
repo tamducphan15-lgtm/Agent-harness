@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tra-cuu "<từ khoá>": tìm trong mọi tệp chữ của du-lieu/. Tối đa 50 dòng."""
+"""tra-cuu "<từ khoá>": tìm trong dữ liệu của mọi ngăn. Tối đa 50 dòng."""
 import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -11,8 +11,8 @@ if not tu:
     print('LOI cách dùng: tra-cuu "<từ khoá>"')
     sys.exit()
 ra = []
-for p in DU_LIEU.rglob("*"):
-    if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.name != "muc-luc.md":
+for p in tep_du_lieu():
+    if p.suffix.lower() in (".md", ".txt", ".csv"):
         ten = khong_dau(f"{p.stem} {dau_tep(p).get('mo-ta', '')}").lower()
         if diem := sum(3 * (t in ten) for t in tu):
             ra.append((diem, f"tệp {p.relative_to(AGENT)}"))
@@ -26,4 +26,4 @@ if ra:
     print("OK", len(ra), "kết quả" + (", đã cắt còn 48" if len(ra) > 48 else ""))
     print("\n".join(s for _, s in ra[:48]))
 else:
-    print("RONG không tìm thấy trong du-lieu/. Nói rõ là không tìm thấy, đừng đoán")
+    print("RONG không tìm thấy trong dữ liệu của ngăn nào. Nói rõ là không tìm thấy, đừng đoán")

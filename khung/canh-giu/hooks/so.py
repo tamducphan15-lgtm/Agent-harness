@@ -73,11 +73,11 @@ def tinh_ra(tim, sai, co):
     return False
 
 
-def soat_so(chu, kho, ty_le=(), so_luong=()):
+def soat_so(chu, kho, ty_le={}, so_luong=()):
     """(các số không rõ nguồn, {số: nguồn}). kho: {giá trị: nguồn}. so_luong: các số trong lời người dùng."""
     ds, biet, nguon = cac_so(chu), [*ty_le, *so_luong], {}
     # Đơn giá trong nguồn nhân số lượng người dùng đưa, có hoặc không cộng thuế, trừ chiết khấu
-    he_so = [(n * (100 + dau * p)) / 100 for n in {Decimal(1), *so_luong} if n > 0 for p in {Decimal(0), *ty_le} for dau in (1, -1) if p < 100]
+    he_so = [(n * (100 + dau * p)) / 100 for n in {Decimal(1), *so_luong} if n > 0 for p, dau in {Decimal(0): 1, **dict(ty_le)}.items() if dau and p < 100]
     for ten, v, sai in ds:
         g = next((x for x in v if x in kho), None)
         if g is None and sai:
@@ -119,8 +119,8 @@ def doc_chu(p):
 
 def tep_nguon():
     """Tệp chữ mà người dùng đã duyệt: dữ liệu, luật, skill."""
-    return sorted(p for goc in (DU_LIEU, AGENT / "luat", SKILL) for p in goc.rglob("*") if p.is_file()
-                  and p.suffix.lower() in (".md", ".txt", ".csv") and p.name != "_mau.md" and p.stat().st_size < 5_000_000)
+    ds = [p for n in cac_nut() for p in (n / "LUAT.md", *(n / "skill").rglob("*"))] + tep_du_lieu()
+    return [p for p in ds if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000]
 
 
 def doc_kho(cac_khoa):
@@ -141,12 +141,14 @@ def doc_kho(cac_khoa):
 
 
 def ty_le():
-    """Các tỷ lệ phần trăm trong tệp nguồn (thuế, chiết khấu), để tính lại được cả khi tệp không ghi ra tỷ lệ."""
-    kq = set()
+    """{tỷ lệ: dấu} trong tệp nguồn: thuế, phí thì cộng (1), giảm giá, chiết khấu thì trừ (-1), không rõ thì 0."""
+    kq = {}
     for p in tep_nguon():
-        for s in re.findall(r"(\d[\d.,]*)\s*%", p.read_text(errors="replace")):
-            kq |= gia_tri(s)
-    return list(kq)[:20]
+        for m in re.finditer(r"([^%\n]{0,40}?)(\d[\d.,]*)\s*%", p.read_text(errors="replace").lower()):
+            tu = re.findall(r"vat|thuế|phí|tăng|giảm|chiết khấu|khuyến mãi", m[1])
+            for v in gia_tri(m[2]):
+                kq.setdefault(v, 0 if not tu else 1 if tu[-1] in ("vat", "thuế", "phí", "tăng") else -1)
+    return dict(list(kq.items())[:20])
 
 
 def them_kho(sid, chu, nguon):

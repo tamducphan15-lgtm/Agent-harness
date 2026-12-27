@@ -1,3 +1,3 @@
 # Dòng của bạn, được ưu tiên hơn bang-phep. Cập nhật khung không đụng tệp này. Cách ghi giống bang-phep.
-# Tắt tiếp tân (AI nhỏ chọn skill và luật, thêm khoảng 2 giây mỗi tin nhắn):  tiep-tan | CAM | tất cả | -
-# Cấp CAM: cấm hẳn. Ví dụ skill đọc thư người lạ thì cấm chạy code:  chay-code | CAM | doc-thu | -
+# Tắt tiếp tân (AI nhỏ chọn ngăn việc và skill, thêm khoảng 2 giây mỗi tin nhắn):  tiep-tan | CAM | tất cả | -
+# Cấp CAM: cấm hẳn. Cấm ở ngăn cha là cấm cả các ngăn con. Ví dụ ngăn xử lý thư người lạ thì cấm chạy code:  chay-code | CAM | cham-soc/doc-thu | -

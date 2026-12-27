@@ -1,20 +1,16 @@
-"""UserPromptSubmit. Tiếp tân: một model nhẹ đọc yêu cầu, chọn skill cần mở và luật cần nạp, không rõ thì bảo hỏi người dùng.
-Chưa có skill hay luật theo việc nào thì không chạy. Hỏng hoặc quá giờ thì thôi, Claude tự chọn skill như bình thường."""
+"""UserPromptSubmit. Tiếp tân: một model nhẹ chỉ chọn ngăn việc và skill. Code tự gom luật từ gốc xuống ngăn đó và đưa thẳng nội dung skill."""
 import json, os, re, shutil, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
 
-VAI = "Bạn là người phân việc. Không làm việc, chỉ chọn skill và luật, rồi trả về đúng một dòng JSON."
-DE = """SKILL
-{skill}
+VAI = "Bạn là người phân việc. Không làm việc, chỉ chọn ngăn việc và skill, rồi trả về đúng một dòng JSON."
+DE = """CÂY VIỆC (ngăn con nằm trong ngăn cha)
+{cay}
 
-LUẬT
-{luat}
-
-Hiểu việc thật sự cần làm, dù người dùng nói gián tiếp. Trả về đúng một dòng JSON: {{"skill": ["tên"], "luat": [số], "hoi": ""}}
-- skill: chỉ cái thật sự cần cho yêu cầu MỚI NHẤT, thường là một. Chuyện riêng, hỏi vu vơ, hoặc không có cái nào thật hợp thì để rỗng, đừng gượng.
-- Yêu cầu nối tiếp việc trước (sửa, đổi số, "làm tiếp") thì chọn lại skill và luật của việc trước. Đã chuyển sang việc khác thì chọn theo việc mới.
-- luat: các luật mà việc này có thể đụng tới.
+Hiểu việc thật sự cần làm, dù người dùng nói gián tiếp. Trả về đúng một dòng JSON: {{"viec": ["đường/dẫn"], "skill": ["tên"], "hoi": ""}}
+- viec: ngăn sâu nhất khớp với yêu cầu MỚI NHẤT, thường là một. Yêu cầu gồm hai việc, hoặc phân vân giữa hai ngăn cùng có thể đúng, thì chọn cả hai. Chuyện riêng, hỏi vu vơ, hoặc không ngăn nào thật hợp thì để rỗng.
+- skill: skill thật sự cần, nằm trong ngăn đã chọn hoặc các ngăn cha của nó. Không cần thì để rỗng.
+- Yêu cầu nối tiếp việc trước (sửa, đổi số, "làm tiếp") thì chọn lại ngăn của việc trước. Đã chuyển sang việc khác thì chọn theo việc mới.
 - hoi: chỉ khi yêu cầu có thể là hai việc khác hẳn nhau và đoạn chat trước không cho biết là việc nào. Ghi một câu hỏi ngắn kèm lựa chọn. Còn lại để chuỗi rỗng.
 
 ĐOẠN CHAT TRƯỚC (chỉ để hiểu ngữ cảnh)
@@ -24,12 +20,15 @@ YÊU CẦU MỚI NHẤT
 {loi}"""
 
 
-def cac_skill():
-    kq = {}
-    for p in sorted(SKILL.glob("*/SKILL.md")):
-        m = re.search(r"(?m)^description:\s*(.+)$", p.read_text(errors="replace")[:3000])
-        kq[p.parent.name] = m[1].strip()[:300] if m else ""
-    return kq
+def ve_cay(ds):
+    ra = []
+    for n in ds:
+        ten, khi, _ = doc_luat(n)
+        lui = "  " * len(n.relative_to(AGENT).parts)
+        if n != AGENT:
+            ra.append(f"{lui}{ma_nut(n)}: {ten}" + (f". {khi}" if khi else ""))
+        ra += [f"{lui}  skill {k}: {m}" for k, (_, m) in skill_cua(n).items()]
+    return "\n".join(ra)
 
 
 def hoi_model(de):
@@ -46,38 +45,55 @@ def main():
     d = doc_vao()
     if not trong_pham_vi(d):
         return
-    sid, skill = d["session_id"], cac_skill()
-    luat = [x.strip()[2:] for x in (AGENT / "luat" / "theo-viec.md").read_text().splitlines() if x.strip().startswith("- ")] \
-        if (AGENT / "luat" / "theo-viec.md").exists() else []
-    chon, loi, dau = {}, None, time.time()
-    if (skill or luat) and (tra_bang("tiep-tan", []) or ("",))[0] != "CAM":
-        ph = doc_phien(sid)
-        truoc = [f"Người dùng: {l[:500]}" for _, l in ph["de_bai"][-3:] if l != d["prompt"]] + ([f"Trợ lý: {ph['tra_loi']}"] if ph.get("tra_loi") else [])
-        try:
-            chon = hoi_model(DE.format(skill="\n".join(f"{k}: {v}" for k, v in skill.items()) or "(chưa có)",
-                                       luat="\n".join(f"{i}. {x}" for i, x in enumerate(luat, 1)) or "(chưa có)",
-                                       truoc="\n".join(truoc) or "(không có)", loi=d["prompt"][:4000]))
-        except (subprocess.TimeoutExpired, OSError, ValueError) as e:
-            loi = type(e).__name__
-    lay = lambda k: chon.get(k) if isinstance(chon.get(k), list) else [chon[k]] if chon.get(k) else []
-    hoi = str(chon.get("hoi") or "").strip()[:400]
-    can = [] if hoi else [s for s in dict.fromkeys(map(str, lay("skill"))) if s in skill][:3]
-    ap = [luat[int(i) - 1] for i in dict.fromkeys(map(str, lay("luat"))) if i.isdigit() and 0 < int(i) <= len(luat)]
-    with khoa():
-        ph = doc_phien(sid)
-        ph["can"] = can
-        ghi_json(tep_phien(sid), ph)
-    if not (skill or luat):
+    sid, ds = d["session_id"], cac_nut()
+    if len(ds) == 1 and not skill_cua(AGENT) or (tra_bang("tiep-tan", []) or ("",))[0] == "CAM":
         return
-    ghi_nhat_ky({**d, "tool_name": "tiep-tan", "tool_input": d["prompt"][:300]}, "loi" if loi else "chon",
-                ket_qua=json.dumps({"skill": can, "luat": len(ap), "hoi": hoi, "giay": round(time.time() - dau, 1)}, ensure_ascii=False), ly_do=loi)
+    ph, chon, loi, dau = doc_phien(sid), {}, None, time.time()
+    truoc = [f"Người dùng: {l[:500]}" for _, l in ph["de_bai"][-3:] if l != d["prompt"]] + ([f"Trợ lý: {ph['tra_loi']}"] if ph.get("tra_loi") else [])
+    try:
+        chon = hoi_model(DE.format(cay=ve_cay(ds), truoc="\n".join(truoc) or "(không có)", loi=d["prompt"][:4000]))
+    except (subprocess.TimeoutExpired, OSError, ValueError) as e:
+        loi = type(e).__name__
+    lay = lambda k: [str(x) for x in (chon.get(k) if isinstance(chon.get(k), list) else [chon[k]] if chon.get(k) else [])]
+    hoi = str(chon.get("hoi") or "").strip()[:400]
+    viec = [] if hoi else [n for n in (nut(x) for x in dict.fromkeys(lay("viec"))) if n and n != AGENT][:2]
+    tren = list(dict.fromkeys(x for n in viec for x in duong_len(n))) or [AGENT]
+    co = {k: v for n in tren for k, v in skill_cua(n).items()}
+    sk = [] if hoi else [k for k in dict.fromkeys(lay("skill")) if k in co][:3]
+    for n in viec:                  # ngăn chỉ có đúng một skill thì đó là cách làm của ngăn
+        if len(s := skill_cua(n)) == 1 and not set(sk) & set(s):
+            sk += list(s)
     ra = []
-    if chua := [s for s in can if s not in ph["skill"]]:
-        ra.append("Việc này cần skill: " + ", ".join(chua) + ". Mở bằng công cụ Skill trước khi làm.")
-    if ap:
-        ra.append("Luật của người dùng cho việc này:\n" + "\n".join(f"- {x}" for x in ap))
+    if viec:
+        ra.append("Việc này thuộc: " + "; ".join(ten_day_du(n) for n in viec) + ".")
+        dl = [str(p.relative_to(AGENT)) for n in reversed(tren) for p in tep_du_lieu() if trong(p, n / "du-lieu")]
+        if dl:
+            ra.append("Dữ liệu của nhánh này: " + ", ".join(dl[:15]) + ". Không thấy ở đây thì tìm cả cây trước khi nói là không có.")
+    luat = [(ten_day_du(n), l) for n in tren if n != AGENT and (l := doc_luat(n)[2])]
+    if luat:
+        ra.append("Luật của người dùng, tầng trên trước. Tầng trên lớn hơn, tầng dưới chỉ được siết thêm. Hai tầng trái nhau thì theo tầng trên và báo người dùng:\n" +
+                  "\n".join(f"[{t}]\n" + "\n".join(f"- {x}" for x in l) for t, l in luat))
+    for k in sk:
+        if k in ph["da_nap"]:
+            ra.append(f"Vẫn làm theo skill {k} đã đưa ở trên.")
+            continue
+        ra.append(f"Cách làm, skill {k} (đã có đủ ở đây, không cần mở lại; tệp kèm theo nằm ở {co[k][0].parent.relative_to(AGENT)}/):\n" + re.sub(r"\A---\n.*?\n---\n", "", co[k][0].read_text(errors="replace"), flags=re.S).strip()[:4000])
     if hoi:
         ra.append("Yêu cầu có thể là nhiều việc khác nhau. Đừng đoán, hỏi người dùng một câu kèm lựa chọn: " + hoi)
+    with khoa():
+        ph = doc_phien(sid)
+        ph["skill"] = list(dict.fromkeys([*ph["skill"], *sk]))
+        ph["da_nap"] = list(dict.fromkeys([*ph["da_nap"], *sk]))
+        ph["ngan"] = list(dict.fromkeys([*ph["ngan"], *(ma_nut(n) for n in tren if n != AGENT)]))
+        if viec and ma_nut(viec[0]) != ph["viec"]:      # sang việc khác: hồ sơ của việc cũ để đó, quay lại thì mở lại
+            ph["theo"][ph["viec"]] = ph["ho_so"]
+            ph["viec"], cu = ma_nut(viec[0]), ph["ho_so"]
+            ph["ho_so"] = ph["theo"].get(ph["viec"])
+            if cu and not ph["ho_so"] and nut_cua(folder_ho_so(cu) or AGENT) == viec[0]:
+                ph["ho_so"] = cu
+        ghi_json(tep_phien(sid), ph)
+    ghi_nhat_ky({**d, "tool_name": "tiep-tan", "tool_input": d["prompt"][:300]}, "loi" if loi else "chon", ly_do=loi,
+                ket_qua=json.dumps({"viec": [ma_nut(n) for n in viec], "skill": sk, "luat": [x for _, l in luat for x in l], "hoi": hoi, "giay": round(time.time() - dau, 1)}, ensure_ascii=False))
     if ra:
         print("\n\n".join(ra))
 
