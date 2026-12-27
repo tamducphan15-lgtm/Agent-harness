@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""mo-ho-so moi <loai-viec> "<tên ngắn>"  |  mo-ho-so mo <mã>"""
+import re, sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "canh-giu" / "hooks"))
+from chung import *
+
+MAU = """ma: {ma}
+trang-thai: dang-lam
+han:
+---
+Mục tiêu:
+Ràng buộc:
+Đã xong:
+Quyết định và lý do:
+Bất ngờ:
+Đã làm ra bên ngoài: xem da-lam-ngoai.csv
+Còn lại:
+"""
+
+
+def loi(s):
+    print("LOI", s)
+    sys.exit()
+
+
+def tien_to(loai):
+    return "".join(x[0] for x in loai.split("-")).upper() if "-" in loai else loai[:2].upper()
+
+
+a = sys.argv[1:]
+cac_loai = sorted(p.name for p in (AGENT / "viec").iterdir() if (p / "CLAUDE.md").is_file() and p.name[0] != "_")
+if len(a) == 3 and a[0] == "moi":
+    loai, ten = a[1], re.sub(r"[^a-z0-9]+", "-", khong_dau(a[2]).lower()).strip("-")[:40].strip("-")
+    if loai not in cac_loai:
+        loi(f"không có loại việc '{loai}'. Chọn một trong: {', '.join(cac_loai)}")
+    if not ten:
+        loi("tên hồ sơ trống")
+    tt = tien_to(loai)
+    so = max([int(p.name.split("-")[1]) for p in HO_SO.glob(f"*/*/{tt}-*")], default=0) + 1
+    ma = f"{tt}-{so:04d}"
+    f = HO_SO / f"{bay_gio():%Y/%m}" / f"{ma}-{ten}"
+    (f / "ben-ngoai").mkdir(parents=True)
+    (f / "trang-thai.md").write_text(MAU.format(ma=ma))
+    (f / "da-lam-ngoai.csv").write_text("gio,cong-cu,ket-qua,tham-so,chi-tiet\n")
+elif len(a) == 2 and a[0] == "mo":
+    ma = a[1]
+    if not folder_ho_so(ma):
+        loi(f"không có hồ sơ '{ma}'. Xem ho-so/so-ho-so.csv")
+    loai = next((x for x in cac_loai if tien_to(x) == ma.split("-")[0]), None) or loi(f"không rõ loại việc của {ma}")
+else:
+    loi('cách dùng: mo-ho-so moi <loai-viec> "<tên ngắn>" hoặc mo-ho-so mo <mã>')
+print(f"OK {ma} {loai}\n{in_ho_so(ma, loai)}")

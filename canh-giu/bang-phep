@@ -1,0 +1,14 @@
+# mã | cấp | loại việc | hạn mức mỗi ngày
+# Không có trong bảng thì bị chặn. Thêm dòng bằng canh-giu/lenh/them-cong-cu.
+# Mã: tên công cụ | script:<tên trong cong-cu/> | skill:<tên> | web:<tên miền> | agent:<tên> | folder:<đường dẫn được đọc>
+Read              | R0 | tất cả | -
+Glob              | R0 | tất cả | -
+Grep              | R0 | tất cả | -
+AskUserQuestion   | R0 | tất cả | -
+ToolSearch        | R0 | tất cả | -
+script:mo-ho-so   | R0 | tất cả | -
+script:tra-cuu    | R0 | tất cả | -
+script:tinh       | R0 | tất cả | -
+agent:nguoi-soat  | R0 | tất cả | -
+Write             | R1 | tất cả | -
+Edit              | R1 | tất cả | -

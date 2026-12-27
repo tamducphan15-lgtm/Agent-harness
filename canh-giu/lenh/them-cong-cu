@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""them-cong-cu [mã...]: đề xuất cấp rồi thêm vào bảng phép. Không ghi mã thì lấy các công cụ vừa bị chặn."""
+import json, re, sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from chung import *
+
+LUON_R3 = r"send|forward|reply|respond|delete|trash|purge|share|permission|access|publish|post|pay|transfer|refund|invite"
+DOC = r"get|list|search|read|find|fetch|query|view|download"
+
+
+def de_xuat(ma):
+    if ma.startswith(("web:", "folder:")): return "R0"
+    if ma.startswith("skill:"): return "R1"
+    if ma.startswith("script:"): return "R3"
+    ten = re.sub(r"([a-z])([A-Z])", r"\1_\2", ma.split("__")[-1]).lower()
+    if re.search(LUON_R3, ten): return "R3"
+    if "draft" in ten: return "R1"
+    if re.match(DOC, ten): return "R0"
+    return "R3"
+
+
+co = {(m, l) for m, _, ds, _ in bang_phep() for l in ds}
+ds = sys.argv[1:]
+if not ds:
+    thay = set()
+    for p in sorted(NHAT_KY.glob("*.jsonl"))[-14:]:
+        for d in open(p):
+            x = json.loads(d)
+            if x["quyet"] == "chan" and (m := re.match(r"(\S+) không có trong bảng phép", x["ly_do"] or "")):
+                thay.add(m[1])
+    ds = sorted(thay - {"Bash"})
+    if not ds:
+        sys.exit("Không có công cụ nào vừa bị chặn. Dùng: them-cong-cu <mã>, ví dụ mcp__claude_ai_Gmail__search_threads")
+cac_loai = ["tất cả"] + sorted(p.name for p in (AGENT / "viec").iterdir() if p.is_dir() and p.name[0] != "_")
+them = []
+for ma in ds:
+    if re.search(r"[|#\s]", ma) or ma in ("Bash", "Bash tự do", "PowerShell", "Monitor"):
+        print(f"\n{ma}: không thêm được")
+        continue
+    if ma.startswith("script:") and not (CONG_CU / ma[7:]).is_file():
+        print(f"\n{ma}: chưa có trong cong-cu/. Đưa qua duyet trước")
+        continue
+    dx = de_xuat(ma)
+    cung = dx == "R3" and not ma.startswith("script:") and re.search(LUON_R3, ma.split("__")[-1].lower())
+    print(f"\n{ma}: đề xuất {dx}")
+    cap = input(f"Cấp R0-R3 [{dx}], b để bỏ qua: ").strip().upper() or dx
+    if cap not in ("R0", "R1", "R2", "R3"):
+        continue
+    if cung and cap != "R3":
+        print("Gửi, xoá, chia sẻ, đổi quyền, công bố, thanh toán luôn là R3. Giữ R3.")
+        cap = "R3"
+    loai = input(f"Loại việc ({', '.join(cac_loai)}): ").strip()
+    if loai not in cac_loai:
+        print("Không có loại việc này, bỏ qua.")
+        continue
+    if (ma, loai) in co:
+        print("Đã có trong bảng.")
+        continue
+    han = "-"
+    if cap == "R2":
+        han = input("Hạn mức mỗi ngày (số): ").strip()
+        if not han.isdigit():
+            print("Việc R2 phải có hạn mức, bỏ qua.")
+            continue
+    them.append(f"{ma:<17} | {cap} | {loai} | {han}")
+if them:
+    with open(CANH / "bang-phep", "a") as f:
+        f.write("\n".join(them) + "\n")
+    bang_phep()
+    git("add", "canh-giu/bang-phep")
+    git("commit", "-qm", "Bảng phép: " + ", ".join(t.split()[0] for t in them))
+    print("\nĐã thêm. Giờ thử trong Claude một lệnh được phép và một lệnh phải bị chặn.")

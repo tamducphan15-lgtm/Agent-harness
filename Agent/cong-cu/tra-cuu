@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""tra-cuu "<từ khoá>": tìm trong thẻ rồi trong nguồn dạng chữ. Tối đa 50 dòng."""
+import sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "canh-giu" / "hooks"))
+from chung import *
+
+tu = [t for t in khong_dau(" ".join(sys.argv[1:])).lower().split() if len(t) > 1]
+if not tu:
+    print('LOI cách dùng: tra-cuu "<từ khoá>"')
+    sys.exit()
+ra = []
+for p in THE.rglob("*.md"):
+    chu, dau = khong_dau(p.read_text(errors="replace")).lower(), dau_tep(p)
+    chinh = khong_dau(f"{p.stem} {dau.get('mo-ta', '')} {dau.get('mo-khi', '')}").lower()
+    diem = sum(3 * (t in chinh) + (t in chu) for t in tu)
+    if diem:
+        ra.append((diem, f"thẻ {p.relative_to(AGENT)}: {dau.get('mo-ta', '')} (nguồn: {dau.get('nguon', '?')}, hạn rà {dau.get('han-ra', '?')})"))
+for p in (AGENT / "tri-thuc" / "nguon").rglob("*"):
+    if p.suffix.lower() in (".md", ".txt", ".csv"):
+        for i, d in enumerate(p.read_text(errors="replace").splitlines(), 1):
+            n = sum(t in khong_dau(d).lower() for t in tu)
+            if n > len(tu) / 2:
+                ra.append((n, f"nguồn {p.relative_to(AGENT)}:{i}: {d.strip()[:200]}"))
+ra.sort(key=lambda x: -x[0])
+if ra:
+    print("OK", len(ra), "kết quả" + (", đã cắt còn 48" if len(ra) > 48 else ""))
+    print("\n".join(s for _, s in ra[:48]))
+else:
+    print("RONG không tìm thấy trong tri-thuc/. Nói rõ là không tìm thấy, đừng đoán")

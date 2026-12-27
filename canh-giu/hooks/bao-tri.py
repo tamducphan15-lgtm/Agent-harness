@@ -1,0 +1,127 @@
+"""SessionStart, SessionEnd. Nạp lại trạng thái, tạo mục lục, sao lưu, cảnh báo. Không tự sửa nội dung."""
+import collections, gzip, json, os, re, shutil, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chung import *
+
+
+def luu_git(canh_bao):
+    """Báo thay đổi không qua duyệt, rồi lưu git và đẩy bản sao ra ngoài máy."""
+    if git("rev-parse", "--git-dir").returncode:
+        return canh_bao.append("chưa có git nên không có điểm khôi phục")
+    doi = [d[3:].strip('"') for d in git("-c", "core.quotepath=off", "status", "--porcelain", "-uall").stdout.splitlines()]
+    la = [p for p in doi if not p.startswith(("Agent/ho-so/", "Agent/cho-duyet/")) and p != "Agent/tri-thuc/muc-luc.md"]
+    if la:
+        canh_bao.append("thay đổi không qua duyệt: " + ", ".join(la[:10]))
+    if doi:
+        git("add", "-A")
+        if (r := git("commit", "-qm", f"Lưu tự động {bay_gio():%Y-%m-%d}")).returncode:
+            canh_bao.append("không lưu được git: " + (r.stderr or r.stdout).strip()[:200])
+    if not git("remote").stdout.strip():
+        return canh_bao.append("chưa có nơi sao lưu ngoài máy (git remote)")
+    try:
+        r = git("push", "-q", "origin", "HEAD", timeout=25, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        if r.returncode:
+            canh_bao.append("sao lưu ngoài máy lỗi: " + r.stderr.strip()[:200])
+    except subprocess.TimeoutExpired:
+        canh_bao.append("sao lưu ngoài máy quá giờ")
+
+
+def nguong(cb, nay):
+    n = len((AGENT / "CLAUDE.md").read_text().splitlines())
+    if n > 100: cb.append(f"CLAUDE.md {n} dòng, quá 100")
+    n = sum(d.startswith("[") for d in (AGENT / "bai-hoc.md").read_text().splitlines())
+    if n > 30: cb.append(f"bai-hoc.md {n} mục, quá 30")
+    cu = [p.name for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep" and time.time() - p.stat().st_mtime > 14 * 86400]
+    if cu: cb.append(f"cho-duyet/ có {len(cu)} mục quá 14 ngày")
+    n = sum(1 for _ in THE.rglob("*.md"))
+    if n > 50: cb.append(f"{n} thẻ, quá 50: nên chia the/ theo mảng")
+    la = [str(p.relative_to(AGENT)) for p in HO_SO.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
+    if la: cb.append("tệp luật lạ trong hồ sơ: " + ", ".join(la[:5]))
+    mau = (CANH / "file-quyen.json").read_text().replace("{GOC}", str(GOC))
+    that = AGENT / ".claude" / "settings.local.json"
+    if not that.exists() or that.read_text() != mau:
+        cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại ./cai-dat")
+
+    # Lỗi hoặc số lần gọi hôm qua gấp đôi mức thường của 7 ngày trước đó
+    dem = {}
+    for p in sorted(p for p in NHAT_KY.glob("*.jsonl") if p.stem < nay)[-8:]:
+        c = collections.Counter()
+        for d in open(p):
+            x = json.loads(d)
+            c["gọi"] += 1
+            c["lỗi"] += x["quyet"] == "chan" or x["su_kien"] == "PostToolUseFailure"
+        dem[p.stem] = c
+    *truoc, cuoi = dem.values() or [None]
+    if len(truoc) >= 3:
+        for k in ("gọi", "lỗi"):
+            tb = sum(c[k] for c in truoc) / len(truoc)
+            if cuoi[k] > 2 * max(tb, 5):
+                cb.append(f"số lần {k} ngày {list(dem)[-1]} là {cuoi[k]}, gấp đôi mức thường ({tb:.0f})")
+
+
+def hang_thang(cb, nay):
+    qua = [p.stem for p in THE.rglob("*.md") if (dau_tep(p).get("han-ra") or "9") < nay]
+    if qua: cb.append("thẻ quá hạn rà: " + ", ".join(sorted(qua)[:10]))
+    het = sum(1 for d in (AGENT / "bai-hoc.md").read_text().splitlines()
+              if d.startswith("[") and (m := re.search(r"hạn (\d{4}-\d\d-\d\d)", d)) and m[1] < nay)
+    if het: cb.append(f"{het} bài học hết hạn")
+    nk = [p for p in NHAT_KY.glob("*.jsonl") if p.stem < nay][-30:]
+    if len(nk) >= 20:
+        chu = "".join(p.read_text() for p in nk)
+        thua = [m for m, *_ in bang_phep() if m.split(":")[-1] not in chu]
+        if thua: cb.append("30 ngày không dùng: " + ", ".join(thua))
+
+
+def hang_quy(cb):
+    for p in NHAT_KY.glob("*.jsonl"):
+        if time.time() - p.stat().st_mtime > 90 * 86400:
+            with open(p, "rb") as a, gzip.open(f"{p}.gz", "wb") as b:
+                shutil.copyfileobj(a, b)
+            p.unlink()
+    cb.append("đầu quý: khôi phục thử một bản sao lưu")
+
+
+def main():
+    d = doc_vao()
+    if not trong_pham_vi(d):
+        return
+    sid, nguon = d["session_id"], d.get("source")
+    if d["hook_event_name"] == "SessionEnd":
+        with khoa():
+            ph = doc_phien(sid)
+            ph["ket_thuc"] = True
+            ghi_json(tep_phien(sid), ph)
+        return
+
+    with khoa():
+        ph = doc_phien(sid)
+        if ph["ho_so"] and folder_ho_so(ph["ho_so"]):
+            ph = gan_phien(sid, ph["ho_so"], ph["loai"])
+        else:
+            ghi_json(tep_phien(sid), ph)
+    ngu_canh = [f"Bây giờ là {bay_gio():%H:%M %Y-%m-%d}."]
+    if ph["ho_so"] and folder_ho_so(ph["ho_so"]) and nguon in ("compact", "resume"):      # 1
+        if ph["chi_doc"]:
+            ngu_canh.append("Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC.")
+        ngu_canh.append(in_ho_so(ph["ho_so"], ph["loai"]))
+
+    cb, nay = [], f"{bay_gio():%Y-%m-%d}"
+    with khoa():
+        moc = doc_json(LOGS / "bao-tri.json", {})
+        moi = {"ngay": nay, "thang": nay[:7], "quy": f"{nay[:4]}Q{(int(nay[5:7]) + 2) // 3}"}
+        ghi_json(LOGS / "bao-tri.json", moi)
+    tao_muc_luc()                                                                           # 3
+    if moc.get("ngay") != nay:
+        luu_git(cb)                                                                         # 2
+        nguong(cb, nay)                                                                     # 4
+        if moc.get("thang") != moi["thang"]: hang_thang(cb, nay)
+        if moc and moc.get("quy") != moi["quy"]: hang_quy(cb)
+    if not nhat_ky_ghi_duoc():
+        cb.append("KHÔNG GHI ĐƯỢC NHẬT KÝ, việc R2 và R3 đang bị chặn")
+    ra = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n\n".join(ngu_canh)}}
+    if cb:
+        ra["systemMessage"] = "Cảnh báo harness:\n- " + "\n- ".join(cb)
+    print(json.dumps(ra, ensure_ascii=False))
+
+
+main()
