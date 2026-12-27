@@ -2,6 +2,7 @@
 import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
+from nhac_lai import ban_sai, nhac_lai
 from nhap import ap_dung
 from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import MOC, TEP_DX
@@ -65,6 +66,7 @@ def loi_nguoi_dung(d, sid):
     with khoa():
         ph = doc_phien(sid)
         dong = [f"{bay_gio():%Y-%m-%d %H:%M}", loi]
+        ph["ban_sai"] = ban_sai(ph)
         ph.update(luot=bay_gio().timestamp(), da_nhac=False, lan_cuoi=bay_gio().timestamp(), de_bai=[*ph["de_bai"], dong][-30:])
         ghi_json(tep_phien(sid), ph)
         kd = khoa_dem(ph, sid)
@@ -91,6 +93,8 @@ def loi_nguoi_dung(d, sid):
             ngu_canh += nhac_khai(sid) if (tra_bang("tiep-tan", []) or ("",))[0] == "CAM" or not theo_tu_khoa(loi) else []
     if cay:
         ngu_canh.append(nhac(cay))
+    if ph["de_bai"][1:] or any(doc_luat(n)[2] for n in cac_nut()):     # dặn ở đầu cuộc trò chuyện thì model nhỏ hay quên
+        ngu_canh.append("Nếu tin này là người dùng chê, sửa hoặc nhắc bạn về điều đã có trong luật hay từng dặn thì việc đầu tiên là gọi `_cong-cu/nhac-lai \"<nguyên văn luật đó>\"`. Giao việc, hỏi han bình thường thì bỏ qua dòng này.")
     moc = doc_json(MOC, {})
     tha, so = moc.get("tha"), moc.get("so")
     if (tha or so) and not moc.get("da_bao") and (CHO_DUYET / TEP_DX).is_file():
@@ -146,6 +150,9 @@ def main():
             nhac = "; ".join(don[:10]) + "."
     if cc == "script:xin-duyet" and not hong:
         nhac = ap_dung()
+    if tool == "Bash" and "nhac-lai" in inp.get("command", "") and (m := re.search(r"(?m)^OK nhac-lai: (.+)$", ra)):
+        with khoa():
+            nhac = nhac_lai(sid, m[1])
     # Mở dự án xong thì gắn phiên
     if tool == "Bash" and "mo-du-an" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+)\n## Trạng thái", ra)) and folder_du_an(m[1]):
         with khoa():

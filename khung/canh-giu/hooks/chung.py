@@ -468,11 +468,11 @@ def tra_bang(ma, skill):
 
 
 # ---------- luật khoá ----------
-def soat_luat(chu):
-    """Các luật khoá mà đoạn chữ này phạm."""
+def soat_luat(chu, dong=None):
+    """Các luật khoá mà đoạn chữ này phạm. dong: thử với các dòng khoá này thay cho luat-khoa."""
     tep, phang, kq = CANH / "luat-khoa", " ".join(chu.lower().split()), []
     co = lambda cum: any(re.search(rf"(?<!\w){re.escape(' '.join(c.lower().split()))}(?!\w)", phang) for c in cum.split(" / ") if c.strip())
-    for d in tep.read_text().splitlines() if tep.exists() else ():
+    for d in dong if dong is not None else tep.read_text().splitlines() if tep.exists() else ():
         o = [x.strip().strip('"') for x in d.split("|")]
         if d.lstrip().startswith("#") or len(o) != 4 or o[0] not in ("cam", "phai-co") or not o[1] or (o[2] != "-" and not co(o[2])):
             continue

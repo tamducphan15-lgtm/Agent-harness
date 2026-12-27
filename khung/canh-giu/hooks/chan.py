@@ -2,6 +2,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nhap import ANH_NHAP, cac_nhap, dau, mo_ta
+from nhac_lai import loi_khoa
 from so import *
 
 GHI, DOC = ("Write", "Edit", "NotebookEdit"), ("Read", "Glob", "Grep")
@@ -93,6 +94,10 @@ def quyet(d):
         ds = cac_nhap()
         if not ds:
             return chan("không có bản nháp nào trong _cho-duyet/. Đặt bản nháp vào đó trước")
+        if (kh := CHO_DUYET / "luat-khoa") in ds:
+            with khoa():
+                if ly := loi_khoa(sid, kh.read_text(errors="replace").splitlines()):
+                    return chan(ly)
         ghi_json(ANH_NHAP, dau(ds))
         return "ask", "Lưu lại những điều này nhé?\n" + mo_ta(ds), cap, None, None
     # 4. Đọc, ghi
@@ -127,6 +132,8 @@ def quyet(d):
         return "allow", None, cap, {"description": "Soát dự án", "subagent_type": "nguoi-soat", "prompt": de}, None
     # Code tự do: chỉ khi sandbox còn nguyên, và luôn có điểm khôi phục trước khi chạy
     if cc == "chay-code":
+        if re.search(r"_cong-cu/xin-duyet\b", inp.get("command", "")):      # ghép lệnh thì bước hỏi người dùng bị bỏ qua
+            return chan("_cong-cu/xin-duyet phải gọi riêng một lệnh, không ghép với lệnh nào. Viết bản nháp trước, xong rồi gọi `_cong-cu/xin-duyet`")
         if inp.get("run_in_background"):
             return chan("không chạy code ở chế độ nền")
         if not sandbox_con_nguyen():

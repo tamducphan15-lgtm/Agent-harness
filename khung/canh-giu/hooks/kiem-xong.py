@@ -3,6 +3,7 @@ import json, os, re, sys, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
 from giu_cay import nhan_du_an
+from nhac_lai import quen_khoa
 from sap_xep import goi_neu_can
 
 
@@ -59,7 +60,7 @@ def kiem(sid, ph, f, cuoi):
     nghi = [x for x in tep_nghi() if x in tu.values() or Path(x).name in cuoi]
     if nghi and not re.search(r"(?i)nghi|lỗi thời|bản cũ|bảng cũ|đã cũ|trùng|xác nhận|bản nào|hết hiệu lực", cuoi):
         vd.append("câu trả lời dùng tệp đang nghi trùng hoặc lỗi thời mà không nói cho người dùng: " + ", ".join(nghi[:4]))
-    vd += loi_hua(sid, ph, cuoi)
+    vd += loi_hua(sid, ph, cuoi) + list(filter(None, [quen_khoa(ph, cuoi)]))
     # Đoạn trích trong câu trả lời thường là bản nháp gửi khách
     vd += [f"đoạn nháp phạm luật: {x}" for x in soat_luat("\n".join(d.lstrip("> ") for d in cuoi.splitlines() if d.lstrip().startswith(">")))]
     # Tệp được nhắc như kết quả mà không có thật
@@ -87,6 +88,7 @@ def main():
             return
         cuoi = d.get("last_assistant_message") or ""
         ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
+        ph["truoc"] = che(cuoi)[:6000]
         ghi_json(tep_phien(sid), ph)
         vd, nguon = kiem(sid, ph, f, cuoi)
         # Nguồn của từng số do hook ghi, không lấy từ lời agent

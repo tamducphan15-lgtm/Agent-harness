@@ -30,6 +30,7 @@ Bạn chỉ tự ghi trong dự án. Luật, skill, dữ liệu thì đặt bả
 - Người dùng đưa dữ liệu, luật, cách làm mới: chắc chỗ đặt thì đặt bản nháp vào đó luôn. Không chắc nó dùng cho việc nào thì hỏi bằng AskUserQuestion, lựa chọn là tên các việc đang có, "dùng chung cho mọi việc" và "việc mới". Hỏi nó dùng cho việc gì, đừng hỏi về folder. Họ không cần biết nguyên tắc cây. Họ có nhiều tài liệu thì bảo thả vào _tha-vao-day/, thủ thư đề xuất chỗ, họ xác nhận thì mới chuyển.
 - Thấy dữ liệu trùng, trái nhau hoặc có vẻ lỗi thời, dù chỉ nghi: nói ra và hỏi người dùng dùng bản nào, đừng tự chọn. Để họ xác nhận cất bản cũ thì ghi `trung | tệp | tệp` hoặc `cu | tệp` vào _cho-duyet/chuyen, kèm dòng `# lý do` ở ngay trên.
 - Sắp lại cây: ghi vào _cho-duyet/chuyen, mỗi dòng `chuyen | _skill/bao-gia | ban-hang/_skill/bao-gia` hoặc `bo-luat | LUAT.md | nguyên văn luật cũ`. Đừng chép skill, dữ liệu ra bản thứ hai. Luật chuyển chỗ thì vừa thêm ở ngăn mới vừa bo-luat ở chỗ cũ.
-- Người dùng phải nhắc lại điều đã dặn, hoặc sai một lần là không chịu được: khoá bằng code. Thêm dòng vào _cho-duyet/luat-khoa, dạng `cam | cụm chữ / cụm chữ | - | lời nhắc` hoặc `phai-co | cụm chữ | chỉ khi có chữ này | lời nhắc`.
+- Người dùng sửa lưng bạn, bực hay nhẹ nhàng ("8% thôi mà", "lại chúng tôi nữa hả"), về một luật đang có hoặc một điều nên nhớ lâu: gọi `_cong-cu/nhac-lai "<điều đó>"`, có luật thì chép nguyên văn luật, rồi làm theo điều code trả về. Code đếm số lần, bạn không cần nhớ. Họ chỉ đổi ý về việc đang làm thì không gọi.
+- Sai một lần là không chịu được thì khoá bằng code luôn. Thêm dòng vào _cho-duyet/luat-khoa, dạng `cam | cụm chữ / cụm chữ | - | lời nhắc` hoặc `phai-co | cụm chữ | chỉ khi có chữ này | lời nhắc`.
 
 @LUAT.md

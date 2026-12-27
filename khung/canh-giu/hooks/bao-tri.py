@@ -3,6 +3,7 @@ import collections, gzip, json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
 from giu_cay import giu_cay, loi_bao, nhac
+from nhac_lai import hay_sai
 from sap_xep import goi_neu_can
 
 
@@ -102,6 +103,9 @@ def main():
                 (m[1][:150] if (m := re.search(r"(?m)^Mục tiêu:\s*(.+)$", p.read_text(errors='replace'))) else p.parent.name) for p in dang))
         if ngoai := da_lam_ngoai(toi_da=8):
             ngu_canh.append("Đã làm ra bên ngoài gần đây, theo sổ của lớp canh (tra thêm: _cong-cu/da-lam \"<từ khoá>\"). Người dùng hỏi đã gửi chưa, gửi gì thì trả lời theo sổ này, đừng chỉ tìm trong hộp thư:\n" + "\n".join("- " + x for x in ngoai))
+
+    if nguon in ("startup", "clear") and (hs := hay_sai()):
+        ngu_canh.append("Người dùng từng phải sửa lưng bạn, đừng lặp lại:\n" + "\n".join("- " + x for x in hs))
 
     nay = f"{bay_gio():%Y-%m-%d}"
     with khoa():

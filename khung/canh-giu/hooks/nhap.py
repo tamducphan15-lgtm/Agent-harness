@@ -2,6 +2,7 @@
 mới cho có hiệu lực. Chỉ đúng nội dung đã hiện: tệp đổi sau lúc hỏi thì không nhận. Chuyện cần chọn (nghi trùng, sắp lại cây) để ở số 2."""
 import hashlib, json, subprocess, sys
 from chung import *
+from nhac_lai import thu_khoa
 
 ANH_NHAP, XONG = LOGS / "xin-duyet.json", LOGS / "xin-duyet-xong.json"
 
@@ -26,9 +27,15 @@ def mo_ta(ds):
             n.append(t)
         nha = AGENT.joinpath(*n)
         ten = ten_day_du(nha) if n and nha.is_dir() else "mọi việc" if not n else None
-        chu = chu_luu(p)
+        chu = p.read_text(errors="replace") if str(o) == "luat-khoa" else chu_luu(p)
         if str(o) == "luat-khoa":
-            ra.append("KHOÁ BẰNG CODE, thư gửi đi mà phạm thì bị chặn:\n" + "\n".join("  " + d for d in chu.splitlines() if d.strip()))
+            for o in ([x.strip().strip('"') for x in d.split("|")] for d in chu.splitlines() if d.strip() and not d.lstrip().startswith("#")):
+                if len(o) == 4 and o[0] in ("cam", "phai-co"):
+                    cum = " hoặc ".join(f'"{c.strip()}"' for c in o[1].split(" / ") if c.strip())
+                    ra.append(f"KHOÁ BẰNG CODE: {'không được có' if o[0] == 'cam' else 'phải có'} chữ {cum}" + (f", mỗi khi nhắc tới \"{o[2]}\"" if o[2] != "-" else "") + f". Lý do: {o[3]}. Thư phạm thì không gửi được, tệp phạm thì trợ lý phải sửa.")
+            bi, tong = thu_khoa(chu.splitlines())
+            if bi:
+                ra.append(f"  ⚠ Thử trên {tong} thư và tệp đã làm thì {bi} cái phạm. Nếu những cái đó vốn đúng thì khoá này quá rộng, nên bấm Không.")
         elif p.name == "LUAT.md":
             luat = [d.strip()[2:] for d in chu.splitlines() if d.strip().startswith("- ")]
             if ten is None:

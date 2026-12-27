@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""nhac-lai "<điều người dùng vừa phải sửa lưng>": báo cho lớp canh ghi sổ và đếm. Có luật rồi thì ghi nguyên văn luật đó."""
+import sys
+
+dieu = " ".join(" ".join(sys.argv[1:]).split())
+print(f"OK nhac-lai: {dieu}" if " " in dieu else 'LOI cách dùng: nhac-lai "<điều người dùng vừa nhắc>"')

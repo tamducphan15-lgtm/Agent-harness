@@ -147,7 +147,7 @@ try:
     ghi(ngoai / "chi phí.csv", "10,103400000\n")
     ghi(ngoai / ".an/khoa.txt", "bí mật")
     r = noi(f"Xem giúp '{ngoai}/chi phí.csv' và {str(ngoai).replace(' ', chr(92) + ' ')}/.an/khoa.txt", sid="n1")
-    la("tệp trong tro-ly không bị chép", r, {})
+    la("tệp trong tro-ly không bị chép", "được chép" in str(r), False)
     ngoai2 = Path(tempfile.mkdtemp(prefix="ngoai-"))
     ghi(ngoai2 / "chi phí.csv", "10,103400000\n")
     ghi(ngoai2 / ".an/khoa.txt", "bí mật")
@@ -160,7 +160,7 @@ try:
     for i, s in enumerate((f"Xem giúp '{ngoai2}/chi phí.csv' nhé", f"Xem {ngoai2}/chi{chr(92)} phí.csv, tháng nào chi nhiều?", f"Tổng của {ngoai2}/chi phí.csv?")):
         r = noi(s, sid=f"n{i + 2}")
         la(f"chép tệp người dùng nêu, kiểu {i}", r.get("hookSpecificOutput", {}).get("additionalContext", ""), lambda s: "ben-ngoai/chi phí.csv" in s)
-    la("không chép tệp ẩn", noi(f"Xem {ngoai2}/.an/khoa.txt", sid="n9"), {})
+    la("không chép tệp ẩn", "được chép" in str(noi(f"Xem {ngoai2}/.an/khoa.txt", sid="n9")), False)
     shutil.rmtree(ngoai2)
 
     # ---------- Skill có luật riêng: đọc thư người lạ thì không chạy code ----------
@@ -629,6 +629,8 @@ try:
     bpk = tam / "canh-giu/bang-phep"
     if "xin-duyet" not in bpk.read_text():
         bpk.write_text(bpk.read_text().rstrip() + "\nscript:xin-duyet | R1 | tất cả | -\n")
+    la("ghép xin-duyet với lệnh khác thì chặn, không bỏ qua bước hỏi", chan("Bash", {"command": "echo a > _cho-duyet/x && _cong-cu/xin-duyet"}, sid="xd0")[:2], lambda q: q[0] == "deny" and "gọi riêng" in q[1])
+    la("xin-duyet không tự nói là người dùng đã đồng ý", subprocess.run([sys.executable, "-B", str(AG / "_cong-cu/xin-duyet")], capture_output=True, text=True).stdout, lambda s: "đã đồng ý" not in s and "CHƯA lưu" in s)
     la("xin duyệt khi không có nháp thì bị chặn", chan("Bash", xd, sid="xd0")[0], "deny")
     ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "- Ghi tên người lập\n"); ghi(AG / "_cho-duyet/van-chuyen/LUAT.md", "# Vận chuyển\nKhi nào: giao hàng\n- Gọi trước 30 phút\n")
     q = chan("Bash", xd, sid="xd1")
@@ -640,6 +642,38 @@ try:
     k = hook("ghi-vet", "PostToolUse", sid="xd1", tool_name="Bash", tool_input=xd, tool_response={"stdout": "OK"})
     la("nháp bị tráo sau lúc người dùng xem thì không lưu", ("Chưa có gì được lưu" in nc(k), "Luật tráo" in (AG / "ban-hang/LUAT.md").read_text()), (True, False))
     (AG / "_cho-duyet/ban-hang/LUAT.md").unlink(); shutil.rmtree(AG / "van-chuyen")
+
+    # Nhắc lại: trợ lý báo, code đếm, bắt đề nghị khoá, thử khoá trên lỗi vừa rồi
+    lk0 = (tam / "canh-giu/luat-khoa").read_text(); ghi(tam / "canh-giu/luat-khoa", "")
+    ls0 = (AG / "ban-hang/LUAT.md").read_text(); ghi(AG / "ban-hang/LUAT.md", ls0 + "- Xưng bên em với khách\n")
+    dung = lambda chu, s: hook("kiem-xong", "Stop", sid=s, last_assistant_message=chu)
+    bao = lambda dieu, s: nc(vet("Bash", {"command": f"_cong-cu/nhac-lai '{dieu}'"}, {"stdout": subprocess.run([sys.executable, "-B", str(AG / "_cong-cu/nhac-lai"), dieu], capture_output=True, text=True).stdout}, sid=s))
+    noi("Viết thư hỏi thăm khách", sid="nl"); dung("> Dạ chúng tôi xin hỏi thăm anh chị ạ.", "nl")
+    noi("lại chúng tôi nữa hả e", sid="nl")
+    la("nhắc lại điều đã có luật thì code bảo đề nghị khoá", bao("Xưng bên em với khách, không phải chúng tôi", "nl"), lambda s: "2 lần" in s and "luat-khoa" in s and '"Xưng bên em với khách"' in s)
+    la("quên đề nghị khoá thì bị trả lại", dung("Dạ em sửa rồi ạ.", "nl").get("reason", ""), lambda s: "chưa đề nghị khoá" in s)
+    noi("ừ", sid="nl"); la("lượt sau không nhắc chuyện khoá nữa", dung("Dạ vâng.", "nl"), {})
+    dung("> Dạ chúng tôi gửi anh chị ạ.", "nl"); noi("Vẫn chúng tôi", sid="nl")
+    la("mỗi điều chỉ đề nghị khoá một lần", "Đã ghi sổ" in bao("Xưng bên em với khách", "nl"), True)
+    (tam / "agent-logs/nhac-lai.json").unlink()
+    r1, r2 = bao("Tên khách phải viết hoa", "nl"), bao("Viết hoa tên khách hàng", "nl")
+    la("chưa có luật: lần đầu chỉ ghi sổ, lần hai mới đề nghị", ("lần đầu" in r1, "2 lần" in r2), (True, True))
+    la("phiên mới biết những điều từng bị sửa lưng", nc(hook("bao-tri", "SessionStart", sid="nl2", source="startup")), lambda s: "Tên khách phải viết hoa (2 lần)" in s)
+    ghi(AG / "_cho-duyet/luat-khoa", "cam | shop em | - | xưng bên em\n")
+    la("khoá không bắt được lỗi vừa rồi thì chưa cho hỏi", chan("Bash", xd, sid="nl")[:2], lambda q: q[0] == "deny" and "không bắt được" in q[1])
+    ghi(AG / "_cho-duyet/luat-khoa", "cam | chúng tôi / công ty tôi | - | xưng bên em\nphai-co | đã gồm VAT | báo giá | ghi rõ VAT\n")
+    q = chan("Bash", xd, sid="nl")
+    la("khoá bắt đúng lỗi thì hỏi, bằng lời thường", q[:2], lambda q: q[0] == "ask" and 'không được có chữ "chúng tôi" hoặc "công ty tôi"' in q[1] and 'phải có chữ "đã gồm VAT", mỗi khi nhắc tới "báo giá"' in q[1] and "cam |" not in q[1])
+    vet("Bash", xd, {"stdout": "OK"}, sid="nl")
+    la("đồng ý xong thì thư phạm bị chặn", chan("mcp__y__send_mail", {"to": "a@b.vn", "body": "Dạ chúng tôi xin chào"}, sid="nl")[0], "deny")
+    ghi(AG / "_cho-duyet/luat-khoa", "cam | " + " / ".join(f"giảm {i}%" for i in range(9, 20)) + " | - | tối đa 8%\n")
+    la("khoá liệt kê từng số thì trả lại", chan("Bash", xd, sid="nl")[:2], lambda q: q[0] == "deny" and "quá nhiều cụm chữ" in q[1])
+    vet("mcp__y__send_mail", {"to": "a@b.vn", "body": "Dạ bên em chào chị ạ"}, "đã gửi", sid="nl")
+    ghi(AG / "_cho-duyet/luat-khoa", "phai-co | hotline | bên em | kèm chữ ký\n")
+    la("khoá quá rộng thì báo người dùng số thư, tệp sẽ bị chặn", chan("Bash", xd, sid="nl")[:2], lambda q: q[0] == "ask" and "⚠ Thử trên" in q[1])
+    (AG / "_cho-duyet/luat-khoa").unlink()
+    la("báo sai cách dùng thì không ghi gì", "ghi sổ" in bao("abc", "nl"), False)
+    (tam / "agent-logs/nhac-lai.json").unlink(); ghi(tam / "canh-giu/luat-khoa", lk0); ghi(AG / "ban-hang/LUAT.md", ls0)
 
     # Sổ việc đã gửi: phiên sau phải biết
     vet("mcp__y__send_mail", {"to": "hanh@vi-du.vn", "subject": "Giao hàng 9 giờ"}, "đã gửi", sid="sl1")

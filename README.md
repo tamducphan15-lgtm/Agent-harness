@@ -104,14 +104,16 @@ Trong lúc chờ bạn trả lời, những gì đã cấm ở việc đó vẫn
 
 ## Dặn mãi mà vẫn quên thì khoá bằng code
 
-Trợ lý sẽ đề xuất, bạn duyệt ở số **2**, hoặc tự thêm một dòng vào `canh-giu/luat-khoa`:
+Bạn phải nhắc lần thứ hai thì trợ lý tự đề nghị khoá, bạn bấm đồng ý ngay trong chat. Trợ lý nhận ra câu nào là bạn đang nhắc lại, còn code lo phần còn lại: đếm số lần, bắt đề nghị, thử khoá trên chính lỗi vừa rồi, và báo nếu khoá sẽ chặn cả thư, tệp cũ của bạn. Mỗi điều chỉ đề nghị một lần, bấm Không là thôi.
+
+Muốn tự khoá hoặc bỏ khoá thì thêm, xoá dòng trong `canh-giu/luat-khoa`:
 
 ```
 cam     | chúng tôi / công ty chúng tôi | -       | xưng "bên em"
 phai-co | đã gồm VAT                    | báo giá | ghi rõ giá đã gồm VAT
 ```
 
-Thư gửi đi mà phạm thì bị chặn, dù trợ lý đang ở ngăn nào. Tệp hoặc đoạn nháp mà phạm thì trợ lý phải sửa, sửa không được thì báo bạn. Cách này chỉ khoá được những điều nhận ra bằng chữ.
+Thư gửi đi mà phạm thì bị chặn, dù trợ lý đang ở ngăn nào. Tệp hoặc đoạn nháp mà phạm thì trợ lý phải sửa, sửa không được thì báo bạn. Cách này chỉ khoá được những điều nhận ra bằng chữ, chưa khoá được giới hạn bằng số như "giảm tối đa 8%".
 
 ## Làm sao nó biết cần luật nào, skill nào
 
@@ -142,6 +144,7 @@ Nguyên tắc nào sai là hỏng việc thì không chỉ trông vào AI:
 | Dự án nằm đúng việc | Trợ lý nói việc bằng chỗ đặt tệp, code kiểm việc đó có thật. Chưa rõ thì code nhắc trợ lý khai, không âm thầm bỏ vào chỗ dùng chung |
 | Luật dưới không được nới luật trên | So hạn mức có số (tối đa, tối thiểu), báo lúc duyệt và lúc làm |
 | Dặn nhớ, nhờ nạp thì phải ghi | Chưa có bản nháp thì trợ lý bị bắt làm lại hoặc nói rõ là chưa lưu |
+| Nhắc lần thứ hai thì phải đề nghị khoá | Code đếm theo sổ, trợ lý quên đề nghị thì bị trả lại. Trợ lý không nhận ra bạn đang nhắc thì code không biết để đếm |
 | Nói đã gửi thì phải gửi thật | Đối chiếu với nhật ký |
 | Con số phải có nguồn | Truy từng số về tài liệu, lời bạn hoặc phép tính |
 | Làm tiếp việc cũ thì không mất phần vừa sửa | Quên mở lại dự án thì code mở giúp |
