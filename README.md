@@ -13,7 +13,7 @@ Claude Code mở trong `Agent/` thì bị canh bởi `canh-giu/`. Các dự án 
    git config --global user.name "Tên bạn"
    git config --global user.email "email của bạn"
    gh auth login                                       # chọn HTTPS, để tự sao lưu lên GitHub
-   gh repo clone <tài-khoản>/thiet-lap-claude-theo-agent_harness ~/agent-harness
+   gh repo clone <tài-khoản>/harness ~/agent-harness
    cd ~/agent-harness && ./cai-dat
    ```
 
