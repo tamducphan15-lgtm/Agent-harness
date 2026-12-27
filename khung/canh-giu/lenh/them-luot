@@ -13,8 +13,6 @@ if len(a) != 1 or not folder_ho_so(a[0]):
 with khoa():
     x = doc_dem(a[0])
     print(f"{a[0]}: đã gọi {x['goi']} lần, {int(x['giay'] // 60)} phút.")
-    x.update(goi=0, giay=0, loi={}, tra_lai=0, soat_tra_lai=0)
-    if "--chay-lai" in sys.argv:
-        x["da_chay"] = {k: v for k, v in x["da_chay"].items() if v == "xong"}
+    x.update(goi=0, giay=0, loi={}, soat_tra_lai=0)
     ghi_json(tep_dem(a[0]), x)
 print("Đã cho thêm một lượt.")

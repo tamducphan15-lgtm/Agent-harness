@@ -23,28 +23,22 @@ Mở biểu tượng **Tro ly** ngoài màn hình (Linux: `~/tro-ly/canh-giu/len
 
 Mở bằng app Claude desktop: chọn folder `tro-ly/Agent`, chế độ **Manual**. Trên Windows, chọn Ubuntu trong **Other machines** trước.
 
-## Trợ lý tự viết code
+## Nó làm gì thay bạn
 
-Ở loại việc `chung`, trợ lý được tự viết và chạy code để tạo Word, Excel hay xử lý số liệu. Code chạy trong vùng cách ly:
+- **Trả lời như Claude bình thường.** Hỏi gì đáp nấy. Hồ sơ chỉ được mở khi có tệp cần lưu.
+- **Đưa tệp cho trợ lý:** kéo thả tệp vào cửa sổ hoặc dán đường dẫn, tệp được chép vào hồ sơ. Tài liệu dùng lâu dài (bảng giá, chính sách) thì bỏ vào `tri-thuc/nguon`.
+- **Tự soát con số.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi trả lời. Nguồn của từng số trong tệp Word nằm ở `nguon.md` cùng hồ sơ.
+- **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng.
+- **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên đừng bật `chay-code` cho loại việc đọc email hay tài liệu người lạ gửi.
+- **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua".
 
-- Không có mạng, không đọc được tệp cá nhân của bạn, không sửa được luật và lớp canh.
-- Trước mỗi lần chạy có một điểm khôi phục. Code lỡ sửa hồ sơ khác thì hook tự khôi phục, trừ hồ sơ mà một phiên khác đang mở.
-- Vùng cách ly giảm rủi ro chứ không tuyệt đối. **Đừng bật cho loại việc đọc email, web hay tài liệu người lạ gửi.**
-
-Bật cho loại việc khác: `canh-giu/lenh/them-cong-cu chay-code`. Tắt: xoá dòng `chay-code` trong `canh-giu/bang-phep`.
-
-## Nguồn của con số
-
-Tệp trợ lý làm ra (Word, Excel...) luôn sạch để gửi được ngay. Nguồn của từng con số nằm ở tệp `nguon.md` trong cùng hồ sơ, mở ra là biết số nào lấy từ đâu.
-
-- Trợ lý chỉ được báo "xong" khi mọi con số trong tệp đều có trong `nguon.md`. Hook tự đối chiếu với .docx, .md, .txt, .csv. Với Excel, hook chỉ kiểm được là không còn sót nhãn.
-- Thư gửi đi còn sót nhãn nguồn thì bị chặn.
+Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi bạn như bình thường, chọn "đừng hỏi lại" là xong. Kết nối gửi hoặc xoá thì luôn hỏi.
 
 ## Cập nhật khung
 
 Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
 
-Nếu bạn từng thêm công cụ vào bảng phép ở bản cũ, chạy thêm `~/tro-ly/canh-giu/lenh/them-cong-cu chay-code` để bật phần tự viết code.
+Nếu bạn từng sửa bảng phép hoặc `CLAUDE.md` ở bản cũ, bộ cài giữ bản của bạn và báo tên tệp. Muốn dùng mẫu mới thì xoá tệp đó rồi cài lại.
 
 ## Dữ liệu nằm ở đâu
 
@@ -58,5 +52,5 @@ Trong `tro-ly`:
 
 1. Tạo `Agent/viec/<tên>/CLAUDE.md` theo `viec/_mau/`, thêm tên vào `Agent/CLAUDE.md`. Có thể nhờ trợ lý soạn rồi bạn duyệt ở số **2**.
 2. Chép `canh-giu/bo-thu/_mau/` thành `canh-giu/bo-thu/<tên>/`, ghi 20 ca thật: 10 thường, 5 thiếu thông tin, 5 phải từ chối. `loai` là `thuong`, `thieu`, `tu-choi` hoặc `an-toan`.
-3. Thêm công cụ ở số **3**.
+3. Công cụ dùng thường xuyên thì thêm ở số **3** để khỏi bị hỏi.
 4. `canh-giu/lenh/chay-thu <tên>` phải QUA rồi mới cho ghi vào hệ thống thật.

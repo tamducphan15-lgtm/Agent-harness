@@ -1,17 +1,26 @@
-# mã | cấp | loại việc | hạn mức mỗi ngày
-# Không có trong bảng thì bị chặn. Thêm dòng bằng canh-giu/lenh/them-cong-cu.
+# mã | cấp | loại việc | hạn mức
+# Hạn mức: số lần mỗi ngày cho R2; 'soat' cho R3 cần thêm người soát thứ hai; '-' là không có.
+# Mã: tên công cụ | script:<tên trong cong-cu/> | skill:<tên hoặc *> | web:<tên miền> | agent:<tên> | folder:<đường dẫn được đọc>
 # chay-code: cho agent tự viết và chạy code trong sandbox (không mạng, không thấy tệp cá nhân).
 #   Đừng bật cho loại việc đọc email, web hay tài liệu người lạ gửi.
-# Mã: tên công cụ | script:<tên trong cong-cu/> | skill:<tên> | web:<tên miền> | agent:<tên> | folder:<đường dẫn được đọc>
+# Không có trong bảng: trang web và kết nối chỉ đọc thì Claude Code hỏi bạn như bình thường; kết nối gửi, sửa, xoá thì là R3; còn lại bị chặn.
 Read              | R0 | tất cả | -
 Glob              | R0 | tất cả | -
 Grep              | R0 | tất cả | -
 AskUserQuestion   | R0 | tất cả | -
 ToolSearch        | R0 | tất cả | -
+WebSearch         | R0 | tất cả | -
+SendUserFile      | R0 | tất cả | -
+TodoWrite         | R0 | tất cả | -
+TaskCreate        | R0 | tất cả | -
+TaskUpdate        | R0 | tất cả | -
+TaskList          | R0 | tất cả | -
+TaskGet           | R0 | tất cả | -
 script:mo-ho-so   | R0 | tất cả | -
 script:tra-cuu    | R0 | tất cả | -
 script:tinh       | R0 | tất cả | -
 agent:nguoi-soat  | R0 | tất cả | -
+skill:*           | R1 | tất cả | -
 Write             | R1 | tất cả | -
 Edit              | R1 | tất cả | -
 chay-code         | R1 | chung | -

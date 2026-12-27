@@ -29,8 +29,7 @@ def nguong(cb, nay):
     if n > 50: cb.append(f"{n} thẻ, quá 50: nên chia the/ theo mảng")
     la = [str(p.relative_to(AGENT)) for p in HO_SO.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
     if la: cb.append("tệp luật lạ trong hồ sơ: " + ", ".join(la[:5]))
-    that = AGENT / ".claude" / "settings.local.json"
-    if not that.exists() or that.read_text() != file_quyen(GOC):
+    if not sandbox_con_nguyen():
         cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại bộ cài")
 
     # Lỗi hoặc số lần gọi hôm qua gấp đôi mức thường của 7 ngày trước đó
@@ -95,6 +94,13 @@ def main():
         if ph["chi_doc"]:
             ngu_canh.append("Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC.")
         ngu_canh.append(in_ho_so(ph["ho_so"], ph["loai"]))
+
+    elif nguon in ("startup", "clear") and HO_SO.is_dir():          # để "làm tiếp việc hôm qua" là hiểu ngay
+        dang = sorted((p for p in HO_SO.glob("*/*/*/trang-thai.md") if dau_tep(p).get("trang-thai") != "xong"), key=lambda p: -p.stat().st_mtime)[:5]
+        if dang:
+            ngu_canh.append("Việc gần đây chưa ghi là xong (mở lại bằng cong-cu/mo-ho-so mo <mã>):\n" + "\n".join(
+                f"- {dau_tep(p).get('ma')} ({dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m %H:%M}): " +
+                (m[1][:150] if (m := re.search(r"(?m)^Mục tiêu:\s*(.+)$", p.read_text(errors='replace'))) else p.parent.name) for p in dang))
 
     cb, nay = [], f"{bay_gio():%Y-%m-%d}"
     with khoa():

@@ -1,140 +1,77 @@
-"""Stop. Hồ sơ ghi 'xong' mà chưa đạt thì bắt làm tiếp, tối đa 3 lần."""
-import html, json, os, re, sys, zipfile
-from decimal import Decimal
-from xml.etree import ElementTree
+"""Stop. Tự truy nguồn các con số và kiểm tệp được nhắc tới có thật. Nhắc agent tối đa một lần mỗi lượt, còn lại báo người dùng."""
+import json, os, re, sys, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from chung import *
-
-MUC = ("ket qua:", "chua lam duoc hoac lam khac yeu cau:", "can ban quyet:")
-W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+from so import *
 
 
-def cac_dong(p):
-    """Các dòng chữ của tệp, hoặc None nếu không tự đọc được loại tệp này."""
-    if p.suffix.lower() in (".md", ".txt", ".csv"):
-        return p.read_text(errors="replace").splitlines()
-    if p.suffix.lower() == ".docx":
-        goc = ElementTree.fromstring(zipfile.ZipFile(p).read("word/document.xml"))
-        for bang in list(goc.iter(W + "tbl")):
-            for i, dong in enumerate(bang.findall(W + "tr")):       # một hàng của bảng là một dòng
-                o = ["".join(t.text or "" for t in c.iter(W + "t")).strip() for c in dong.findall(W + "tc")]
-                if len(o) > 1 and o[0].rstrip(".") == str(i):       # cột số thứ tự
-                    o = o[1:]
-                dong.clear()
-                ElementTree.SubElement(ElementTree.SubElement(dong, W + "p"), W + "t").text = " ".join(o)
-        return ["".join(t.text or "" for t in q.iter(W + "t")) for q in goc.iter(W + "p")]
-
-
-def gia_tri(s):
-    """Các cách hiểu một số: kiểu Việt 1.250,5 và kiểu Anh 1,250.5."""
-    s = s.rstrip(".,")
-    return {Decimal(s.replace(ngan, "").replace(le, ".")) for ngan, le in ((".", ","), (",", ".")) if s.count(le) <= 1}
-
-
-def cac_so(dong):
-    chu = re.sub(r"\[[^\[\]]*\]", " ", dong)
-    chu = re.sub(r"^\s*(#.*|\d+[.)]\s)", " ", chu)                          # tiêu đề, số thứ tự
-    chu = re.sub(r"\b[A-Z]+-\d+\b|\b\d{4}-\d\d-\d\d\b|\b\d{1,2}/\d{1,2}(/\d{4})?\b", " ", chu)  # mã, ngày
-    chu = re.sub(r"(?i)\b(ngày|tuần|tháng|quý|năm)\s+\d+\b(?![.,]\d)", " ", chu)
-    return re.findall(r"\d[\d.,]*", chu)
-
-
-def co_nguon(dong, x):
-    """(giá trị của các số được nhãn trong dòng này bảo chứng, lý do lỗi)."""
-    so, kq, ly = cac_so(dong), set(), "có số nhưng thiếu nguồn hợp lệ"
-    if not so:
-        return kq, None
-    for _, loai in nhan_nguon(dong):
-        if loai == "khac":
-            return set().union(*map(gia_tri, so)), None
-        that = {Decimal(t) for t in x["tinh"]} if loai == "tinh" else set().union(*map(gia_tri, x["so_code"]))
-        kq |= set().union(*(gia_tri(s) for s in so if gia_tri(s) & that))
-        ly = "ghi [script tính] nhưng không có số nào trùng kết quả của cong-cu/tinh" if loai == "tinh" else \
-            "ghi [chay-code] nhưng không có số nào trùng với số code đã in ra"
-    return kq, None if kq else ly
-
-
-def nhan_con_sot(p):
-    """Nhãn nguồn còn nằm trong tệp Word, Excel, PowerPoint."""
-    with zipfile.ZipFile(p) as z:
-        xml = [i for i in z.infolist() if i.filename.endswith(".xml")]
-        if sum(i.file_size for i in xml) > 50_000_000:
-            return []
-        return [n for i in xml for n, _ in nhan_nguon(html.unescape(re.sub(r"<[^>]+>", "", z.read(i).decode("utf-8", "replace"))), ca_thieu=True)]
-
-
-def kiem(f, loai, cuoi, x):
-    """(các lỗi, các tệp không tự kiểm được)."""
-    loi, bo_qua, phu = [], [], set()
-    tep = [p for p in sorted(f.iterdir()) if p.is_file() and not p.is_symlink() and p.name not in TEP_HE_THONG | {"nguon.md"}
-           and not p.match("phieu-*.json") and p.suffix.lower() not in (".py", ".js", ".sh")]
-    for t in doc_json(CANH / "bo-thu" / loai / "kiem.json", {}).get("tep_ket_qua", []):
-        if not (f / t).is_file():
-            loi.append(f"thiếu tệp kết quả {t}")
-    if (f / "nguon.md").is_file() and not (f / "nguon.md").is_symlink():
-        for i, s in enumerate((f / "nguon.md").read_text(errors="replace").splitlines(), 1):
-            so, ly = co_nguon(s, x)
-            phu |= so
-            if ly:
-                loi.append(f"nguon.md dòng {i}: {ly}: {s.strip()[:80]}")
-    for ten, p in [(p.name, p) for p in tep] or [("câu trả lời", None)]:
-        office = p and p.suffix.lower() in (".docx", ".xlsx", ".pptx")
+def kiem(sid, ph, f, cuoi):
+    """(các vấn đề, {tệp: {số: nguồn}})."""
+    vd, nguon, kho = [], {}, doc_kho([sid, ph["ho_so"]])
+    nho = [x for _, l in ph["de_bai"][-3:] for x in moi_so(l)]
+    tep = [p for p in sorted(f.iterdir()) if p.is_file() and not p.is_symlink() and p.stat().st_mtime >= ph["luot"]
+           and p.name not in TEP_HE_THONG | {"nguon.md"} and p.suffix.lower() in (".md", ".txt", ".docx", ".pptx")] if f else []
+    for p in tep:
         try:
-            sot, dong = nhan_con_sot(p) if office else [], cac_dong(p) if p else cuoi.splitlines()
-        except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
-            loi.append(f"{ten}: tệp hỏng, không mở được")
+            chu = doc_chu(p)
+        except (zipfile.BadZipFile, KeyError):
+            vd.append(f"{p.name} hỏng, không mở được")
             continue
-        if sot:
-            loi.append(f"{ten}: còn nhãn nguồn [{sot[0]}]. Bỏ nhãn khỏi tệp, ghi nguồn vào nguon.md")
-        if dong is None:
-            bo_qua.append(ten)
-        for i, s in enumerate(dong or [], 1):
-            thieu = [n for n in cac_so(s) if not gia_tri(n) & phu]
-            if thieu and not co_nguon(s, x)[0]:
-                ly = co_nguon(s, x)[1] if nhan_nguon(s) else f"số {thieu[0].rstrip('.,')} chưa có nguồn" + (" trong nguon.md" if p else "")
-                loi.append(f"{ten} dòng {i}: {ly}: {s.strip()[:80]}")
-    phang = re.sub(r"[*_#`]", "", khong_dau(cuoi)).lower()
-    for m in MUC:
-        if m not in phang:
-            loi.append(f"báo cáo thiếu mục '{m}' (cần đủ: Kết quả: / Chưa làm được hoặc làm khác yêu cầu: / Cần bạn quyết:)")
-    return loi, bo_qua
+        la, nguon[p.name] = soat_so(chu or "", kho, ty_le(), nho)
+        if la:
+            vd.append(f"{p.name} có số chưa rõ nguồn: {', '.join(la[:12])}")
+    # Số trong câu trả lời: số đã nằm trong tệp vừa kiểm thì thôi
+    for ds in nguon.values():
+        for ten in ds:
+            for v in moi_so(ten):
+                kho.setdefault(v, "tệp kết quả")
+    if la := soat_so(cuoi, kho, ty_le(), nho)[0]:
+        vd.append(f"câu trả lời có số chưa rõ nguồn: {', '.join(la[:12])}")
+    # Tệp được nhắc như kết quả mà không có thật
+    neu = set(re.findall(r"[\w.()-]+\.(?:docx|xlsx|pptx|pdf)\b", cuoi))
+    if neu:
+        co = {p.name for p in AGENT.rglob("*") if p.is_file()} | set(re.findall(r"[\w.()-]+\.\w+", " ".join(l for _, l in ph["de_bai"])))
+        if thieu := sorted(n for n in neu if not any(c == n or c.endswith(n) for c in co)):
+            vd.append("câu trả lời nhắc tới tệp không có thật: " + ", ".join(thieu))
+    return vd, nguon
 
 
 def main():
     d = doc_vao()
     if not trong_pham_vi(d):
         return
-    ph = doc_phien(d["session_id"])
-    ma, f = ph["ho_so"], folder_ho_so(ph["ho_so"])
-    if not f or ph["chi_doc"]:
-        return
+    sid = d["session_id"]
     with khoa():
-        if (c := doc_dem(ma)["code"]) and not c["xong"]:
-            don_sau_code(d["session_id"], ma)
-    tt = f / "trang-thai.md"
-    ghi = dau_tep(tt).get("trang-thai", "(không đọc được)")
-    ra = {}
-    if ghi != "xong":                                                       # 1
-        ra["systemMessage"] = f"{ma}: {ghi}"
-    else:
-        loi, bo_qua = kiem(f, ph["loai"], d.get("last_assistant_message") or "", doc_dem(ma))
-        with khoa():
-            x = doc_dem(ma)
-            if not loi:                                                     # 2
-                ra["systemMessage"] = f"{ma}: xong, đã qua phép kiểm" + (
-                    f". Không tự kiểm được: {', '.join(bo_qua)}" if bo_qua else "")
-                x["tra_lai"] = 0
-            elif x["tra_lai"] >= 3:                                         # 3
-                ghi_tep(tt, re.sub(r"(?m)^trang-thai:.*$", "trang-thai: chua-dat", tt.read_text(), count=1))
-                ra["systemMessage"] = f"{ma}: CHƯA ĐẠT sau 3 lần trả lại. " + "; ".join(loi[:5])
-                x["tra_lai"] = 0
-            else:                                                           # 4
-                x["tra_lai"] += 1
-                ra = {"decision": "block", "reason": "Chưa đạt, chưa được báo xong:\n- " + "\n- ".join(loi[:10]) +
-                      "\nSửa tiếp, hoặc đổi trang-thai thành chua-dat và báo rõ phần chưa đạt."}
-            ghi_json(tep_dem(ma), x)
-    ghi_nhat_ky(d, "tra lai" if ra.get("decision") else "cho dung", ket_qua=ra.get("reason") or ra["systemMessage"])
-    print(json.dumps(ra, ensure_ascii=False))
+        ph = doc_phien(sid)
+        kd = khoa_dem(ph, sid)
+        if (c := doc_dem(kd)["code"]) and not c["xong"]:
+            don_sau_code(sid, kd)
+        ph = doc_phien(sid)
+        f = folder_ho_so(ph["ho_so"])
+        if ph["chi_doc"]:
+            return
+        vd, nguon = kiem(sid, ph, f, d.get("last_assistant_message") or "")
+        # Nguồn của từng số do hook ghi, không lấy từ lời agent
+        if f and any(nguon.values()):
+            cu = (f / "nguon.md").read_text() if (f / "nguon.md").is_file() and not (f / "nguon.md").is_symlink() else ""
+            phan = {m[1]: m[0] for m in re.finditer(r"(?ms)^## (.+?)$.*?(?=^## |\Z)", cu)}
+            for ten, ds in nguon.items():
+                phan[ten] = f"## {ten}\n" + "".join(f"- {s}: {n}\n" for s, n in ds.items()) + "\n"
+            ghi_tep(f / "nguon.md", "# Nguồn của các con số (hook tự ghi)\n\n" + "".join(phan.values()))
+        if f:           # để phiên sau làm tiếp hồ sơ này vẫn truy được nguồn
+            p, moi = LOGS / "so" / f"{ph['ho_so']}.json", doc_json(LOGS / "so" / f"{sid}.json", {"kho": {}})["kho"]
+            ghi_json(p, {"kho": {**moi, **doc_json(p, {"kho": {}})["kho"]}})
+        ra = {}
+        if vd and not ph["da_nhac"]:
+            ph["da_nhac"] = True
+            ghi_json(tep_phien(sid), ph)
+            ra = {"decision": "block", "reason": "Soát tự động trước khi trả lời người dùng:\n- " + "\n- ".join(vd) +
+                  "\nVới mỗi số: mở lại nguồn hoặc tính lại bằng code. Sai thì sửa. Là ước lượng hoặc kiến thức chung thì nói rõ như vậy. "
+                  "Sau đó viết lại trọn câu trả lời cho người dùng như thể đây là lần đầu, không nhắc tới lần soát này."}
+        elif vd:
+            ra["systemMessage"] = "Bạn nên tự kiểm: " + "; ".join(vd)
+    if ra:
+        ghi_nhat_ky(d, "tra lai" if ra.get("decision") else "cho dung", ket_qua=ra.get("reason") or ra["systemMessage"])
+        print(json.dumps(ra, ensure_ascii=False))
 
 
 main()

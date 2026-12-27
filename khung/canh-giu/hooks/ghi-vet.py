@@ -1,11 +1,7 @@
 """PostToolUse, PostToolUseFailure, UserPromptSubmit, SubagentStart, SubagentStop. Chạy hết các bước."""
-import csv, io, json, os, re, sys
+import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from chung import *
-
-
-def them_de_bai(ma, f, ds):
-    ghi_so(ma, f, "de-bai.md", "".join(f"## {gio}\n{loi}\n\n" for gio, loi in ds))
+from so import *
 
 
 def ket_luan(loi):
@@ -13,23 +9,70 @@ def ket_luan(loi):
     return "DAT" if "DAT" in dong and "KHONG DAT" not in dong else "KHONG DAT"
 
 
+def chu_ket_qua(kq):
+    """Phần chữ trong kết quả công cụ. Bỏ ảnh và dữ liệu nhị phân."""
+    if isinstance(kq, str):
+        return kq
+    if isinstance(kq, list):
+        return "\n".join(chu_ket_qua(x) for x in kq)
+    if isinstance(kq, dict):
+        if kq.get("type") == "image" or "base64" in kq:
+            return ""
+        return "\n".join(chu_ket_qua(v) for k, v in kq.items() if k not in ("type", "filePath", "file_path", "originalFile", "structuredPatch"))
+    return ""
+
+
+def tep_trong_loi(loi):
+    """Các tệp có thật mà người dùng nêu đường dẫn trong lời nhắn: kéo thả, dán đường dẫn, kể cả kiểu Windows."""
+    tim = re.findall(r"\"([^\"\n]+)\"|'([^'\n]+)'|((?:~|/|[A-Za-z]:[\\/])(?:\\ |[^\s\"'<>|])+)", loi)
+    for s in (next(x for x in t if x) for t in tim):
+        s = s.replace("\\ ", " ").rstrip(",;:?!")
+        if m := re.match(r"([A-Za-z]):[\\/](.*)", s):
+            s = f"/mnt/{m[1].lower()}/" + m[2].replace("\\", "/")
+        if not s.startswith(("/", "~")):
+            continue
+        for ten in (s, s.rstrip(".")):
+            p = Path(os.path.realpath(os.path.expanduser(ten)))
+            if p.is_file() and not trong(p, GOC) and p.stat().st_size < 200_000_000 and not any(x.startswith(".") for x in p.parts):
+                yield p
+                break
+
+
+def loi_nguoi_dung(d, sid):
+    """Lời mới của người dùng: mở lượt mới, ghi đề bài, chép tệp được nêu vào hồ sơ."""
+    loi, chep = d["prompt"], []
+    with khoa():
+        ph = doc_phien(sid)
+        dong = [f"{bay_gio():%Y-%m-%d %H:%M}", loi]
+        ph.update(luot=bay_gio().timestamp(), da_nhac=False, lan_cuoi=bay_gio().timestamp(), de_bai=[*ph["de_bai"], dong][-30:])
+        ghi_json(tep_phien(sid), ph)
+        kd = khoa_dem(ph, sid)
+        x = doc_dem(kd)
+        x.update(goi=0, giay=0, loi={}, lan_cuoi=0, soat_tra_lai=0)
+        ghi_json(tep_dem(kd), x)
+        them_kho(sid, loi, "bạn nói")
+        f = folder_ho_so(ph["ho_so"])
+        if f and not ph["chi_doc"]:
+            ghi_so(ph["ho_so"], f, "de-bai.md", f"## {dong[0]}\n{loi}\n\n")
+        for p in dict.fromkeys(tep_trong_loi(loi)):
+            f = f or mo_tu_dong(sid)
+            dich = f / "ben-ngoai" / p.name
+            if ph["chi_doc"] or p.name.lower() in TEP_LUAT or dich.is_symlink():
+                continue
+            shutil.copyfile(p, dich)
+            chep.append(f"{p} -> {dich.relative_to(AGENT)}")
+    if chep:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
+              "Tệp người dùng nêu đã được chép vào hồ sơ, dùng bản chép này: " + "; ".join(chep)}}, ensure_ascii=False))
+
+
 def main():
     d = doc_vao()
     if not trong_pham_vi(d):
         return
     sk, sid = d["hook_event_name"], d["session_id"]
-
     if sk == "UserPromptSubmit":
-        with khoa():
-            ph, dong = doc_phien(sid), [f"{bay_gio():%Y-%m-%d %H:%M}", d["prompt"]]
-            if f := folder_ho_so(ph["ho_so"]):
-                if not ph["chi_doc"]:
-                    them_de_bai(ph["ho_so"], f, [dong])
-            else:
-                ph["de_bai"].append(dong)
-                ghi_json(tep_phien(sid), ph)
-        return
-
+        return loi_nguoi_dung(d, sid)
     ph = doc_phien(sid)
     f = folder_ho_so(ph["ho_so"])
 
@@ -53,8 +96,7 @@ def main():
 
     tool, inp = d["tool_name"], d.get("tool_input") or {}
     cc = ma_cong_cu(tool, inp, d["cwd"])
-    phep = tra_bang(cc, ph["loai"])
-    cap = phep[0] if phep else None
+    cap = (tra_bang(cc, ph["loai"] or "chung") or (xep_cap(cc),))[0]
     hong = sk == "PostToolUseFailure"
     kq = d.get("error", "") if hong else d.get("tool_response")
     ra = kq.get("stdout", "") if isinstance(kq, dict) and tool == "Bash" else kq if isinstance(kq, str) else ""
@@ -62,56 +104,47 @@ def main():
     nhac = None
 
     # Vừa chạy code tự do: dọn trước khi làm gì khác
-    if cc == "chay-code" and ph["ho_so"]:
+    if cc == "chay-code":
         with khoa():
-            don = don_sau_code(sid, ph["ho_so"])
+            don = don_sau_code(sid, khoa_dem(ph, sid))
         if don:
-            nhac = "Hook đã dọn sau khi chạy code: " + "; ".join(don[:10]) + ". Chỉ ghi tệp trong hồ sơ đang mở."
-        f = folder_ho_so(ph["ho_so"])
-
+            nhac = "; ".join(don[:10]) + "."
     # Mở hồ sơ xong thì gắn phiên
-    if cc == "script:mo-ho-so" and (m := re.match(r"OK ([A-Z]+-\d+) ([\w-]+)\n", ra)) and folder_ho_so(m[1]):
+    if tool == "Bash" and "mo-ho-so" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+) ([\w-]+)\n## Luật", ra)) and folder_ho_so(m[1]):
         with khoa():
-            cu = ph["de_bai"]
             ph = gan_phien(sid, m[1], m[2])
             if ph["chi_doc"]:
                 nhac = "Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC."
-            elif cu:
-                them_de_bai(m[1], folder_ho_so(m[1]), cu)
-                ph["de_bai"] = []
-                ghi_json(tep_phien(sid), ph)
-        f = folder_ho_so(m[1])
+            elif ph["de_bai"]:
+                ghi_so(m[1], folder_ho_so(m[1]), "de-bai.md", "## {}\n{}\n\n".format(*ph["de_bai"][-1]))
+    ph = doc_phien(sid)
+    f = folder_ho_so(ph["ho_so"])
 
-    ma = ph["ho_so"]
-    if ma and f:
-        with khoa():
-            # 2. Việc R2, R3 đã chạy
-            if cap in ("R2", "R3"):
-                t = io.StringIO()
-                csv.writer(t, lineterminator="\n").writerow(
-                    [bay_gio().isoformat(timespec="seconds"), cc, "KHONG RO" if loi is not None else "OK",
-                     che(json.dumps(inp, ensure_ascii=False)),
-                     che(kq if isinstance(kq, str) else json.dumps(kq, ensure_ascii=False))[:500]])
-                ghi_so(ma, f, "da-lam-ngoai.csv", t.getvalue())
-                x = doc_dem(ma)
-                x["da_chay"][ma_bam([tool, inp])] = "khong-ro" if loi is not None else "xong"
-                ghi_json(tep_dem(ma), x)
-            if cc == "script:tinh" and ra.startswith("OK "):
-                x = doc_dem(ma)
-                x["tinh"].append(ra.split()[1])
-                ghi_json(tep_dem(ma), x)
-            if cc == "chay-code" and not hong:      # số do code in ra, để kiem-xong đối chiếu
-                x = doc_dem(ma)
-                x["so_code"] = list(dict.fromkeys(x["so_code"] + re.findall(r"\d[\d.,]*", ra)))[-3000:]
-                ghi_json(tep_dem(ma), x)
-            # 3. Cộng số lần gọi, thời gian, lỗi lặp
-            cong_dem(ma, cc + ":" + re.sub(r"\d+", "#", loi)[:200] if loi is not None else None)
-            p2 = doc_phien(sid)
-            p2["lan_cuoi"] = bay_gio().timestamp()
-            ghi_json(tep_phien(sid), p2)
+    with khoa():
+        # Việc R2, R3 đã chạy: ghi sổ, và nhớ để không chạy trùng
+        if cap in ("R2", "R3"):
+            t = io.StringIO()
+            csv.writer(t, lineterminator="\n").writerow(
+                [bay_gio().isoformat(timespec="seconds"), cc, "KHONG RO" if loi is not None else "OK",
+                 che(json.dumps(inp, ensure_ascii=False)), che(kq if isinstance(kq, str) else json.dumps(kq, ensure_ascii=False))[:500]])
+            with open(LOGS / "da-lam-ngoai.csv", "a", newline="") as s:
+                s.write(t.getvalue())
+            if f:
+                ghi_so(ph["ho_so"], f, "da-lam-ngoai.csv", t.getvalue())
+            da = doc_json(LOGS / "da-chay.json", {})
+            da[ma_bam([tool, inp])] = {"ket": "khong-ro" if loi is not None else "xong", "luc": bay_gio().timestamp(), "tool": tool,
+                                       "nhan": sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", json.dumps(inp))))}
+            ghi_json(LOGS / "da-chay.json", dict(list(da.items())[-500:]))
+        # Kho số để kiem-xong tự truy nguồn
+        if tool in ("Write", "Edit") or cc == "chay-code":
+            ghi_tu_go(sid, inp.get("command") or inp.get("content") or inp.get("new_string") or "")
+        if tool not in ("Write", "Edit"):
+            them_kho(sid, chu_ket_qua(kq), {"Bash": "code chạy", "Read": "tệp " + os.path.basename(inp.get("file_path", ""))}.get(tool, tool) + f" lúc {bay_gio():%H:%M}")
+        cong_dem(khoa_dem(ph, sid), cc + ":" + re.sub(r"\d+", "#", loi)[:200] if loi is not None else None)
+        ph["lan_cuoi"] = bay_gio().timestamp()
+        ghi_json(tep_phien(sid), ph)
 
-    # 1. Một dòng nhật ký, sau khi đã cộng để số đếm khớp
-    ghi_nhat_ky(d, "cho", cap, ket_qua=kq, ly_do=nhac, duyet="người dùng" if cap == "R3" else "bảng phép")
+    ghi_nhat_ky(d, "cho", cap, ket_qua=kq, ly_do=nhac, duyet="người dùng" if cap in ("R3", "HOI") else "bảng phép")
     if nhac:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": sk, "additionalContext": nhac}}, ensure_ascii=False))
 
