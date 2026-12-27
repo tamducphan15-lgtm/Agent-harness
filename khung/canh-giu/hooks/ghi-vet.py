@@ -86,6 +86,9 @@ def loi_nguoi_dung(d, sid):
             shutil.copytree(p, dich, dirs_exist_ok=True, ignore=lambda g, ds: [x for x in ds if x.lower() in TEP_LUAT or os.path.islink(os.path.join(g, x))]) if p.is_dir() else shutil.copyfile(p, dich)
             chep.append(f"{p} -> {dich.relative_to(AGENT)}")
     ngu_canh = ["Tệp người dùng nêu đã được chép vào dự án, dùng bản chép này: " + "; ".join(chep)] if chep else []
+    if chep:
+        with khoa():
+            ngu_canh += nhac_khai(sid) if (tra_bang("tiep-tan", []) or ("",))[0] == "CAM" or not theo_tu_khoa(loi) else []
     if cay:
         ngu_canh.append(nhac(cay))
     moc = doc_json(MOC, {})
@@ -146,11 +149,15 @@ def main():
     # Mở dự án xong thì gắn phiên
     if tool == "Bash" and "mo-du-an" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+)\n## Trạng thái", ra)) and folder_du_an(m[1]):
         with khoa():
-            ph = gan_phien(sid, m[1])
-            if ph["chi_doc"]:
+            if mo_lai(sid, m[1])["chi_doc"]:
                 nhac = "Phiên khác đang giữ dự án này. Phiên này CHỈ ĐƯỢC ĐỌC."
-            elif ph["de_bai"]:
-                ghi_so(m[1], folder_du_an(m[1]), "de-bai.md", "## {}\n{}\n\n".format(*ph["de_bai"][-1]))
+    if tool == "Bash" and "mo-du-an" in inp.get("command", "") and (m := re.search(r"(?m)^OK viec (\S+)$", ra)) and (n := AGENT if m[1] == "chung" else nut(m[1])):
+        with khoa():
+            ph, ds = doc_phien(sid), []
+            ph["da_nhac_khai"] = ph["du_an"]
+            doi_viec(ph, n, ds, khai=True)
+            ghi_json(tep_phien(sid), ph)
+        nhac = " ".join(ds) or None
     ph = doc_phien(sid)
     f = folder_du_an(ph["du_an"])
 

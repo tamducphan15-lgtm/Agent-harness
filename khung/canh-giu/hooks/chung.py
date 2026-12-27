@@ -211,6 +211,28 @@ def gan_phien(sid, ma):
     return ph
 
 
+def mo_lai(sid, ma):
+    """Mở lại dự án cũ cho phiên, kèm việc và các lệnh cấm của việc đó. Gọi bên trong khoa()."""
+    ph, n = gan_phien(sid, ma), nut_cua(folder_du_an(ma))
+    ph["viec"] = ma_nut(n)
+    ph["ngan"] = list(dict.fromkeys([*ph["ngan"], *(ma_nut(m) for m in duong_len(n)[1:])]))
+    ghi_json(tep_phien(sid), ph)
+    if not ph["chi_doc"] and ph["de_bai"]:
+        ghi_so(ma, folder_du_an(ma), "de-bai.md", "## {}\n{}\n\n".format(*ph["de_bai"][-1]))
+    return ph
+
+
+def quen_mo(sid, ds, cong_cu):
+    """Trợ lý sửa tệp có sẵn của đúng một dự án cũ mà quên mở dự án đó: trả về mã dự án, để code mở giúp. Không thì None."""
+    ph = doc_phien(sid)
+    da = {p for p in cac_du_an() if any(trong(q, p) for q in ds)}
+    if ph["du_an"] or len(da) != 1 or not all(q.is_file() and trong(q, *da) for q in ds):
+        return None
+    ma = re.match(r"[A-Z]+-\d+", min(da).name)[0]
+    cam = (tra_bang(cong_cu, ph["skill"] + ph["ngan"] + [ma_nut(n) for n in duong_len(nut_cua(min(da)))[1:]]) or ("",))[0] == "CAM"
+    return None if cam or ma in phien_khac_giu(sid) else ma
+
+
 # ---------- dự án ----------
 def folder_du_an(ma):
     if ma and re.fullmatch(r"[A-Z]+-\d+", ma):
@@ -249,11 +271,64 @@ def mo_tu_dong(sid):
     ph = doc_phien(sid)
     loi = che(" ".join(ph["de_bai"][-1][1].split())) if ph["de_bai"] else "viec moi"
     ten = re.sub(r"(?:~|/|[A-Za-z]:[\\/])[^,;\"']*?\.\w{2,5}\b", " ", loi)         # bỏ đường dẫn, kể cả tên tệp có dấu cách
-    ma = tao_du_an(" ".join(re.sub(r"\S*[/\\]\S*", " ", ten).split()[:8]), loi[:300], nut(ph["viec"]))
+    n = nut(ph["viec"]) if ph["viec"] else next(iter(theo_tu_khoa(ph["de_bai"][-1][1])), AGENT) if ph["de_bai"] else AGENT
+    ma = tao_du_an(" ".join(re.sub(r"\S*[/\\]\S*", " ", ten).split()[:8]), loi[:300], n)
     ph = gan_phien(sid, ma)
+    ph["viec"] = ma_nut(n or AGENT)
+    ph["ngan"] = list(dict.fromkeys([*ph["ngan"], *(ma_nut(m) for m in duong_len(n or AGENT)[1:])]))
+    ghi_json(tep_phien(sid), ph)
     f = folder_du_an(ma)
     ghi_so(ma, f, "de-bai.md", "".join(f"## {g}\n{l}\n\n" for g, l in ph["de_bai"]))
     return f
+
+
+def doi_viec(ph, n, ra, khai=False):
+    """Phiên chuyển sang ngăn n: dự án của việc cũ để đó, quay lại thì mở lại. khai: trợ lý vừa nói rõ dự án đang mở thuộc ngăn n,
+    nên dời luôn dự án đó. Gọi bên trong khoa()."""
+    ph["ngan"] = list(dict.fromkeys([*ph["ngan"], *(ma_nut(m) for m in duong_len(n)[1:])]))
+    if ma_nut(n) == ph["viec"]:
+        return
+    cu, f = ph["du_an"], folder_du_an(ph["du_an"])
+    if not khai:
+        ph["theo"][ph["viec"]] = cu
+    ph["viec"] = ma_nut(n)
+    ph["du_an"] = None if khai else ph["theo"].get(ph["viec"])
+    if ph["du_an"] or not f:
+        return
+    if nut_cua(f) == n:
+        ph["du_an"] = cu
+    elif khai or (f / "trang-thai.md").is_file() and (f / "trang-thai.md").stat().st_mtime >= ph["luot"] - 0.02:
+        # Dự án mở ngay lúc nhận tin, trước khi biết là việc gì: đưa về đúng ngăn
+        dich = n / "_du-an" / f.parent.parent.name / f.parent.name / f.name
+        dich.parent.mkdir(parents=True, exist_ok=True)
+        f.rename(dich)
+        ph["du_an"] = cu
+        ph["theo"] = {k: v for k, v in ph["theo"].items() if v != cu}
+        ra.append(f"Dự án vừa mở được chuyển sang {dich.relative_to(AGENT)}/. Tệp đã làm nằm ở đó, bản chép của tệp người dùng đưa nằm ở {dich.relative_to(AGENT)}/ben-ngoai/. "
+                  "Bản gốc trên máy họ vẫn ở chỗ cũ, không ai đụng tới.")
+
+
+def du_an_cho(sid, p):
+    """Dự án để chứa tệp mới p. Trợ lý đặt tệp trong folder của việc nào là khai việc đó, code kiểm việc đó có thật.
+    Trả về (folder dự án, [lời nhắc cho trợ lý]). Gọi bên trong khoa()."""
+    ph, ra, n = doc_phien(sid), [], nut_cua(p)
+    viec = nut(ph["viec"]) or AGENT
+    if n != AGENT and n != viec and n not in viec.parents:      # đặt ở ngăn cha của việc đang làm thì vẫn là việc đó
+        doi_viec(ph, n, ra)
+        ghi_json(tep_phien(sid), ph)
+    f = folder_du_an(ph["du_an"]) or mo_tu_dong(sid)
+    return f, ra + nhac_khai(sid)
+
+
+def nhac_khai(sid):
+    """Dự án đang ở chỗ dùng chung mà chưa ai nói nó thuộc việc nào: nhắc trợ lý khai, mỗi dự án một lần. Gọi bên trong khoa()."""
+    ph, nha = doc_phien(sid), cac_nut()[1:]
+    if ph["viec"] or not nha or not ph["du_an"] or ph.get("da_nhac_khai") == ph["du_an"]:
+        return []
+    ph["da_nhac_khai"] = ph["du_an"]
+    ghi_json(tep_phien(sid), ph)
+    return ["Chưa rõ đây là việc nào nên tệp đang ở chỗ dùng chung. Thuộc một việc thì chạy ngay `_cong-cu/mo-du-an viec <folder của việc>`, không thuộc việc nào thì thôi. "
+            "Các việc: " + ", ".join(f"{ma_nut(n)} ({ten_day_du(n)})" for n in nha[:40]) + "."]
 
 
 def ghi_so(ma, f, ten, chu):
@@ -652,6 +727,12 @@ def don_sau_code(sid, khoa_d):
         p, m = GOC / d[3:], re.search(r"(?:^|/)_du-an/\d+/\d+/([A-Z]+-\d+)-", d[3:])
         if d and not (f and trong(p, f)) and not trong(p, CHO_DUYET) and p not in (DU_AN / "so-du-an.csv", DU_LIEU / "muc-luc.md") and not (m and m[1] in giu):
             sua.append(d[3:])
+    if sua and not f and (cu := quen_mo(sid, [GOC / d for d in sua], "chay-code")):
+        f = folder_du_an(cu)
+        sua = [d for d in sua if (GOC / d).name in SO_CAI]
+        bao_mo = [f"Đã mở lại {cu} vì bạn vừa sửa tệp của dự án này, thay đổi được giữ"]
+    else:
+        bao_mo = []
     for d in sua:
         p = GOC / d
         for q in [*reversed([q for q in p.parents if trong(q, AGENT)]), p]:        # folder cha bị thay bằng tệp hoặc symlink
@@ -661,8 +742,11 @@ def don_sau_code(sid, khoa_d):
             cat(p, chep=True)
         git("checkout", "HEAD", "--", d)
     if sua:
-        bao.append("khôi phục " + ", ".join(str((GOC / d).relative_to(AGENT)) for d in sua[:6]) + (f" và {len(sua) - 6} tệp khác" if len(sua) > 6 else "") + ", ngoài dự án đang mở")
+        bao.append("khôi phục " + ", ".join(str((GOC / d).relative_to(AGENT)) for d in sua[:6]) + (f" và {len(sua) - 6} tệp khác" if len(sua) > 6 else "") + (", sổ này chỉ hook được ghi" if bao_mo else ", ngoài dự án đang mở. Người dùng nhờ sửa dự án đó thì chạy `_cong-cu/mo-du-an mo <mã>` rồi sửa lại"))
     la = bool(bao)
+    if bao_mo:
+        mo_lai(sid, cu)
+        bao += bao_mo
     # 3. Thứ mới tạo ngoài dự án: đưa vào dự án, chưa có thì mở. Vừa có chuyện lạ, hoặc nằm chỗ của luật, skill, dữ liệu, thì cất đi
     moi = [GOC / d[3:].rstrip("/") for d in git("status", "--porcelain", "-z", "-unormal", "--no-renames", "--", *NOI_CODE).stdout.split("\0") if d.startswith("??")]
     if not f and not la:            # code tự tạo folder dự án đúng kiểu thì nhận luôn
@@ -682,7 +766,9 @@ def don_sau_code(sid, khoa_d):
             cat(p)
             bao.append(f"cất {p.relative_to(AGENT)}")
             continue
-        f = f or mo_tu_dong(sid)
+        if not f:                   # dự án đang mở thì tệp do code làm rơi ra vẫn thuộc dự án đó, không phải lời khai việc mới
+            f, nhac = du_an_cho(sid, p)
+            bao += nhac
         dich = f / p.name
         if dich.is_file():
             cat(dich, chep=True)

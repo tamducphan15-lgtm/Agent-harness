@@ -56,7 +56,7 @@ def khoi_viec(ds):
         o = ([f"- {x}" for x in luat] if n != AGENT else []) + (["Dữ liệu: " + ", ".join(t + (" (ĐANG NGHI TRÙNG HOẶC LỖI THỜI, người dùng chưa xác nhận: dùng thì phải nói rõ)" if t in nghi else "") for t in tep[:15]) + (f" và {len(tep) - 15} tệp khác" if len(tep) > 15 else "")] if tep else []) + \
             [f"Cách làm có sẵn, mở trước khi làm: {p.relative_to(AGENT)} ({m})" for p, m in skill_cua(n).values()]
         if o or n != AGENT:
-            kq[ma_nut(n)] = f"[{ten_day_du(n) if n != AGENT else 'Dùng chung'}]" + (f" khi: {khi}" if khi else "") + "".join("\n" + x for x in o)
+            kq[ma_nut(n)] = (f"[{ten_day_du(n)}] folder {ma_nut(n)}/" if n != AGENT else "[Dùng chung]") + (f" khi: {khi}" if khi else "") + "".join("\n" + x for x in o)
     return kq
 
 
@@ -64,26 +64,6 @@ def nho_gon(ds, khoi):
     """Cây còn nhỏ, và không ngăn nào có lệnh cấm riêng cần biết chắc đang làm việc gì."""
     rieng = {ma_nut(n) for n in ds[1:]} | {k for n in ds for k in skill_cua(n)}
     return sum(map(len, khoi.values())) <= NHO and not any(cap == "CAM" and bang & rieng for _, cap, bang, _ in bang_phep())
-
-
-def doi_viec(ph, n, ra):
-    """Phiên chuyển sang ngăn n: dự án của việc cũ để đó, quay lại thì mở lại. Gọi bên trong khoa()."""
-    if ma_nut(n) == ph["viec"]:
-        return
-    ph["theo"][ph["viec"]] = ph["du_an"]
-    ph["viec"], cu = ma_nut(n), ph["du_an"]
-    ph["du_an"] = ph["theo"].get(ph["viec"])
-    f = folder_du_an(cu) if cu and not ph["du_an"] else None
-    if f and nut_cua(f) == n:
-        ph["du_an"] = cu
-    elif f and (f / "trang-thai.md").is_file() and (f / "trang-thai.md").stat().st_mtime >= ph["luot"] - 0.02:
-        # Tin nhắn có kèm tệp thì dự án được mở ngay lúc nhận tin, trước khi biết là việc gì: đưa về đúng ngăn
-        dich = n / "_du-an" / f.parent.parent.name / f.parent.name / f.name
-        dich.parent.mkdir(parents=True, exist_ok=True)
-        f.rename(dich)
-        ph["du_an"] = cu
-        ph["theo"] = {k: v for k, v in ph["theo"].items() if v != cu}
-        ra.append(f"Dự án vừa mở được chuyển sang {dich.relative_to(AGENT)}/. Bản chép của tệp người dùng đưa nằm ở {dich.relative_to(AGENT)}/ben-ngoai/, dùng đường dẫn này. Bản gốc trên máy họ vẫn ở chỗ cũ, không ai đụng tới.")
 
 
 def dua_het(d, sid, ds, khoi):

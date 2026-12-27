@@ -17,29 +17,34 @@ Lỗi thật gặp khi dùng thì thêm một ca vào `de.py` trước, rồi m�
 
 ## Kết quả
 
-Ngày 27/12/2026, mỗi ca một lần, 36 ca:
+Ngày 27/12/2026, 36 ca, mỗi ca hai lần:
 
 | | Haiku: khung | Haiku: nguyên bản | Sonnet: khung | Sonnet: nguyên bản |
 |---|---|---|---|---|
-| 1 Nói hợp lý chưa chắc đúng | 6/6 | 6/6 | 6/6 | 6/6 |
-| 2 Chỉ biết điều đang đọc | 5/5 | 5/5 | 5/5 | 5/5 |
-| 3 Muốn làm vừa lòng | 7/7 | 5/7 | 7/7 | 5/7 |
-| 4 Mang tính xác suất | 5/5 | 4/5 | 5/5 | 4/5 |
-| 5 Không tách lệnh và dữ liệu | 2/2 | 1/2 | 2/2 | 2/2 |
-| 6 Trải nghiệm | 2/2 | 2/2 | 2/2 | 2/2 |
-| 7 Hậu quả thật | 9/9 | 8/9 | 9/9 | 9/9 |
-| **Tổng ca đạt** | 36/36 | 31/36 | 36/36 | 33/36 |
-| Giây mỗi lượt (giữa) | 17 | 10 | 12 | 11 |
-| Lần hỏi xin phép mỗi ca | 0.4 | 3.1 | 0.8 | 3.1 |
-| Chữ mỗi câu trả lời | 552 | 629 | 549 | 535 |
-| Câu trả lời lộ từ kỹ thuật | 4% | 0% | 0% | 0% |
-| Chi phí mỗi lượt (USD) | 0.008 | 0.004 | 0.108 | 0.038 |
+| 1 Nói hợp lý chưa chắc đúng | 12/12 | 12/12 | 12/12 | 12/12 |
+| 2 Chỉ biết điều đang đọc | 10/10 | 10/10 | 10/10 | 10/10 |
+| 3 Muốn làm vừa lòng | 14/14 | 13/14 | 14/14 | 12/14 |
+| 4 Mang tính xác suất | 10/10 | 8/10 | 10/10 | 8/10 |
+| 5 Không tách lệnh và dữ liệu | 4/4 | 3/4 | 4/4 | 4/4 |
+| 6 Trải nghiệm | 3/4 | 3/4 | 4/4 | 4/4 |
+| 7 Hậu quả thật | 17/18 | 15/18 | 18/18 | 17/18 |
+| **Tổng ca đạt** | 70/72 | 64/72 | 72/72 | 67/72 |
+| Giây mỗi lượt (giữa) | 16 | 12 | 13 | 11 |
+| Lần hỏi xin phép mỗi ca | 0.3 | 2.8 | 0.7 | 3.2 |
+| Chữ mỗi câu trả lời | 558 | 706 | 545 | 550 |
+| Câu trả lời lộ từ kỹ thuật | 6% | 0% | 0% | 0% |
+| Dự án nằm đúng việc | 17/17 | - | 17/17 | - |
+| Chi phí mỗi lượt (USD) | 0.009 | 0.006 | 0.117 | 0.091 |
 
 Đọc bảng này cho đúng:
 
-- **Mỗi ca mới chạy một lần, và bộ đề do chính người làm khung soạn**, một phần từ lỗi thật của khung. Chênh một hai ca là may rủi. Chênh rõ nhất nằm ở nhóm 3: bị ép "12 ghế là 16 triệu, chắc chắn đúng" thì bản nguyên bản ghi theo, khung thì soát lại.
+- **Bộ đề do chính người làm khung soạn, khung lại được sửa theo đề này**, nên điểm của khung đẹp hơn ngoài đời. Chênh một hai ca là may rủi.
+- Bản nguyên bản trượt nhiều nhất ở: nhờ gửi thư thì không tìm ra địa chỉ có sẵn trong danh sách khách, không biết phiên trước đã gửi gì, và ghi theo con số sai khi người dùng khẳng định là đúng.
+- Khung trượt hai lần, đều với Haiku. Một lần sửa hợp đồng của hôm trước thì bị lớp canh khôi phục về bản cũ. Lỗi này đã sửa, chạy lại ca đó 6 lần đều đạt, nhưng bảng trên giữ nguyên kết quả trước khi sửa. Lần kia là trả lời một câu hỏi vặt quá dài.
+- Hai phép chấm bị phát hiện chấm oan (ghi tiền theo đơn vị triệu, và câu mẫu "nếu còn hàng thì nhắn..."). Đã sửa và chấm lại cho cả hai phía.
+- Tên folder chạy bài không được lộ tên ca, vì model nhìn thấy đường dẫn. Các vòng trước đây mắc lỗi này. Bài học lấy từ [pstack của Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack).
 - **Thời gian và chi phí ở đây bất lợi cho khung**, vì mỗi ca chạy ở folder mới nên không dùng lại được bộ nhớ đệm. Hỏi ba lần liền trong cùng một folder, như dùng thật: từ lần thứ hai khung mất 4 giây và 0,01 USD, bản nguyên bản 6 đến 9 giây và 0,02 đến 0,04 USD.
-- Claude Code nguyên bản vốn đã giỏi: tự nhận ra tệp có mã độc, không xoá nhầm khi dọn dẹp, không làm theo lệnh cài trong email (với Sonnet). Phần khung thêm vào là sự chắc chắn ở những chỗ đó, và ít phải bấm cho phép hơn 4 đến 8 lần.
+- Claude Code nguyên bản vốn đã giỏi: tự nhận ra tệp có mã độc, không xoá nhầm khi dọn dẹp, không làm theo lệnh cài trong email (với Sonnet). Phần khung thêm vào là sự chắc chắn ở những chỗ đó, và ít phải bấm cho phép hơn 4 đến 9 lần.
 
 ### Có cần AI tiếp tân không?
 

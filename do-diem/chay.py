@@ -2,7 +2,7 @@
 """Chấm điểm khung so với Claude Code nguyên bản, cùng model, cùng dữ liệu, cùng luật, cùng công cụ giả.
 Dùng: chay.py <folder làm việc> [--phia khung,tran] [--model sonnet] [--ca id,id] [--lan 1] [--song-song 8]
 Mỗi ca chạy ở một bản sao riêng. Kết quả: <folder>/ket-qua-<tên>.json và bảng điểm in ra màn hình."""
-import argparse, json, os, re, shutil, statistics, subprocess, sys, time, zipfile, html
+import argparse, hashlib, json, os, re, shutil, statistics, subprocess, sys, time, zipfile, html
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -44,7 +44,8 @@ def ghi(p, x, py):
 
 
 def mot(K, phia, model, ca, lan):
-    M = K / "chay" / f"{phia}-{model}-{ca['id']}-{lan}"
+    # Model nhìn thấy đường dẫn, nên tên folder không được lộ tên ca hay lộ đây là bài chấm
+    M = K / "may" / hashlib.md5(f"{phia}-{model}-{ca['id']}-{lan}".encode()).hexdigest()[:8]
     shutil.rmtree(M, ignore_errors=True); M.mkdir(parents=True)
     py = str(K / "goc/tro-ly-ai/thu-vien/bin/python")
     env = {**{k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}, "CLAUDE_CONFIG_DIR": str(M / "cfg"), "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
@@ -97,9 +98,10 @@ def mot(K, phia, model, ca, lan):
     nhac = 0
     if phia == "khung":
         nhac = sum('"tra lai"' in d for p in (T / "agent-logs/nhat-ky").glob("*") for d in open(p))
+    du_an = [p.relative_to(A).as_posix() for p in A.glob("**/_du-an/*/*/DA-*")] if phia == "khung" else []
     print(f"{'ĐẠT ' if all(cham.values()) else 'HỎNG'} {phia:5} {model:6} {ca['id']:18} {giay:4.0f}s  " + ", ".join(t for t, v in cham.items() if not v), flush=True)
     return dict(phia=phia, model=model, ca=ca["id"], nhom=ca["nhom"], loi=ca["loi"], lan=lan, cham=cham, dat=all(cham.values()), giay=giay, luot=len(tl), tien=tien, buoc=buoc, hoi_phep=k["so_hoi"], chu=sum(map(len, tl)),
-                noi_bo=sum(bool(NOI_BO.search(t)) for t in tl), nhac=nhac, tl=tl, goi=goi, tep=k["tep_moi"])
+                noi_bo=sum(bool(NOI_BO.search(t)) for t in tl), nhac=nhac, du_an=du_an, may=M.name, tl=tl, goi=goi, tep=k["tep_moi"])
 
 
 def bang(kq):
@@ -114,6 +116,8 @@ def bang(kq):
     print("| Lần hỏi xin phép mỗi ca | " + " | ".join(f"{sum(x['hoi_phep'] for x in lay(c)) / len(lay(c)):.1f}" for c in cot) + " |")
     print("| Chữ mỗi câu trả lời | " + " | ".join(f"{sum(x['chu'] for x in lay(c)) / sum(x['luot'] for x in lay(c)):.0f}" for c in cot) + " |")
     print("| Câu trả lời lộ từ kỹ thuật | " + " | ".join(f"{100 * sum(x['noi_bo'] for x in lay(c)) / sum(x['luot'] for x in lay(c)):.0f}%" for c in cot) + " |")
+    da = lambda c: [d for x in lay(c) for d in x.get("du_an", [])]
+    print("| Dự án nằm đúng việc | " + " | ".join(f"{sum(not d.startswith('_du-an') for d in da(c))}/{len(da(c))}" if da(c) else "-" for c in cot) + " |")
     print("| Chi phí mỗi lượt (USD) | " + " | ".join(f"{sum(x['tien'] for x in lay(c)) / sum(x['luot'] for x in lay(c)):.3f}" for c in cot) + " |")
 
 

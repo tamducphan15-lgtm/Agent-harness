@@ -139,10 +139,12 @@ Nguyên tắc nào sai là hỏng việc thì không chỉ trông vào AI:
 | Nguyên tắc | Code đỡ thế nào |
 |---|---|
 | Lấy đúng luật của việc | Code đưa đủ luật mọi việc. Cây rất lớn thì AI chọn, code thêm việc có tên hoặc từ khoá nằm trong lời bạn |
+| Dự án nằm đúng việc | Trợ lý nói việc bằng chỗ đặt tệp, code kiểm việc đó có thật. Chưa rõ thì code nhắc trợ lý khai, không âm thầm bỏ vào chỗ dùng chung |
 | Luật dưới không được nới luật trên | So hạn mức có số (tối đa, tối thiểu), báo lúc duyệt và lúc làm |
 | Dặn nhớ, nhờ nạp thì phải ghi | Chưa có bản nháp thì trợ lý bị bắt làm lại hoặc nói rõ là chưa lưu |
 | Nói đã gửi thì phải gửi thật | Đối chiếu với nhật ký |
 | Con số phải có nguồn | Truy từng số về tài liệu, lời bạn hoặc phép tính |
+| Làm tiếp việc cũ thì không mất phần vừa sửa | Quên mở lại dự án thì code mở giúp |
 | Không tự sửa luật, dữ liệu, không tự gửi | Chặn, vùng cách ly, và hỏi bạn |
 | Lớp canh phải đang bật | Mở bằng số **1** là kiểm lại, tắt thì bật lại, hỏng thì không cho mở |
 

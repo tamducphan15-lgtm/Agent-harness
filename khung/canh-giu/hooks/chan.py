@@ -104,10 +104,16 @@ def quyet(d):
         if tool == "Write" and not p.exists() and p.name.lower() not in TEP_LUAT | TEP_KHOA and \
                 trong(p, AGENT) and not (f and trong(p, f)) and not trong(p, CHO_DUYET) and not set(p.relative_to(AGENT).parts[:-1]) & {"_skill", "_du-lieu", "_cong-cu", ".claude"} \
                 and (p.parent in cac_nut() or not p.parent.exists()):
-            if not f:
-                with khoa():
-                    f = mo_tu_dong(sid)
-            return "allow", None, cap, {**inp, "file_path": str(f / p.name)}, f"Tệp được lưu vào dự án: {f.relative_to(AGENT)}/{p.name}"
+            with khoa():
+                f, nhac = du_an_cho(sid, p)
+            if tra_bang(cc, doc_phien(sid)["skill"] + doc_phien(sid)["ngan"])[0] == "CAM":
+                return chan(f"{cc} bị cấm trong việc này")
+            return "allow", None, cap, {**inp, "file_path": str(f / p.name)}, " ".join([f"Tệp được lưu vào dự án: {f.relative_to(AGENT)}/{p.name}.", *nhac])
+        if not f and p.name not in SO_CAI:
+            with khoa():
+                if cu := quen_mo(sid, [p], cc):
+                    mo_lai(sid, cu)
+                    f = folder_du_an(cu)
         if ly := loi_ghi(p, f):
             return chan(ly)
     if cc == "agent:nguoi-soat":
