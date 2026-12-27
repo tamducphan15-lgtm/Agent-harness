@@ -8,7 +8,7 @@ def luu_git(canh_bao):
     """Báo thay đổi không qua duyệt, rồi lưu một điểm khôi phục trong git trên máy này. Không đẩy đi đâu."""
     if git("rev-parse", "--git-dir").returncode:
         return canh_bao.append("chưa có git nên không có điểm khôi phục. Chạy lại bộ cài")
-    doi = [d[3:].strip('"') for d in git("-c", "core.quotepath=off", "status", "--porcelain", "-uall").stdout.splitlines()]
+    doi = [d[3:].strip('"') for d in git("status", "--porcelain", "-uall").stdout.splitlines()]
     la = [p for p in doi if not p.startswith(("Agent/ho-so/", "Agent/cho-duyet/")) and p != "Agent/tri-thuc/muc-luc.md"]
     if la:
         canh_bao.append("thay đổi không qua duyệt: " + ", ".join(la[:10]))
@@ -29,9 +29,8 @@ def nguong(cb, nay):
     if n > 50: cb.append(f"{n} thẻ, quá 50: nên chia the/ theo mảng")
     la = [str(p.relative_to(AGENT)) for p in HO_SO.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
     if la: cb.append("tệp luật lạ trong hồ sơ: " + ", ".join(la[:5]))
-    mau = (CANH / "file-quyen.json").read_text().replace("{GOC}", str(GOC))
     that = AGENT / ".claude" / "settings.local.json"
-    if not that.exists() or that.read_text() != mau:
+    if not that.exists() or that.read_text() != file_quyen(GOC):
         cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại bộ cài")
 
     # Lỗi hoặc số lần gọi hôm qua gấp đôi mức thường của 7 ngày trước đó

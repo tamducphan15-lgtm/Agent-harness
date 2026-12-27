@@ -1,4 +1,4 @@
-Mục tiêu: làm việc chưa có loại riêng, chỉ đọc và soạn nháp
+Mục tiêu: làm việc chưa có loại riêng, chỉ đọc, chạy code trong hồ sơ và soạn nháp
 Cần có đầu vào: yêu cầu rõ kết quả mong muốn
 Các bước: ghi mục tiêu và ràng buộc vào trang-thai.md, tra nguồn, soạn nháp trong hồ sơ, tự đối chiếu nguồn, báo cáo
 Thẻ bắt buộc: không

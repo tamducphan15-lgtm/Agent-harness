@@ -23,9 +23,21 @@ Mở biểu tượng **Tro ly** ngoài màn hình (Linux: `~/tro-ly/canh-giu/len
 
 Mở bằng app Claude desktop: chọn folder `tro-ly/Agent`, chế độ **Manual**. Trên Windows, chọn Ubuntu trong **Other machines** trước.
 
+## Trợ lý tự viết code
+
+Ở loại việc `chung`, trợ lý được tự viết và chạy code để tạo Word, Excel hay xử lý số liệu. Code chạy trong vùng cách ly:
+
+- Không có mạng, không đọc được tệp cá nhân của bạn, không sửa được luật và lớp canh.
+- Trước mỗi lần chạy có một điểm khôi phục. Code lỡ sửa hồ sơ khác thì hook tự khôi phục, trừ hồ sơ mà một phiên khác đang mở.
+- Vùng cách ly giảm rủi ro chứ không tuyệt đối. **Đừng bật cho loại việc đọc email, web hay tài liệu người lạ gửi.**
+
+Bật cho loại việc khác: `canh-giu/lenh/them-cong-cu chay-code`. Tắt: xoá dòng `chay-code` trong `canh-giu/bang-phep`.
+
 ## Cập nhật khung
 
 Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
+
+Nếu bạn từng thêm công cụ vào bảng phép ở bản cũ, chạy thêm `~/tro-ly/canh-giu/lenh/them-cong-cu chay-code` để bật phần tự viết code.
 
 ## Dữ liệu nằm ở đâu
 

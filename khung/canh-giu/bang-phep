@@ -1,5 +1,7 @@
 # mã | cấp | loại việc | hạn mức mỗi ngày
 # Không có trong bảng thì bị chặn. Thêm dòng bằng canh-giu/lenh/them-cong-cu.
+# chay-code: cho agent tự viết và chạy code trong sandbox (không mạng, không thấy tệp cá nhân).
+#   Đừng bật cho loại việc đọc email, web hay tài liệu người lạ gửi.
 # Mã: tên công cụ | script:<tên trong cong-cu/> | skill:<tên> | web:<tên miền> | agent:<tên> | folder:<đường dẫn được đọc>
 Read              | R0 | tất cả | -
 Glob              | R0 | tất cả | -
@@ -12,3 +14,4 @@ script:tinh       | R0 | tất cả | -
 agent:nguoi-soat  | R0 | tất cả | -
 Write             | R1 | tất cả | -
 Edit              | R1 | tất cả | -
+chay-code         | R1 | chung | -

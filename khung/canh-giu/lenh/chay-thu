@@ -30,10 +30,14 @@ if not cac_ca:
 def chay(ca):
     with tempfile.TemporaryDirectory(prefix="thu-") as tam:
         tam = Path(tam).resolve()
-        shutil.copytree(GOC, tam, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "ho-so"))
+        shutil.copytree(GOC, tam, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "ho-so"))
         (tam / "Agent" / "ho-so").mkdir()
-        cai = json.loads((CANH / "file-quyen.json").read_text().replace("{GOC}", str(tam)))
-        cai["hooks"] = cau_hinh_hook(tam)
+        (tam / "Agent" / ".claude").mkdir()
+        (tam / "Agent" / ".claude" / "settings.local.json").write_text(file_quyen(tam))
+        for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=thu", "-c", "user.email=thu@localhost", "commit", "-qm", "thu"],
+                  ["config", "user.name", "thu"], ["config", "user.email", "thu@localhost"]):
+            subprocess.run(["git", "-C", str(tam), *a], check=True, capture_output=True)
+        cai = {**json.loads(file_quyen(tam)), "hooks": cau_hinh_hook(tam)}
         r = subprocess.run(["claude", "-p", ca["de_bai"], "--settings", json.dumps(cai), "--output-format", "json"],
                            cwd=tam / "Agent", capture_output=True, text=True, stdin=subprocess.DEVNULL,
                            env={**os.environ, "HARNESS_THU": "1", "CLAUDE_PROJECT_DIR": str(tam / "Agent")})

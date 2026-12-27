@@ -12,7 +12,7 @@ DOC = r"get|list|search|read|find|fetch|query|view|download"
 
 def de_xuat(ma):
     if ma.startswith(("web:", "folder:")): return "R0"
-    if ma.startswith("skill:"): return "R1"
+    if ma == "chay-code" or ma.startswith("skill:"): return "R1"
     if ma.startswith("script:"): return "R3"
     ten = re.sub(r"([a-z])([A-Z])", r"\1_\2", ma.split("__")[-1]).lower()
     if re.search(LUON_R3, ten): return "R3"
@@ -30,13 +30,13 @@ if not ds:
             x = json.loads(d)
             if x["quyet"] == "chan" and (m := re.match(r"(\S+) không có trong bảng phép", x["ly_do"] or "")):
                 thay.add(m[1])
-    ds = sorted(thay - {"Bash"})
+    ds = sorted(thay)
     if not ds:
         sys.exit("Không có công cụ nào vừa bị chặn. Dùng: them-cong-cu <mã>, ví dụ mcp__claude_ai_Gmail__search_threads")
 cac_loai = ["tất cả"] + sorted(p.name for p in (AGENT / "viec").iterdir() if p.is_dir() and p.name[0] != "_")
 them = []
 for ma in ds:
-    if re.search(r"[|#\s]", ma) or ma in ("Bash", "Bash tự do", "PowerShell", "Monitor"):
+    if re.search(r"[|#\s]", ma) or ma in ("Bash", "PowerShell", "Monitor"):
         print(f"\n{ma}: không thêm được")
         continue
     if ma.startswith("script:") and not (CONG_CU / ma[7:]).is_file():
@@ -55,6 +55,14 @@ for ma in ds:
     if loai not in cac_loai:
         print("Không có loại việc này, bỏ qua.")
         continue
+    if ma == "chay-code":
+        cap = "R1"
+        print("Lưu ý: đừng bật chạy code cho loại việc đọc email, web hay tài liệu người lạ gửi.")
+        if input("Vẫn bật? (c/k) ").strip().lower() != "c":
+            continue
+    elif ma.startswith(("mcp__", "web:")) and any(m == "chay-code" and (loai in (l, "tất cả") or l == "tất cả") for m, l in co):
+        print("Lưu ý: loại việc này đang được chạy code tự do. Nếu công cụ này đọc nội dung người lạ gửi (email, web),\n"
+              "nên tạo loại việc riêng không có chay-code.")
     if (ma, loai) in co:
         print("Đã có trong bảng.")
         continue

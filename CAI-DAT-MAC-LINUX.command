@@ -13,6 +13,7 @@ root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 goi_linux() {
   local thieu=()
   for x in git python3 curl socat bwrap; do command -v $x >/dev/null || thieu+=("${x/bwrap/bubblewrap}"); done
+  if command -v apt-get >/dev/null && ! python3 -c 'import ensurepip' 2>/dev/null; then thieu+=(python3-venv); fi
   if [ ${#thieu[@]} -gt 0 ]; then
     echo "Cài thêm: ${thieu[*]} (có thể hỏi mật khẩu máy)"
     if command -v apt-get >/dev/null; then root apt-get update -qq && root apt-get install -y -qq "${thieu[@]}" >/dev/null

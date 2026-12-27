@@ -1,13 +1,11 @@
 """PostToolUse, PostToolUseFailure, UserPromptSubmit, SubagentStart, SubagentStop. Chạy hết các bước."""
-import csv, json, os, re, sys
+import csv, io, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
 
 
-def them_de_bai(f, ds):
-    with open(f / "de-bai.md", "a") as t:
-        for gio, loi in ds:
-            t.write(f"## {gio}\n{loi}\n\n")
+def them_de_bai(ma, f, ds):
+    ghi_so(ma, f, "de-bai.md", "".join(f"## {gio}\n{loi}\n\n" for gio, loi in ds))
 
 
 def ket_luan(loi):
@@ -26,7 +24,7 @@ def main():
             ph, dong = doc_phien(sid), [f"{bay_gio():%Y-%m-%d %H:%M}", d["prompt"]]
             if f := folder_ho_so(ph["ho_so"]):
                 if not ph["chi_doc"]:
-                    them_de_bai(f, [dong])
+                    them_de_bai(ph["ho_so"], f, [dong])
             else:
                 ph["de_bai"].append(dong)
                 ghi_json(tep_phien(sid), ph)
@@ -63,6 +61,14 @@ def main():
     loi = ra if hong or (tool == "Bash" and ra.startswith("LOI")) else None
     nhac = None
 
+    # Vừa chạy code tự do: dọn trước khi làm gì khác
+    if cc == "chay-code" and ph["ho_so"]:
+        with khoa():
+            don = don_sau_code(sid, ph["ho_so"])
+        if don:
+            nhac = "Hook đã dọn sau khi chạy code: " + "; ".join(don[:10]) + ". Chỉ ghi tệp trong hồ sơ đang mở."
+        f = folder_ho_so(ph["ho_so"])
+
     # Mở hồ sơ xong thì gắn phiên
     if cc == "script:mo-ho-so" and (m := re.match(r"OK ([A-Z]+-\d+) ([\w-]+)\n", ra)) and folder_ho_so(m[1]):
         with khoa():
@@ -71,7 +77,7 @@ def main():
             if ph["chi_doc"]:
                 nhac = "Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC."
             elif cu:
-                them_de_bai(folder_ho_so(m[1]), cu)
+                them_de_bai(m[1], folder_ho_so(m[1]), cu)
                 ph["de_bai"] = []
                 ghi_json(tep_phien(sid), ph)
         f = folder_ho_so(m[1])
@@ -81,17 +87,22 @@ def main():
         with khoa():
             # 2. Việc R2, R3 đã chạy
             if cap in ("R2", "R3"):
-                with open(f / "da-lam-ngoai.csv", "a", newline="") as t:
-                    csv.writer(t, lineterminator="\n").writerow(
-                        [bay_gio().isoformat(timespec="seconds"), cc, "KHONG RO" if loi is not None else "OK",
-                         che(json.dumps(inp, ensure_ascii=False)),
-                         che(kq if isinstance(kq, str) else json.dumps(kq, ensure_ascii=False))[:500]])
+                t = io.StringIO()
+                csv.writer(t, lineterminator="\n").writerow(
+                    [bay_gio().isoformat(timespec="seconds"), cc, "KHONG RO" if loi is not None else "OK",
+                     che(json.dumps(inp, ensure_ascii=False)),
+                     che(kq if isinstance(kq, str) else json.dumps(kq, ensure_ascii=False))[:500]])
+                ghi_so(ma, f, "da-lam-ngoai.csv", t.getvalue())
                 x = doc_dem(ma)
                 x["da_chay"][ma_bam([tool, inp])] = "khong-ro" if loi is not None else "xong"
                 ghi_json(tep_dem(ma), x)
             if cc == "script:tinh" and ra.startswith("OK "):
                 x = doc_dem(ma)
                 x["tinh"].append(ra.split()[1])
+                ghi_json(tep_dem(ma), x)
+            if cc == "chay-code" and not hong:      # số do code in ra, để kiem-xong đối chiếu
+                x = doc_dem(ma)
+                x["so_code"] = list(dict.fromkeys(x["so_code"] + re.findall(r"\d[\d.,]*", ra)))[-3000:]
                 ghi_json(tep_dem(ma), x)
             # 3. Cộng số lần gọi, thời gian, lỗi lặp
             cong_dem(ma, cc + ":" + re.sub(r"\d+", "#", loi)[:200] if loi is not None else None)
@@ -100,7 +111,7 @@ def main():
             ghi_json(tep_phien(sid), p2)
 
     # 1. Một dòng nhật ký, sau khi đã cộng để số đếm khớp
-    ghi_nhat_ky(d, "cho", cap, ket_qua=kq, duyet="người dùng" if cap == "R3" else "bảng phép")
+    ghi_nhat_ky(d, "cho", cap, ket_qua=kq, ly_do=nhac, duyet="người dùng" if cap == "R3" else "bảng phép")
     if nhac:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": sk, "additionalContext": nhac}}, ensure_ascii=False))
 

@@ -45,10 +45,10 @@ for x in ("ho-so", "cho-duyet", "tri-thuc/the", "tri-thuc/nguon", ".claude"):
 for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/cong-cu").iterdir()]:
     p.chmod(0o755)
 tep_moc.write_text(json.dumps(moc, ensure_ascii=False, indent=1))
-(DICH / ".gitignore").write_text("agent-logs/\nAgent/.claude/\n__pycache__/\ncanh-giu/bo-thu/ket-qua/\n")
+(DICH / ".gitignore").write_text("agent-logs/\nthu-vien/\nAgent/.claude/\n__pycache__/\ncanh-giu/bo-thu/ket-qua/\n")
 
 sys.path.insert(0, str(DICH / "canh-giu" / "hooks"))
-from chung import AGENT, CANH, bay_gio, cau_hinh_hook, git, tao_muc_luc
+from chung import AGENT, CANH, bay_gio, cau_hinh_hook, file_quyen, git, tao_muc_luc
 
 # Gắn vào Claude Code. Giữ nguyên mọi hook khác, chỉ thay phần của mình.
 nha = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
@@ -71,7 +71,16 @@ if json.dumps(cu, sort_keys=True) != truoc:
     tep.write_text(json.dumps(cu, ensure_ascii=False, indent=2) + "\n")
 (nha / "agents").mkdir(exist_ok=True)
 shutil.copyfile(CANH / "nguoi-soat.md", nha / "agents" / "nguoi-soat.md")
-(AGENT / ".claude" / "settings.local.json").write_text((CANH / "file-quyen.json").read_text().replace("{GOC}", str(DICH)))
+(AGENT / ".claude" / "settings.local.json").write_text(file_quyen(DICH))
+
+# Thư viện để trợ lý tự tạo Word, Excel. Thiếu thì mọi thứ khác vẫn chạy.
+py = DICH / "thu-vien" / "bin" / "python"
+if subprocess.run([str(py), "-c", "import docx, openpyxl"], capture_output=True).returncode if py.exists() else True:
+    print("Tải thư viện Word, Excel...")
+    for lenh in ([sys.executable, "-m", "venv", "--clear", str(DICH / "thu-vien")], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl"]):
+        if (r := subprocess.run(lenh, capture_output=True, text=True)).returncode:
+            print("Chưa tải được thư viện Word, Excel, trợ lý chưa tự tạo được hai loại tệp này. Chạy lại bộ cài khi có mạng.\n" + (r.stderr or r.stdout)[-300:])
+            break
 
 # Điểm khôi phục: git chỉ nằm trên máy này, không nối đi đâu
 tao_muc_luc()

@@ -19,9 +19,15 @@ An toàn > đúng nguồn > đúng phạm vi > nhanh.
 
 # Tra và tính
 - Tra trước khi nêu số liệu, giá, chính sách, điều luật: `cong-cu/tra-cuu "<từ khoá>"`, rồi mở thẻ, rồi mở nguồn.
-- Phép tính do `cong-cu/tinh "<biểu thức>"` làm.
-- Dòng nào có số thì kèm nguồn: [tên-thẻ, mục], [công cụ, giờ:phút], [script tính] hoặc [bạn nói, ngày].
+- Phép tính do `cong-cu/tinh "<biểu thức>"` hoặc code làm, không tính nhẩm.
+- Dòng nào có số thì kèm nguồn: [tên-thẻ, mục], [công cụ, giờ:phút], [script tính], [chay-code, giờ:phút] (số phải được code in ra) hoặc [bạn nói, ngày].
 - Script trả về OK, RONG hoặc LOI. Lệnh ghi hoặc gửi bị lỗi hay quá giờ: không gọi lại, tra hệ thống thật trước.
+
+# Chạy code
+- Loại việc `chung` được tự viết và chạy code bằng Bash. Loại việc khác thì tuỳ bảng phép.
+- Code chạy trong sandbox: không có mạng, không thấy tệp cá nhân, chỉ ghi được trong hồ sơ đang mở và cho-duyet/. Đừng tìm cách vượt.
+- Tạo Word, Excel: dùng `../thu-vien/bin/python`, đã có python-docx và openpyxl. Không cài thêm được gói khác, thiếu thì nói.
+- Để mã nguồn và kết quả trong hồ sơ. Hook dọn mọi thứ code ghi ra chỗ khác.
 
 # Gửi, xoá, công bố (việc R3)
 1. Ghi phieu-<tên>.json trong hồ sơ: {"cong_cu": "<tên đầy đủ của công cụ>", "tham_so": {<đúng từng chữ tham số sẽ gọi>}, "voi_ai": "", "hau_qua": "", "hoan_tac": ""}.

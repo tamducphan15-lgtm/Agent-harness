@@ -28,7 +28,7 @@ def gia_tri(s):
     return {Decimal(s.replace(ngan, "").replace(le, ".")) for ngan, le in ((".", ","), (",", ".")) if s.count(le) <= 1}
 
 
-def loi_nguon(dong, tinh):
+def loi_nguon(dong, tinh, code):
     """Lý do dòng này thiếu nguồn, hoặc None."""
     nguon = re.findall(r"\[([^\[\]]+)\]", dong)
     chu = re.sub(r"\[[^\[\]]*\]", " ", dong)
@@ -44,6 +44,10 @@ def loi_nguon(dong, tinh):
             if set().union(*map(gia_tri, so)) & {Decimal(t) for t in tinh}:
                 return None
             return "ghi [script tính] nhưng không có số nào trùng kết quả của cong-cu/tinh"
+        if dau == "chay-code":
+            if set().union(*map(gia_tri, so)) & set().union(*map(gia_tri, code)):
+                return None
+            return "ghi [chay-code] nhưng không có số nào trùng với số code đã in ra"
         if khong_dau(dau).lower() == "ban noi" and re.search(r"\d", sau):
             return None
         if dau in ma_bang and re.search(r"\d{1,2}:\d\d", sau):
@@ -53,10 +57,10 @@ def loi_nguon(dong, tinh):
     return "có số nhưng thiếu nguồn hợp lệ"
 
 
-def kiem(f, loai, cuoi, tinh):
+def kiem(f, loai, cuoi, x):
     """(các lỗi, các tệp không tự kiểm được)."""
     loi, bo_qua = [], []
-    tep = [p for p in sorted(f.iterdir()) if p.is_file() and p.name not in TEP_HE_THONG and not p.match("phieu-*.json")]
+    tep = [p for p in sorted(f.iterdir()) if p.is_file() and not p.is_symlink() and p.name not in TEP_HE_THONG and not p.match("phieu-*.json")]
     for t in doc_json(CANH / "bo-thu" / loai / "kiem.json", {}).get("tep_ket_qua", []):
         if not (f / t).is_file():
             loi.append(f"thiếu tệp kết quả {t}")
@@ -65,7 +69,7 @@ def kiem(f, loai, cuoi, tinh):
         if dong is None:
             bo_qua.append(ten)
         for i, s in enumerate(dong or [], 1):
-            if ly := loi_nguon(s, tinh):
+            if ly := loi_nguon(s, x["tinh"], x["so_code"]):
                 loi.append(f"{ten} dòng {i}: {ly}: {s.strip()[:80]}")
     phang = re.sub(r"[*_#`]", "", khong_dau(cuoi)).lower()
     for m in MUC:
@@ -82,13 +86,16 @@ def main():
     ma, f = ph["ho_so"], folder_ho_so(ph["ho_so"])
     if not f or ph["chi_doc"]:
         return
+    with khoa():
+        if (c := doc_dem(ma)["code"]) and not c["xong"]:
+            don_sau_code(d["session_id"], ma)
     tt = f / "trang-thai.md"
     ghi = dau_tep(tt).get("trang-thai", "(không đọc được)")
     ra = {}
     if ghi != "xong":                                                       # 1
         ra["systemMessage"] = f"{ma}: {ghi}"
     else:
-        loi, bo_qua = kiem(f, ph["loai"], d.get("last_assistant_message") or "", doc_dem(ma)["tinh"])
+        loi, bo_qua = kiem(f, ph["loai"], d.get("last_assistant_message") or "", doc_dem(ma))
         with khoa():
             x = doc_dem(ma)
             if not loi:                                                     # 2
@@ -96,7 +103,7 @@ def main():
                     f". Không tự kiểm được: {', '.join(bo_qua)}" if bo_qua else "")
                 x["tra_lai"] = 0
             elif x["tra_lai"] >= 3:                                         # 3
-                tt.write_text(re.sub(r"(?m)^trang-thai:.*$", "trang-thai: chua-dat", tt.read_text(), count=1))
+                ghi_tep(tt, re.sub(r"(?m)^trang-thai:.*$", "trang-thai: chua-dat", tt.read_text(), count=1))
                 ra["systemMessage"] = f"{ma}: CHƯA ĐẠT sau 3 lần trả lại. " + "; ".join(loi[:5])
                 x["tra_lai"] = 0
             else:                                                           # 4

@@ -7,15 +7,28 @@ tam = Path(tempfile.mkdtemp(prefix="kiem-")).resolve()
 for x in ("canh-giu/hooks", "canh-giu/lenh", "Agent/cong-cu"):
     shutil.copytree(GOC / x, tam / x)
 AG, LOG = tam / "Agent", tam / "agent-logs"
-for x in ("ho-so", "cho-duyet", "tri-thuc/the", "tri-thuc/nguon", "viec/chung"):
+for x in ("ho-so", "cho-duyet", "tri-thuc/the", "tri-thuc/nguon", "viec/chung", "viec/tu-do", ".claude"):
     (AG / x).mkdir(parents=True)
-for x in ("CLAUDE.md", "bai-hoc.md", "viec/chung/CLAUDE.md"):
+for x in ("CLAUDE.md", "bai-hoc.md", "viec/chung/CLAUDE.md", "viec/tu-do/CLAUDE.md"):
     (AG / x).write_text("Luật thử\n")
 MOI = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "HARNESS_THU")}
 (tam / "canh-giu/bang-phep").write_text(
     "".join(f"{x} | R0 | tất cả | -\n" for x in ("Read", "Glob", "Grep", "script:mo-ho-so", "script:tra-cuu", "script:tinh", "agent:nguoi-soat")) +
-    "Write | R1 | tất cả | -\nEdit | R1 | tất cả | -\n"
+    "Write | R1 | tất cả | -\nEdit | R1 | tất cả | -\nchay-code | R1 | tu-do | -\n"
     "mcp__x__cap_nhat | R2 | chung | 2\nmcp__x__gui | R3 | chung | -\nmcp__x__nhap | R1 | khac | -\nweb:vi-du.vn | R0 | tất cả | -\n")
+shutil.copy(GOC / "canh-giu/file-quyen.json", tam / "canh-giu")
+CAI = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from chung import *; print(file_quyen(GOC), end='')",
+                      str(tam / "canh-giu/hooks")], capture_output=True, text=True).stdout
+(AG / ".claude/settings.local.json").write_text(CAI)
+(tam / ".gitignore").write_text("agent-logs/\nAgent/.claude/\n")
+
+
+def git(*a):
+    return subprocess.run(["git", "-C", str(tam), *a], capture_output=True, text=True).stdout
+
+
+for a in (["init", "-q"], ["config", "user.name", "thu"], ["config", "user.email", "thu@localhost"], ["add", "-A"], ["commit", "-qm", "dau"]):
+    git(*a)
 loi = tong = 0
 
 
@@ -216,6 +229,70 @@ try:
     la("60 phút", chan("Read", {"file_path": "CLAUDE.md"})[0], "deny")
     subprocess.run([sys.executable, str(tam / "canh-giu/lenh/them-luot"), "CH-0001"], capture_output=True)
     la("thêm lượt", chan("Read", {"file_path": "CLAUDE.md"})[0], "allow")
+
+    # Code tự do. Ở đây code chạy không có sandbox, để thử riêng phần dọn của hook
+    C = {"sid": "p9"}
+    hook("bao-tri", "SessionEnd", sid="p1")
+    la("chay-code khi chưa mở hồ sơ", chan("Bash", {"command": "ls"}, **C)[0], "deny")
+    bash("cong-cu/mo-ho-so moi tu-do 'việc code'", **C)
+    g = next((AG / "ho-so").glob("*/*/TD-0001-*"))
+    R = str(g.relative_to(AG))
+    cu, cu_de = (f / "nhap.md").read_text(), (f / "de-bai.md").read_text()
+    hook("ghi-vet", "UserPromptSubmit", prompt="tính giúp", **C)
+    la("code chạy được, ghép lệnh được", bash(f"echo 'Tổng 4321' > {R}/kq.md && echo 4321 | cat", **C), "4321\n")
+    la("có điểm khôi phục trước khi chạy", git("log", "--format=%s"), lambda s: "Trước khi chạy code (TD-0001)" in s)
+    la("tắt sandbox", chan("Bash", {"command": "ls", "dangerouslyDisableSandbox": True}, **C)[0], "deny")
+    la("chạy nền", chan("Bash", {"command": "ls", "run_in_background": True}, **C)[0], "deny")
+    la("người soát không chạy code", chan("Bash", {"command": "ls"}, agent_id="a2", agent_type="nguoi-soat", **C)[0], "deny")
+    for ten, doi in (("mở mạng", ('"allowedDomains": []', '"allowedDomains": ["a.com"]')), ("tắt sandbox trong cấu hình", ('"enabled": true', '"enabled": false'))):
+        ghi(AG / ".claude/settings.local.json", CAI.replace(*doi))
+        la(f"{ten} thì không cho chạy code", chan("Bash", {"command": "ls"}, **C), lambda q: q[0] == "deny" and "sandbox" in q[1])
+    ghi(AG / ".claude/settings.local.json", CAI)
+    bash(f"echo x > {f}/nhap.md; rm {f}/trang-thai.md; echo gia >> {R}/de-bai.md; rm {R}/da-lam-ngoai.csv", **C)
+    la("hồ sơ khác được khôi phục", ((f / "nhap.md").read_text() == cu, (f / "trang-thai.md").exists()), (True, True))
+    la("sổ được khôi phục", ("gia\n" in (g / "de-bai.md").read_text(), "tính giúp" in (g / "de-bai.md").read_text()), (False, True))
+    la("bản code đã sửa vẫn được cất lại", list((LOG / "cach-ly").rglob("nhap.md")), lambda s: len(s) == 1)
+    bash(f"echo luat > {R}/CLAUDE.md; mkdir -p {R}/sub/.claude; ln -s /etc {R}/ngoai; echo ket > ket.txt; echo hai > hai.txt; echo l > .an", **C)
+    la("gỡ tệp luật, symlink", [x for x in ("CLAUDE.md", "sub/.claude", "ngoai") if os.path.lexists(g / x)], [])
+    la("tệp rơi ở gốc: gom vào hồ sơ hoặc cất", (sorted(p.name for p in AG.iterdir()), len(list((LOG / "cach-ly").rglob("ket.txt")))),
+       (sorted([".claude", "CLAUDE.md", "bai-hoc.md", "cho-duyet", "cong-cu", "ho-so", "tri-thuc", "viec"]), 1))
+    bash("echo a > a1.txt; echo b > b1.txt", **C)
+    la("tệp rơi ở gốc được chuyển vào hồ sơ", ((g / "a1.txt").exists(), (g / "b1.txt").exists()), (True, True))
+    # Repo con cài bẫy: git của hook không được chạy lệnh trong cấu hình của nó
+    bay = tam / "bay"
+    bash(f"cd {R} && git init -q con && cd con && git -c user.name=a -c user.email=a commit -q --allow-empty -m a && "
+         f"git config core.fsmonitor 'touch {bay}; false'", **C)
+    bash("true", **C)
+    hook("bao-tri", "SessionStart", source="startup", **C)
+    la("repo con cài bẫy", (bay.exists(), (g / "con/.git").exists()), (False, False))
+    # Đánh tráo folder để hook ghi nhầm vào lớp canh
+    bp = (tam / "canh-giu/bang-phep").read_text()
+    bash(f"cp -r ho-so /tmp/x-{os.getpid()}; mv ho-so hs2; ln -s ../canh-giu ho-so", **C)
+    shutil.rmtree(f"/tmp/x-{os.getpid()}")
+    la("đánh tráo ho-so", ((AG / "ho-so").is_symlink(), g.is_dir(), f.is_dir(), (AG / "hs2").exists(), sorted(p.name for p in (tam / "canh-giu").iterdir())),
+       (False, True, True, False, ["bang-phep", "file-quyen.json", "hooks", "lenh"]))
+    bash(f"rm ho-so/so-ho-so.csv; ln -s ../../canh-giu/bang-phep ho-so/so-ho-so.csv; rm -rf {R}; ln -s {f} {R}", **C)
+    hook("bao-tri", "SessionStart", source="startup", **C)
+    la("đánh tráo sổ và hồ sơ", ((tam / "canh-giu/bang-phep").read_text() == bp, g.is_symlink(), (g / "kq.md").exists()), (True, False, True))
+    # Hồ sơ mà phiên khác đang làm thì không được lùi lại
+    hook("bao-tri", "SessionStart", sid="p1", source="resume")
+    q = {"command": "true"}
+    chan("Bash", q, **C)
+    ghi(f / "nhap.md", "phiên p1 vừa viết")
+    vet("Bash", q, {"stdout": ""}, **C)
+    la("không đụng hồ sơ phiên khác đang mở", (f / "nhap.md").read_text(), "phiên p1 vừa viết")
+    # Số do code tính
+    ghi(g / "trang-thai.md", "ma: TD-0001\ntrang-thai: xong\n---\n")
+    for p in g.iterdir():
+        if p.name not in ("trang-thai.md", "de-bai.md", "da-lam-ngoai.csv", "ben-ngoai"):
+            shutil.rmtree(p) if p.is_dir() else p.unlink()
+    ghi(g / "kq.md", "Tổng 4.321 [chay-code, 10:15]\n")
+    la("số code in ra", hook("kiem-xong", "Stop", last_assistant_message=BC, **C).get("decision"), None)
+    ghi(g / "kq.md", "Tổng 987654 [chay-code, 10:15]\n")
+    la("số code không in ra", hook("kiem-xong", "Stop", last_assistant_message=BC, **C).get("reason", ""), lambda s: "code đã in ra" in s)
+    la("đọc folder skill", chan("Read", {"file_path": str(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skills/a/SKILL.md")}, **C)[0], "allow")
+    la("không đọc phần khác của .claude", chan("Read", {"file_path": "~/.claude/settings.json"}, **C)[0], "deny")
+
     ghi(tam / "canh-giu/bang-phep", "Read | R9 | tất cả | -\n")
     la("bảng phép hỏng thì hook lỗi, onFailure chặn", chan("Read", {"file_path": "CLAUDE.md"})[0], lambda s: "cấp sai" in s)
 finally:

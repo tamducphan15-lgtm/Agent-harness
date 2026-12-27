@@ -1,5 +1,6 @@
 {
   "autoMemoryEnabled": false,
+  "env": { "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1" },
   "disableAutoMode": "disable",
   "claudeMdExcludes": ["**/Agent/ho-so/**", "**/Agent/cho-duyet/**"],
   "permissions": {
@@ -18,10 +19,13 @@
     "allowUnsandboxedCommands": false,
     "filesystem": {
       "denyWrite": [
-        "{GOC}/canh-giu", "{GOC}/agent-logs", "{GOC}/Agent/.claude", "{GOC}/Agent/CLAUDE.md",
+        "{GOC}/.git", "{GOC}/canh-giu", "{GOC}/agent-logs", "{GOC}/thu-vien", "{GOC}/Agent/.claude", "{GOC}/Agent/CLAUDE.md",
+        "{GOC}/Agent/CLAUDE.local.md", "{GOC}/Agent/AGENTS.md", "{GOC}/Agent/.mcp.json",
         "{GOC}/Agent/bai-hoc.md", "{GOC}/Agent/cong-cu", "{GOC}/Agent/viec", "{GOC}/Agent/tri-thuc"
-      ]
+      ],
+      "denyRead": ["~/", "{GOC}", "/mnt", "/media", "/Volumes", "/run/WSL"],
+      "allowRead": ["{GOC}/Agent", "{GOC}/canh-giu/hooks", "{GOC}/thu-vien", "{SKILL}"]
     },
-    "network": { "allowedDomains": [] }
+    "network": { "allowedDomains": [], "deniedDomains": ["*"] }
   }
 }
