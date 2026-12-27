@@ -5,6 +5,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
+from giu_cay import ANH, MAT, TEP_HOI, chup, giu_cay, khoi_phuc, loi_bao, ta, tra_ve
 from sap_xep import MOC, TEP_DX, TU_CHOI, buoc, chuyen, co_ten, dau_cay, don_folder_tha, viet_ngan
 
 MAU_KHOA = r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$"
@@ -66,9 +67,9 @@ def ngan_cua(x):
     return "/".join(k[:next((i for i, t in enumerate(k) if t[0] == "_"), len(k) - 1)])
 
 
-def co_ngan(x, goi_y=""):
-    """Đường thật của ngăn x. Chưa có, hoặc chưa có tên mà AI vừa gợi ý, thì hỏi người dùng muốn gọi là gì."""
-    if not x or ((AGENT / that(x)).is_dir() and (not goi_y or co_ten(AGENT / that(x)))):
+def co_ngan(x, goi_y="", doi=False):
+    """Đường thật của ngăn x. Chưa có, hoặc chưa có tên mà AI vừa gợi ý, thì hỏi người dùng muốn gọi là gì. doi: đặt lại tên."""
+    if not doi and (not x or ((AGENT / that(x)).is_dir() and (not goi_y or co_ten(AGENT / that(x))))):
         return that(x)
     cha = co_ngan(x.rpartition("/")[0])
     cu = that(x)
@@ -90,7 +91,7 @@ def co_ngan(x, goi_y=""):
             chuyen(AGENT / cu, dich)
         dich.mkdir(parents=True, exist_ok=True)
         p = dich / "LUAT.md"
-        p.write_text(f"# {ten}\n" + (p.read_text() if p.exists() else ""))
+        p.write_text("\n".join([f"# {ten}", *(d for d in (p.read_text().splitlines() if p.exists() else []) if not d.startswith("# "))]) + "\n")
         print(f"  Tên việc: {ten}   |   folder: {moi}")
     ghi_doi(x, cu, moi)
     if "Agent" not in da:
@@ -158,6 +159,39 @@ def buoc_da_lam(d):
     return f"{'thay bản cũ bằng' if o[0] == 'thay' else 'xếp'} {o[1].split('/', 1)[1]}  ->  {o[2]}"
 
 
+def duyet_lo_tay(p, chu):
+    """Những thứ người dùng vừa đổi bằng tay: hỏi từng chuyện là lỡ tay hay cố ý."""
+    con = []
+    for d in chu:
+        o = [x.strip() for x in d.split("|")]
+        if o[0] == "khoi-phuc" and len(o) == 2:
+            o[1] = that(o[1])
+        if not (loi_ := ta(" | ".join(o))):
+            continue
+        hoi = {"khoi-phuc": "[c] lấy lại, [k] đúng là tôi muốn xoá", "ten-moi": "[c] trả lại tên cũ, [k] giữ tên mới", "dua-ve": "[c] đưa về chỗ cũ, [k] để như bây giờ"}[o[0]]
+        tl = input(f"\n  {sach(loi_)}.\n  {hoi}, Enter để lại: ").strip().lower()
+        if tl not in ("c", "k"):
+            con.append(d)
+            continue
+        if o[0] == "khoi-phuc":
+            mat = doc_json(MAT, {})
+            tep = mat.pop(o[1])["tep"]
+            if tl == "c":
+                print(f"  Đã lấy lại {sum(khoi_phuc({a: b for a, (b, m) in tep.items() if m == moc}, moc) for moc in {m for _, m in tep.values()})}/{len(tep)} tệp.")
+            ghi_json(MAT, mat)
+        elif tl == "c":
+            print(f"  Đã đưa về {sach(o[2])}." if tra_ve(AGENT / o[1], AGENT / o[2]) else f"  Chưa đưa về được: {sach(o[2])} đang có tệp khác nội dung, cần bạn tự xem.")
+            ghi_doi(o[1], o[1], o[2])
+        elif o[0] == "ten-moi":
+            t = Path(o[1]).name
+            co_ngan(o[1], t.replace("-", " ").capitalize() if ten_folder(t) == t else t, doi=True)
+    if con:
+        ghi_tep(p, "\n".join(con) + "\n")
+    else:
+        p.unlink()
+    return len(con) < len(chu)
+
+
 def duyet_sap_xep(p, chu):
     """Các dòng sắp lại cây: duyệt hết hoặc từng dòng. Dòng bị từ chối thì thủ thư không đề xuất lại."""
     viec, ly = [], ""
@@ -169,7 +203,8 @@ def duyet_sap_xep(p, chu):
             viec.append((d, ly))
             ly = ""
     la_tha = lambda d: d.split("|")[0].strip() in ("hoi", "chuyen", "thay") and "|" in d and d.split("|")[1].strip().startswith(THA.name + "/")
-    tha, viec = [x for x in viec if la_tha(x[0])], [x for x in viec if not la_tha(x[0])]
+    con_do = lambda d: d.startswith("!") or d.split("|")[0].strip() == "ngan" or "|" not in d or os.path.lexists(AGENT / that(d.split("|")[1].strip()))
+    tha, viec = [x for x in viec if la_tha(x[0])], [x for x in viec if not la_tha(x[0]) and con_do(x[0])]       # thứ đã được dời đi rồi thì thôi
     doi, xong = duyet_cay(viec) if viec else (False, True)
     da_xep, con = xep_tai_lieu(tha)         # sau cùng, vì có thể cần ngăn vừa tạo ở trên
     con += [] if xong else viec
@@ -231,7 +266,10 @@ def duyet_cay(viec):
     return bool(lam_roi), True
 
 
+for d in loi_bao(giu_cay()[0], []):
+    print(d[0].upper() + d[1:])
 ds = sorted((p for p in CHO_DUYET.rglob("*") if (p.is_file() or p.is_symlink()) and p.name != ".gitkeep"), key=lambda p: (p.parent == CHO_DUYET and p.name.startswith("chuyen"), str(p)))
+ds.sort(key=lambda p: p != CHO_DUYET / TEP_HOI)         # chuyện lỡ tay hỏi trước, vì các đề xuất khác dựa trên cây đúng
 if not ds:
     sys.exit("Không có gì chờ duyệt.")
 print(f"{len(ds)} mục chờ duyệt.")
@@ -241,11 +279,15 @@ for p in ds:
         continue
     den = Path(that(str(p.relative_to(CHO_DUYET)).removesuffix(".de-xuat")))
     dich = AGENT / den
-    print("\n=== Sắp xếp cây thư mục" if str(den).startswith("chuyen") else f"\n=== {den} ({'sửa' if dich.exists() else 'mới'})")
+    print("\n=== Bạn có lỡ tay không?" if str(den) == TEP_HOI else "\n=== Sắp xếp cây thư mục" if str(den).startswith("chuyen") else f"\n=== {den} ({'sửa' if dich.exists() else 'mới'})")
     try:
         chu = p.read_text().splitlines()
     except (UnicodeDecodeError, OSError):
         chu = None
+    if str(den) == TEP_HOI and chu is not None and not p.is_symlink():
+        if duyet_lo_tay(p, chu):
+            da.append("Agent")
+        continue
     if str(den) in ("chuyen", "chuyen-thu-thu") and chu is not None and not p.is_symlink():     # sắp lại cây, làm sau cùng
         if duyet_sap_xep(p, chu):
             da.append("Agent")
@@ -308,6 +350,7 @@ if da:
     git("add", "-A", "--", *(x for x in da if x != "Agent" and (GOC / x).exists()), *(["canh-giu/bang-phep-cua-toi"] if DOI else []), *(["canh-giu/ban-cu"] if (CANH / "ban-cu").is_dir() else []), *(["Agent", ":(exclude)Agent/_du-an", ":(exclude)Agent/_cho-duyet"] if "Agent" in da else []), "Agent/_du-lieu/muc-luc.md")
     r = git("commit", "-qm", "Duyệt: " + ", ".join(da))
     print("Đã duyệt và lưu git." if not r.returncode else f"Đã duyệt nhưng git lỗi: {r.stderr or r.stdout}")
+ghi_json(ANH, chup())
 # Cây vừa được bạn xem mà không đổi gì thì chưa cần rà lại. Vừa sắp lại, hoặc còn tài liệu chưa được đọc, thì rà thêm lần nữa
 con = (CHO_DUYET / TEP_DX).read_text() if (CHO_DUYET / TEP_DX).is_file() else ""
 ghi_json(MOC, {**doc_json(MOC, {}), "dau": None if "Agent" in da or any(p.relative_to(AGENT).as_posix() not in con for p in tep_tha()) else dau_cay(), "so": 0, "tha": 0})

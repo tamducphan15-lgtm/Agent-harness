@@ -2,6 +2,12 @@
 # Bảng chọn cho người dùng: mở trợ lý và các việc chỉ người được làm.
 L="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$HOME/.local/bin:$PATH"
+# Lỡ đổi tên folder Agent thì đổi lại
+if [ ! -d "$L/../../Agent" ]; then
+  for d in "$L"/../../*/; do
+    [ -d "$d/_cong-cu" ] && [ -f "$d/CLAUDE.md" ] && mv "$d" "$L/../../Agent" && echo "Đã đổi folder $(basename "$d") về lại tên Agent." && break
+  done
+fi
 while true; do
   cat <<'M'
 

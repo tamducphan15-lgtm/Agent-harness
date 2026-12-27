@@ -9,7 +9,7 @@ from chung import *
 NGHI, NGHI_THA = 10 * 60, 60       # hai lần rà cách nhau ít nhất 10 phút, có tài liệu mới thả thì 1 phút
 TEP_DX = "chuyen-thu-thu"
 MOI_LUOT = 40                       # số tài liệu mới thả đọc trong một lượt
-MOC, TU_CHOI = LOGS / "thu-thu.json", LOGS / "tu-choi.json"
+MOC, TU_CHOI, MAT = LOGS / "thu-thu.json", LOGS / "tu-choi.json", LOGS / "mat.json"        # MAT: tệp bị xoá, chờ người dùng quyết
 VAI = "Bạn là thủ thư, giữ cho cây thư mục của một người không rành kỹ thuật luôn gọn và đúng nguyên tắc. Chỉ trả về một khối JSON."
 DE = """NGUYÊN TẮC
 - Folder không có dấu _ ở đầu là một ngăn việc. Folder có dấu _ là hộc chứa đồ, chỉ dùng đúng tên _skill và _du-lieu. Trong ngăn: LUAT.md (dòng "# Tên", dòng "Khi nào: ...", rồi các luật), _skill/<ten>/SKILL.md, _du-lieu/, và các ngăn con.
@@ -71,6 +71,16 @@ def gop(a, b):
     return kq
 
 
+def doi_mat(cu, moi):
+    """Folder đổi chỗ thì các tệp đang chờ hỏi "có lấy lại không" cũng đổi chỗ theo."""
+    if mat := doc_json(MAT, {}):
+        theo = lambda x: moi + x[len(cu):] if x == cu or x.startswith(cu + "/") else x
+        kq = {}
+        for k, m in mat.items():
+            kq.setdefault(theo(k), {"tep": {}})["tep"].update({theo(a): b for a, b in m["tep"].items()})
+        ghi_json(MAT, kq)
+
+
 def doi_ten_ngan(cu, moi):
     """Ngăn đổi đường dẫn thì bảng phép và các phiên đang mở phải theo, nếu không dòng CAM của ngăn đó mất hiệu lực."""
     theo = lambda x: moi + x[len(cu):] if x == cu or x.startswith(cu + "/") else x
@@ -96,9 +106,12 @@ def la_mot(a, b):
 
 def chuyen(a, b):
     cu, moi = (p.relative_to(AGENT).as_posix() for p in (a, b))
-    la_ngan = a.is_dir() and not any(k[0] == "_" for k in Path(moi).parts)
+    la_folder = a.is_dir()
+    la_ngan = la_folder and not any(k[0] == "_" for k in Path(moi).parts)
     try:
         chuyen_(a, b)
+        if la_folder:
+            doi_mat(cu, moi)
         if la_ngan:
             doi_ten_ngan(cu, moi)
     finally:

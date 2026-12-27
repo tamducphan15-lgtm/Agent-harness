@@ -2,6 +2,7 @@
 import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
+from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import MOC, TEP_DX
 
 
@@ -41,7 +42,7 @@ def tep_trong_loi(loi):
 
 def loi_nguoi_dung(d, sid):
     """Lời mới của người dùng: mở lượt mới, ghi đề bài, chép tệp được nêu vào dự án."""
-    loi, chep = d["prompt"], []
+    loi, chep, cay = d["prompt"], [], loi_bao(*giu_cay())
     with khoa():
         ph = doc_phien(sid)
         dong = [f"{bay_gio():%Y-%m-%d %H:%M}", loi]
@@ -66,6 +67,8 @@ def loi_nguoi_dung(d, sid):
             shutil.copyfile(p, dich)
             chep.append(f"{p} -> {dich.relative_to(AGENT)}")
     ngu_canh = ["Tệp người dùng nêu đã được chép vào dự án, dùng bản chép này: " + "; ".join(chep)] if chep else []
+    if cay:
+        ngu_canh.append(nhac(cay))
     moc = doc_json(MOC, {})
     tha, so = moc.get("tha"), moc.get("so")
     if (tha or so) and not moc.get("da_bao") and (CHO_DUYET / TEP_DX).is_file():

@@ -2,6 +2,7 @@
 import json, os, re, sys, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
+from giu_cay import nhan_du_an
 from sap_xep import goi_neu_can
 
 
@@ -77,6 +78,7 @@ def main():
         elif vd:
             ra["systemMessage"] = "Bạn nên tự kiểm: " + "; ".join(vd)
     if not ra.get("decision"):
+        nhan_du_an(f)
         goi_neu_can()               # người dùng vừa thả thêm tệp giữa phiên thì cũng rà
     if ra:
         ghi_nhat_ky(d, "tra lai" if ra.get("decision") else "cho dung", ket_qua=ra.get("reason") or ra["systemMessage"])

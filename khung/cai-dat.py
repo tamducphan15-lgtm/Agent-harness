@@ -253,6 +253,8 @@ if sys.platform == "darwin" and (Path.home() / "Desktop").is_dir():
     p.write_text(f"#!/bin/bash\nexec {shlex.quote(str(CANH / 'lenh' / 'menu'))}\n")
     p.chmod(0o755)
 
+from giu_cay import giu_cay, loi_bao
+print("".join(f"Lưu ý: {x}\n" for x in loi_bao(*giu_cay())), end="")       # chụp cây, để biết khi có người lỡ tay
 print("Đang thử lớp canh...")
 if subprocess.run([sys.executable, "-B", str(CANH / "bo-thu" / "kiem-harness.py")]).returncode:
     sys.exit("LỚP CANH CHƯA ĐẠT. Đừng dùng vội, chụp màn hình này gửi người hỗ trợ.")

@@ -402,6 +402,10 @@ try:
     ghi(AG / ".claude/settings.local.json", CAI)
 
     # ---------- Duyệt đề xuất ----------
+    def quen():             # phép thử tự sửa cây, không phải người dùng lỡ tay
+        (tam / "agent-logs/cay.json").unlink(missing_ok=True)
+        (AG / "_cho-duyet/chuyen-cay").unlink(missing_ok=True)
+    quen()
     ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "# Bán hàng\nKhi nào: x\n- luật mới\n")
     ghi(AG / "_cho-duyet/ban-hang/si/LUAT.md", "# Khách sỉ\nKhi nào: mua nhiều\n- cọc 30%\n")
     ghi(AG / "_cho-duyet/kho/LUAT.md", "- thiếu đầu\n")
@@ -441,6 +445,7 @@ try:
             return "lỗi"
 
     def duyet_(*tl):
+        quen()
         bo_qua = sum(1 for p in (AG / "_cho-duyet").rglob("*") if p.is_file() and p.name not in (".gitkeep", DX.name))
         return subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\n" * bo_qua + "\n".join(tl) + "\n", capture_output=True, text=True)
     la("thủ thư: chỉ đề xuất, chưa chuyển gì", (thu_thu(ai), len([p for p in THA.rglob("*") if p.is_file()]), (AG / "ban-hang/roi.md").exists()), ([5, 3], 6, True))
@@ -495,6 +500,7 @@ try:
        and (q[1]["ngan"], q[1]["viec"], q[1]["theo"]) == (["nhan-su", "nhan-su/phong-van"], "nhan-su/phong-van", {"nhan-su": "DA-0009"}))
     la("đổi tên việc: đã lưu git", git("status", "--porcelain", "--", "Agent/nhan-su", "Agent/Nhân Sự", "canh-giu"), "")
     ghi(AG / "_cho-duyet/tuyen-dung/LUAT.md", "# Tuyển dụng\nKhi nào: tuyển\n- Hẹn trước 2 ngày\n")
+    quen()
     d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\n" * sum(1 for p in (AG / "_cho-duyet").rglob("*") if p.is_file() and p.name != ".gitkeep" and str(p) < str(AG / "_cho-duyet/tuyen-dung/LUAT.md") and not p.name.startswith("chuyen")) + "d\nnhân sự\n" + "\n" * 9, capture_output=True, text=True)
     la("đặt tên việc: gõ tên đã có thì dùng luôn, chỉ thêm luật", ((AG / "nhan-su/LUAT.md").read_text(), (AG / "tuyen-dung").exists()), ("# Nhân sự\nKhi nào: tuyển người\n- Kín lương\n- Hẹn trước 2 ngày\n", False))
     # Ổ đĩa không phân biệt hoa thường: hai tên là một folder
@@ -523,6 +529,92 @@ try:
     la("sắp cây: tệp trùng về ngăn thật, folder rỗng thì bỏ", ((BH / "gia-si.md").exists(), (AG / "_du-lieu/gia-si.md").exists(), (AG / "Data").exists(), (AG / "tiep-thi/luat.txt").exists(), "KHÔNG LÀM" in d.stdout, d.stderr), (True, False, False, False, False, ""))
     la("trợ lý không tự ghi vào folder thả", chan("Write", {"file_path": "_tha-vao-day/a.md"})[0], "deny")
     shutil.rmtree(THA); THA.mkdir()
+
+    # ---------- Người dùng lỡ tay ----------
+    for p in (AG / "_cho-duyet").iterdir():
+        shutil.rmtree(p) if p.is_dir() else p.unlink()
+    for x, c in {"xuong/LUAT.md": "# Xưởng\nKhi nào: đặt xưởng\n- Ghi hạn giao\n", "xuong/go/LUAT.md": "# Gỗ\nKhi nào: gỗ\n", "xuong/_du-lieu/a.md": "a", "xuong/_du-lieu/b.md": "b", "xuong/_skill/dat/SKILL.md": "---\nname: dat\ndescription: Đặt\n---\n"}.items():
+        ghi(AG / x, c)
+    bp.write_text(bpcu + "chay-code | CAM | xuong/go | -\n")
+    import giu_cay as gc
+    gc.git("add", "-A"); gc.git("commit", "-qm", "xưởng")
+    quen()
+    with chung.khoa():
+        da1 = chung.tao_du_an("Đơn gỗ", "x", AG / "xuong")
+    gc.giu_cay()
+    X = AG / "xuong"
+    canh = lambda: gc.giu_cay()
+    la("lỡ tay: không đổi gì thì im", canh(), ([], []))
+    (X / "LUAT.md").unlink()
+    la("lỡ tay: xoá LUAT.md thì tự khôi phục", (canh()[0], (X / "LUAT.md").exists()), lambda q: "xuong/LUAT.md bị mất" in q[0][0] and q[1])
+    (X / "LUAT.md").rename(X / "luat xuong.md.txt")
+    la("lỡ tay: đổi tên LUAT.md thì tự trả lại", (canh()[1], "Ghi hạn giao" in (X / "LUAT.md").read_text(), (X / "luat xuong.md.txt").exists()), ([], True, False))
+    (X / "_du-lieu").rename(X / "Dữ liệu xưởng")
+    ghi(X / "Dữ liệu xưởng/c.md", "c")
+    la("lỡ tay: đổi tên hộc thì tự trả lại, giữ tệp mới", (canh()[1], sorted(p.name for p in (X / "_du-lieu").iterdir()), (X / "Dữ liệu xưởng").exists()), ([], ["a.md", "b.md", "c.md"], False))
+    shutil.rmtree(AG / "_cong-cu"); (AG / "CLAUDE.md").unlink()
+    la("lỡ tay: xoá đồ của khung thì tự khôi phục", (canh()[1], (AG / "_cong-cu/tinh").exists(), os.access(AG / "_cong-cu/tinh", os.X_OK), (AG / "CLAUDE.md").exists()), ([], True, True, True))
+    f1 = chung.folder_du_an(da1)
+    f1.rename(X / "_du-an/Đơn gỗ bản cuối")
+    shutil.copytree(X / "_du-an/Đơn gỗ bản cuối", f1.parent / f"{da1}-don-go - Copy")
+    la("lỡ tay: sửa dự án thì không báo mất", canh()[1], [])
+    la("lỡ tay: dự án đổi tên, chép đôi thì đặt lại mã", (chung.folder_du_an(da1), sorted(p.name.split("-")[1] for p in chung.cac_du_an() if gc.trong(p, X))), lambda q: q[0] and q[0].parent == f1.parent and len(set(q[1])) == 2)
+    chung.folder_du_an(da1).rename(AG / "keo ra")
+    la("lỡ tay: dự án kéo ra không báo mất", canh()[1], [])
+    la("lỡ tay: dự án bị kéo ra ngoài thì đưa vào _du-an", (chung.folder_du_an(da1), (AG / "keo ra").exists()), lambda q: q[0] and gc.trong(q[0], AG / "_du-an") and not q[1])
+    X.rename(AG / "Xưởng VIP")
+    _, hoi = canh()
+    la("lỡ tay: đổi tên việc thì hỏi, lệnh cấm theo ngay", (hoi, bp.read_text().splitlines()[-1], canh()), (["xuong vừa bị đổi tên thành Xưởng VIP"], "chay-code | CAM | Xưởng VIP/go | -", ([], [])))
+    lt = lambda *tl: subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\n".join(tl) + "\n" * 9, capture_output=True, text=True)
+    d = lt("c")
+    la("lỡ tay: trả lại tên cũ", (X.exists(), (AG / "Xưởng VIP").exists(), bp.read_text().splitlines()[-1], d.stderr), (True, False, "chay-code | CAM | xuong/go | -", ""))
+    X.rename(AG / "Xưởng VIP")
+    d = lt("k", "")
+    la("cố ý: giữ tên mới thì tên việc và folder đổi theo quy ước", ((AG / "xuong-vip/LUAT.md").read_text().split("\n")[0], bp.read_text().splitlines()[-1], d.stderr), ("# Xưởng VIP", "chay-code | CAM | xuong-vip/go | -", ""))
+    X = AG / "xuong-vip"
+    X.rename(AG / "ban-hang/xuong-vip")
+    d = lt("c")
+    la("lỡ tay: kéo việc vào việc khác thì đưa về được", (X.exists(), (AG / "ban-hang/xuong-vip").exists(), bp.read_text().splitlines()[-1]), (True, False, "chay-code | CAM | xuong-vip/go | -"))
+    (X / "_du-lieu").rename(AG / "ban-hang/_du-lieu/_du-lieu")
+    d = lt("c")
+    la("lỡ tay: kéo hộc sang việc khác thì đưa về được", (sorted(p.name for p in (X / "_du-lieu").iterdir()), (AG / "ban-hang/_du-lieu/_du-lieu").exists()), (["a.md", "b.md", "c.md"], False))
+    shutil.rmtree(X)
+    _, hoi = canh()
+    d = lt("c")
+    la("lỡ tay: xoá cả việc thì lấy lại được hết", (len(hoi), [(X / t).exists() for t in ("LUAT.md", "go/LUAT.md", "_du-lieu/c.md", "_skill/dat/SKILL.md")], canh()), (1, [True] * 4, ([], [])))
+    (X / "_du-lieu/a.md").unlink(); (X / "_du-lieu/b.md").unlink()
+    _, hoi = canh()
+    d = lt("k")
+    la("cố ý xoá: hỏi một lần rồi thôi", (len(hoi), (X / "_du-lieu/a.md").exists(), canh(), (AG / "_cho-duyet/chuyen-cay").exists()), (1, False, ([], []), False))
+    pf = f1.parent / "../../2026/02/DA-0490-thu"
+    ghi(pf / "trang-thai.md", "ma: DA-0490\n---\n"); ghi(pf / "a.md", "a"); ghi(pf / "b.md", "b")
+    canh(); (pf / "a.md").unlink(); gc.nhan_du_an(pf.resolve())
+    la("trợ lý tự dọn tệp trong dự án thì không hỏi", canh(), ([], []))
+    (pf / "b.md").unlink()
+    la("lỡ tay: xoá tệp trong dự án thì hỏi", canh()[1], lambda q: len(q) == 1 and "b.md" in q[0])
+    lt("c")
+    la("lỡ tay: lấy lại tệp trong dự án", (pf / "b.md").exists(), True)
+    X.rename(AG / "Xưởng Hai"); (AG / "Xưởng Hai/LUAT.md").unlink(); (AG / "Xưởng Hai/_du-lieu/c.md").unlink()
+    q = canh()
+    la("lỡ tay: đổi tên rồi xoá luật trong đó vẫn lấy lại được luật", ("Ghi hạn giao" in (AG / "Xưởng Hai/LUAT.md").read_text(), len(q[1])), (True, 2))
+    d = lt("c", "c")
+    la("lỡ tay: trả tên cũ rồi lấy lại tệp, tệp về đúng chỗ", ((X / "_du-lieu/c.md").exists(), (AG / "Xưởng Hai").exists(), canh(), d.stderr), (True, False, ([], []), ""))
+    for i in range(40):
+        ghi(X / f"_du-an/2026/01/DA-{500 + i:04d}-v/trang-thai.md", f"ma: DA-{500 + i:04d}\n---\n")
+    canh(); X.rename(AG / "Xưởng Ba"); canh(); shutil.rmtree(AG / "Xưởng Ba/_du-an/2026/01")
+    la("lỡ tay: đổi tên việc, hôm sau xoá nhiều dự án, chỉ hỏi một câu", canh()[1], lambda q: len(q) == 1 and "40 tệp" in q[0])
+    d = lt("c", "c")
+    la("lỡ tay: dự án lấy lại về đúng việc", (len(list(X.glob("_du-an/2026/01/*/trang-thai.md"))), canh(), d.stderr), (40, ([], []), ""))
+    ghi(AG / "_cho-duyet/chuyen-cay", "dua-ve | ../canh-giu/hooks | x\ndua-ve | ban-hang | ../../x\nkhoi-phuc | ../canh-giu\ndua-ve | ban-hang | .git/x\n")
+    d = lt("c", "c", "c")
+    la("lỡ tay: câu hỏi giả mạo thì bỏ qua", ((tam / "canh-giu/hooks/chung.py").exists(), (AG / "ban-hang").exists(), "[c]" in d.stdout), (True, True, False))
+    (X / "LUAT.md").unlink()
+    la("lỡ tay giữa phiên: trợ lý được nhắc báo người dùng", nc(hook("ghi-vet", "UserPromptSubmit", sid="lt", prompt="chào")), lambda s: "lỡ tay" in s and "xuong-vip/LUAT.md" in s)
+    AG.rename(tam / "Agent cũ")
+    subprocess.run(["bash", str(tam / "canh-giu/lenh/menu")], input="0\n", capture_output=True, text=True)
+    la("lỡ tay: đổi tên folder Agent thì menu đổi lại", (AG.exists(), (tam / "Agent cũ").exists()), (True, False))
+    shutil.rmtree(X); bp.write_text(bpcu); quen()
+    (tam / "agent-logs/mat.json").unlink(missing_ok=True)
 
     # ---------- Trần ----------
     for _ in range(3):

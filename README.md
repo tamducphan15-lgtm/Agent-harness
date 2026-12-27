@@ -84,6 +84,19 @@ Bạn không cần biết tài liệu nên nằm ở ngăn nào:
 
 Ảnh và PDF chụp từ giấy thì nó chỉ thấy tên tệp, nên thường sẽ hỏi bạn.
 
+## Lỡ tay sửa folder thì sao
+
+Bạn cứ mở folder ra xem thoải mái. Mỗi tin nhắn và mỗi lần mở trợ lý, code so cây với lần trước:
+
+| Chuyện xảy ra | Trợ lý làm gì |
+|---|---|
+| Xoá hoặc đổi tên `LUAT.md`, đổi tên folder có dấu `_`, xoá đồ của khung | Tự sửa lại và báo |
+| Đổi tên hoặc chép đôi một dự án | Tự đặt lại mã, giữ tên bạn gõ |
+| Đổi tên một việc, kéo việc hay folder `_` sang chỗ khác | Hỏi bạn lỡ tay hay cố ý, ở số **2** |
+| Xoá tài liệu, dự án, cả một việc | Hỏi bạn có muốn lấy lại không, ở số **2** |
+
+Trong lúc chờ bạn trả lời, những gì đã cấm ở việc đó vẫn bị cấm. Tệp lấy lại từ bản lưu trên máy này, nên tệp vừa thêm rồi xoá ngay, chưa kịp lưu, thì không lấy lại được. Sửa nội dung bên trong tệp thì trợ lý coi là bạn cố ý.
+
 ## Dặn mãi mà vẫn quên thì khoá bằng code
 
 Trợ lý sẽ đề xuất, bạn duyệt ở số **2**, hoặc tự thêm một dòng vào `canh-giu/luat-khoa`:

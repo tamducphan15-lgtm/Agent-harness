@@ -2,6 +2,7 @@
 import collections, gzip, json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
+from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import goi_neu_can
 
 
@@ -77,6 +78,7 @@ def main():
             ghi_json(tep_phien(sid), ph)
         return
 
+    cb = loi_bao(*giu_cay())            # trước mọi việc khác, để cây đã đúng
     with khoa():
         ph = doc_phien(sid)
         if nguon in ("compact", "clear"):       # nội dung skill đã đưa có thể đã rơi khỏi ngữ cảnh
@@ -86,7 +88,7 @@ def main():
             ph = gan_phien(sid, ph["du_an"])
         else:
             ghi_json(tep_phien(sid), ph)
-    ngu_canh = [f"Bây giờ là {bay_gio():%H:%M %Y-%m-%d}."]
+    ngu_canh = [f"Bây giờ là {bay_gio():%H:%M %Y-%m-%d}."] + ([nhac(cb)] if cb else [])
     if ph["du_an"] and folder_du_an(ph["du_an"]) and nguon in ("compact", "resume"):      # 1
         if ph["chi_doc"]:
             ngu_canh.append("Phiên khác đang giữ dự án này. Phiên này CHỈ ĐƯỢC ĐỌC.")
@@ -99,7 +101,7 @@ def main():
                 f"- {dau_tep(p).get('ma')} [{ten_day_du(nut_cua(p))}] ({dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m %H:%M}): " +
                 (m[1][:150] if (m := re.search(r"(?m)^Mục tiêu:\s*(.+)$", p.read_text(errors='replace'))) else p.parent.name) for p in dang))
 
-    cb, nay = [], f"{bay_gio():%Y-%m-%d}"
+    nay = f"{bay_gio():%Y-%m-%d}"
     with khoa():
         moc = doc_json(LOGS / "bao-tri.json", {})
         moi = {"ngay": nay, "thang": nay[:7], "quy": f"{nay[:4]}Q{(int(nay[5:7]) + 2) // 3}"}
