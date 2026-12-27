@@ -50,6 +50,20 @@ Agent/                      LUAT.md: luật cho mọi việc
 - Trợ lý không tự sửa luật, skill, dữ liệu. Dặn nó điều cần nhớ lâu, nó đề xuất chỗ đặt, bạn duyệt ở số **2**.
 - Mới dùng thì chưa cần chia ngăn. Để mọi thứ ở gốc, khi nào nhiều thì nói: "Xếp lại thành cây việc giúp mình".
 
+## Đưa tài liệu cho trợ lý
+
+Bạn không cần biết tài liệu nên nằm ở ngăn nào:
+
+1. Thả tất cả vào folder **Tha tai lieu vao day** ngoài màn hình (là `tro-ly/Agent/tha-vao-day`). Word, Excel, PDF, cả folder con đều được.
+2. Mở Tro ly, chọn số **6**. AI đọc phần đầu từng tệp và đề xuất chỗ xếp.
+3. Gõ `d` nếu đúng hết, hoặc `t` để xem từng tệp và chọn ngăn khác. Tệp AI chưa rõ thì luôn hỏi bạn.
+
+**Chưa có bạn đồng ý thì không tệp nào bị chuyển.** Xếp xong, folder đó trống. Trùng tên với bản cũ thì hỏi thay hay giữ cả hai, bản bị thay được cất ở `canh-giu/ban-cu`.
+
+**Thủ thư** cũng tự rà cả cây sau mỗi lần cây có thay đổi, chạy nền nên bạn không phải chờ. Nó tìm tệp để sai chỗ, ngăn thiếu `LUAT.md` hoặc thiếu dòng `Khi nào:`, tệp và luật bị lặp, folder sai tên, rồi soạn sẵn cách sửa. Trợ lý nhắc bạn một câu, bạn duyệt ở số **2**. Điều bạn đã từ chối thì nó không đề xuất lại y nguyên. Tắt: thêm dòng `thu-thu | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`.
+
+Ảnh và PDF chụp từ giấy thì nó chỉ thấy tên tệp, nên thường sẽ hỏi bạn.
+
 ## Dặn mãi mà vẫn quên thì khoá bằng code
 
 Trợ lý sẽ đề xuất, bạn duyệt ở số **2**, hoặc tự thêm một dòng vào `canh-giu/luat-khoa`:

@@ -141,7 +141,7 @@ for goc in (DICH / "Agent", DICH / "Agent" / "cho-duyet"):
         shutil.move(str(goc / "luat"), str(cat / f"luat-{goc.name}"))
         print(f"Đã gộp {len(dong)} luật vào {'LUAT.md' if goc.name == 'Agent' else 'cho-duyet/LUAT.md'}. Muốn xếp chúng vào từng ngăn việc thì nhờ trợ lý: \"Xếp lại luật và skill thành cây việc giúp mình\".")
 (DICH / "Agent" / "skill" / "_mau.md").unlink(missing_ok=True)
-for x in ("ho-so", "cho-duyet", "du-lieu", ".claude"):
+for x in ("ho-so", "cho-duyet", "du-lieu", "tha-vao-day", ".claude"):
     (DICH / "Agent" / x).mkdir(parents=True, exist_ok=True)
 for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/cong-cu").iterdir()]:
     p.chmod(0o755)
@@ -179,9 +179,9 @@ tep.write_text(json.dumps(quyen, ensure_ascii=False, indent=2) + "\n")
 
 # Thư viện để trợ lý tự tạo Word, Excel, PDF, biểu đồ. Thiếu thì mọi thứ khác vẫn chạy.
 py = DICH / "thu-vien" / "bin" / "python"
-if subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib"], capture_output=True).returncode if py.exists() else True:
+if subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf"], capture_output=True).returncode if py.exists() else True:
     print("Tải thư viện Word, Excel, PDF, biểu đồ...")
-    for lenh in ([sys.executable, "-m", "venv", "--clear", str(DICH / "thu-vien")], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib"]):
+    for lenh in ([sys.executable, "-m", "venv", "--clear", str(DICH / "thu-vien")], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib", "pypdf"]):
         if (r := subprocess.run(lenh, capture_output=True, text=True)).returncode:
             print("Chưa tải được thư viện Word, Excel, trợ lý chưa tự tạo được các loại tệp này. Chạy lại bộ cài khi có mạng.\n" + (r.stderr or r.stdout)[-300:])
             break
@@ -198,6 +198,9 @@ if git("diff", "--cached", "--quiet").returncode and (r := git("commit", "-qm", 
     print("Không lưu được điểm khôi phục:", r.stderr or r.stdout)
 
 # Biểu tượng ngoài màn hình. Windows do cai-dat-windows.ps1 tạo.
+man = Path.home() / "Desktop"
+if man.is_dir() and not (man / "Tha tai lieu vao day").exists() and not (man / "Tha tai lieu vao day").is_symlink() and not os.environ.get("TRONG_WINDOWS"):
+    (man / "Tha tai lieu vao day").symlink_to(AGENT / "tha-vao-day")
 if sys.platform == "darwin" and (Path.home() / "Desktop").is_dir():
     p = Path.home() / "Desktop" / "Tro ly.command"
     p.write_text(f"#!/bin/bash\nexec {shlex.quote(str(CANH / 'lenh' / 'menu'))}\n")

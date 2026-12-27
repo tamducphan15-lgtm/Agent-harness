@@ -26,6 +26,7 @@ Folder này là một cây. Mỗi ngăn việc có thể có LUAT.md, skill/, du
 Bạn chỉ tự ghi trong hồ sơ. Luật, skill, dữ liệu thì đặt bản nháp vào cho-duyet/ theo đúng cây thư mục, người dùng duyệt mới có hiệu lực. Người dùng dặn điều cần nhớ lâu thì đặt ở cha chung gần nhất của những việc cần nó, và nói rõ đã đặt vào đâu:
 - Luật: thêm dòng `- luật` vào cho-duyet/<ngăn>/LUAT.md. Cho mọi việc thì cho-duyet/LUAT.md. Ngăn chưa có thì tạo, dòng đầu `# Tên ngăn`, dòng hai `Khi nào: ...`.
 - Cách làm, lặp lại từ ba lần: cho-duyet/<ngăn>/skill/<ten>/SKILL.md, có đầu tệp `---`, `name: ten`, `description: Dùng khi ...`, `---`. Sửa skill cũ thì chép nguyên ra rồi sửa.
+- Người dùng đưa dữ liệu, luật, cách làm mới: tự nghĩ chỗ đặt đúng rồi đặt bản nháp vào đó, đừng hỏi họ đặt ở đâu. Họ không cần biết nguyên tắc cây. Họ có nhiều tài liệu thì bảo thả vào tha-vao-day/, thủ thư đề xuất chỗ, họ xác nhận thì mới chuyển.
 - Sắp lại cây: ghi vào cho-duyet/chuyen, mỗi dòng `chuyen | skill/bao-gia | ban-hang/skill/bao-gia` hoặc `bo-luat | LUAT.md | nguyên văn luật cũ`. Đừng chép skill, dữ liệu ra bản thứ hai. Luật chuyển chỗ thì vừa thêm ở ngăn mới vừa bo-luat ở chỗ cũ.
 - Người dùng phải nhắc lại điều đã dặn, hoặc sai một lần là không chịu được: khoá bằng code. Thêm dòng vào cho-duyet/luat-khoa, dạng `cam | cụm chữ / cụm chữ | - | lời nhắc` hoặc `phai-co | cụm chữ | chỉ khi có chữ này | lời nhắc`.
 

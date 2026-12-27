@@ -47,4 +47,7 @@ $L.Save()
 $L = $Sh.CreateShortcut((Join-Path $Man "Tai lieu tro ly.lnk"))
 $L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly\Agent"
 $L.Save()
-Write-Host "`nXONG. Ngoài màn hình có hai biểu tượng: 'Tro ly' để mở, 'Tai lieu tro ly' để xem tệp." -ForegroundColor Green
+$L = $Sh.CreateShortcut((Join-Path $Man "Tha tai lieu vao day.lnk"))
+$L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly\Agent\tha-vao-day"
+$L.Save()
+Write-Host "`nXONG. Ngoài màn hình có ba biểu tượng: 'Tro ly' để mở, 'Tha tai lieu vao day' để đưa tài liệu cho trợ lý, 'Tai lieu tro ly' để xem tệp." -ForegroundColor Green

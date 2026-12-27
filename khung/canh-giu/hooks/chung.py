@@ -51,7 +51,8 @@ def trong_pham_vi(d):
 # ---------- cây việc ----------
 # Mỗi ngăn là một folder trong Agent/, có thể chứa LUAT.md, skill/, du-lieu/, ho-so/ và các ngăn con. Agent/ là ngăn gốc.
 # Vị trí quyết định phạm vi: thứ đặt ở ngăn cha dùng được cho mọi ngăn con.
-TEN_GIU = {"ho-so", "cho-duyet", "du-lieu", "skill", "cong-cu", "luat"}
+THA = AGENT / "tha-vao-day"          # người dùng thả tài liệu vào đây, thủ thư xếp vào đúng ngăn
+TEN_GIU = {"ho-so", "cho-duyet", "du-lieu", "skill", "cong-cu", "luat", "tha-vao-day"}
 
 
 def cac_nut():
@@ -467,8 +468,15 @@ def tao_muc_luc():
     ghi_tep(HO_SO / "so-ho-so.csv", f.getvalue())
 
 
+def tep_tha():
+    """Tài liệu đang chờ xếp."""
+    return [p for p in sorted(THA.rglob("*")) if p.is_file() and not p.is_symlink() and p.name[0] not in "._" and not p.name.startswith("~$") and p.name not in ("Thumbs.db", "desktop.ini")]
+
+
 def tep_du_lieu():
-    return [p for n in cac_nut() for p in sorted((n / "du-lieu").rglob("*")) if p.is_file() and p.name not in (".gitkeep", "muc-luc.md")]
+    """Dữ liệu của mọi ngăn. Tính cả tệp người dùng lỡ để ngay trong ngăn, để chưa kịp sắp lại thì trợ lý vẫn thấy."""
+    return [p for n in cac_nut() for p in [*sorted((n / "du-lieu").rglob("*")), *sorted(n.iterdir()), *(tep_tha() if n == AGENT else [])]
+            if p.is_file() and not p.is_symlink() and p.name[0] not in "._" and p.name not in ("muc-luc.md", "LUAT.md", "CLAUDE.md")]
 
 
 def noi_skill():
@@ -617,7 +625,7 @@ def don_sau_code(sid, khoa_d):
             continue
         os.rename(p, dich)
         bao.append(f"đã chuyển {p.name} vào {f.relative_to(AGENT)}/")
-    for p in (HO_SO, DU_LIEU, CHO_DUYET):
+    for p in (HO_SO, DU_LIEU, CHO_DUYET, THA):
         p.mkdir(exist_ok=True)
     # 4. Sổ luôn lấy từ bản gốc
     for ten in SO_CAI if f and not khoa_d.startswith("phien-") else ():

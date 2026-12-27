@@ -2,6 +2,7 @@
 import json, os, re, sys, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
+from sap_xep import goi_neu_can
 
 
 def kiem(sid, ph, f, cuoi):
@@ -75,6 +76,8 @@ def main():
                   "Sau đó viết lại trọn câu trả lời cho người dùng như thể đây là lần đầu, không nhắc tới lần soát này."}
         elif vd:
             ra["systemMessage"] = "Bạn nên tự kiểm: " + "; ".join(vd)
+    if not ra.get("decision"):
+        goi_neu_can()               # người dùng vừa thả thêm tệp giữa phiên thì cũng rà
     if ra:
         ghi_nhat_ky(d, "tra lai" if ra.get("decision") else "cho dung", ket_qua=ra.get("reason") or ra["systemMessage"])
         print(json.dumps(ra, ensure_ascii=False))

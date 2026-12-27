@@ -66,7 +66,7 @@ def main():
     ra = []
     if viec:
         ra.append("Việc này thuộc: " + "; ".join(ten_day_du(n) for n in viec) + ".")
-        dl = [str(p.relative_to(AGENT)) for n in reversed(tren) for p in tep_du_lieu() if trong(p, n / "du-lieu")]
+        dl = [str(p.relative_to(AGENT)) for n in reversed(tren) for p in tep_du_lieu() if trong(p, n / "du-lieu") or p.parent == n]
         if dl:
             ra.append("Dữ liệu của nhánh này: " + ", ".join(dl[:15]) + ". Không thấy ở đây thì tìm cả cây trước khi nói là không có.")
     luat = [(ten_day_du(n), l) for n in tren if n != AGENT and (l := doc_luat(n)[2])]

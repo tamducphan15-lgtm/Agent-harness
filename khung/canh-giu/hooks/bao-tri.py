@@ -2,6 +2,7 @@
 import collections, gzip, json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
+from sap_xep import goi_neu_can
 
 
 def luu_git(canh_bao):
@@ -19,13 +20,8 @@ def luu_git(canh_bao):
 
 
 def nguong(cb, nay):
-    ds = cac_nut()
     n = len(doc_luat(AGENT)[2])
     if n > 30: cb.append(f"LUAT.md ở gốc có {n} luật, quá 30: AI dễ bỏ sót. Chuyển luật nào chỉ dùng cho một mảng việc xuống ngăn đó")
-    if sau := [ma_nut(x) for x in ds if len(x.relative_to(AGENT).parts) > 3]:
-        cb.append("cây việc sâu quá ba tầng, dễ quên luật nằm đâu: " + ", ".join(sau[:3]))
-    if thieu := [ma_nut(x) for x in ds[1:] if not doc_luat(x)[1] and not skill_cua(x)]:
-        cb.append("ngăn chưa ghi 'Khi nào:' trong LUAT.md nên tiếp tân khó chọn đúng: " + ", ".join(thieu[:5]))
     cu = [p.name for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep" and time.time() - p.stat().st_mtime > 14 * 86400]
     if cu: cb.append(f"cho-duyet/ có {len(cu)} mục quá 14 ngày")
     la = [str(p.relative_to(AGENT)) for h in cac_ho_so() for p in h.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
@@ -121,6 +117,9 @@ def main():
     cho = sum(1 for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep") if CHO_DUYET.is_dir() else 0
     if cho and nguon == "startup":
         cb.append(f"có {cho} đề xuất chờ bạn duyệt: mở Tro ly, chọn số 2")
+    goi_neu_can()           # thủ thư rà cây, chạy nền
+    if cu := [p.name for p in tep_tha() if time.time() - p.lstat().st_ctime > 86400]:
+        cb.append(f"{len(cu)} tài liệu trong tha-vao-day/ quá một ngày chưa xếp: {', '.join(cu[:3])}. Mở Tro ly, chọn số 6")
     if not nhat_ky_ghi_duoc():
         cb.append("KHÔNG GHI ĐƯỢC NHẬT KÝ, việc R2 và R3 đang bị chặn")
     ra = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n\n".join(ngu_canh)}}

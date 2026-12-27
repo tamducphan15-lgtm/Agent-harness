@@ -2,6 +2,7 @@
 import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
+from sap_xep import MOC, TEP_DX
 
 
 def ket_luan(loi):
@@ -64,9 +65,15 @@ def loi_nguoi_dung(d, sid):
                 continue
             shutil.copyfile(p, dich)
             chep.append(f"{p} -> {dich.relative_to(AGENT)}")
-    if chep:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
-              "Tệp người dùng nêu đã được chép vào hồ sơ, dùng bản chép này: " + "; ".join(chep)}}, ensure_ascii=False))
+    ngu_canh = ["Tệp người dùng nêu đã được chép vào hồ sơ, dùng bản chép này: " + "; ".join(chep)] if chep else []
+    moc = doc_json(MOC, {})
+    tha, so = moc.get("tha"), moc.get("so")
+    if (tha or so) and not moc.get("da_bao") and (CHO_DUYET / TEP_DX).is_file():
+        ghi_json(MOC, {**moc, "da_bao": True})
+        ngu_canh.append("Làm xong việc người dùng nhờ rồi thì thêm đúng một câu ở cuối: có " + " và ".join(
+            ([f"{tha} tài liệu mới thả chờ bạn xác nhận chỗ xếp"] if tha else []) + ([f"{so} đề xuất sắp xếp lại"] if so else [])) + ", mở Tro ly chọn số 2.")
+    if ngu_canh:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ngu_canh)}}, ensure_ascii=False))
 
 
 def main():
