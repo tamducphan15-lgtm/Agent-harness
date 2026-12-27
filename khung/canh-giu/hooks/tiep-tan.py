@@ -66,7 +66,7 @@ def main():
     ra = []
     if viec:
         ra.append("Việc này thuộc: " + "; ".join(ten_day_du(n) for n in viec) + ".")
-        dl = [str(p.relative_to(AGENT)) for n in reversed(tren) for p in tep_du_lieu() if trong(p, n / "du-lieu") or p.parent == n]
+        dl = [str(p.relative_to(AGENT)) for n in reversed(tren) for p in tep_du_lieu() if trong(p, n / "_du-lieu") or p.parent == n]
         if dl:
             ra.append("Dữ liệu của nhánh này: " + ", ".join(dl[:15]) + ". Không thấy ở đây thì tìm cả cây trước khi nói là không có.")
     luat = [(ten_day_du(n), l) for n in tren if n != AGENT and (l := doc_luat(n)[2])]
@@ -85,12 +85,12 @@ def main():
         ph["skill"] = list(dict.fromkeys([*ph["skill"], *sk]))
         ph["da_nap"] = list(dict.fromkeys([*ph["da_nap"], *sk]))
         ph["ngan"] = list(dict.fromkeys([*ph["ngan"], *(ma_nut(n) for n in tren if n != AGENT)]))
-        if viec and ma_nut(viec[0]) != ph["viec"]:      # sang việc khác: hồ sơ của việc cũ để đó, quay lại thì mở lại
-            ph["theo"][ph["viec"]] = ph["ho_so"]
-            ph["viec"], cu = ma_nut(viec[0]), ph["ho_so"]
-            ph["ho_so"] = ph["theo"].get(ph["viec"])
-            if cu and not ph["ho_so"] and nut_cua(folder_ho_so(cu) or AGENT) == viec[0]:
-                ph["ho_so"] = cu
+        if viec and ma_nut(viec[0]) != ph["viec"]:      # sang việc khác: dự án của việc cũ để đó, quay lại thì mở lại
+            ph["theo"][ph["viec"]] = ph["du_an"]
+            ph["viec"], cu = ma_nut(viec[0]), ph["du_an"]
+            ph["du_an"] = ph["theo"].get(ph["viec"])
+            if cu and not ph["du_an"] and nut_cua(folder_du_an(cu) or AGENT) == viec[0]:
+                ph["du_an"] = cu
         ghi_json(tep_phien(sid), ph)
     ghi_nhat_ky({**d, "tool_name": "tiep-tan", "tool_input": d["prompt"][:300]}, "loi" if loi else "chon", ly_do=loi,
                 ket_qua=json.dumps({"viec": [ma_nut(n) for n in viec], "skill": sk, "luat": [x for _, l in luat for x in l], "hoi": hoi, "giay": round(time.time() - dau, 1)}, ensure_ascii=False))

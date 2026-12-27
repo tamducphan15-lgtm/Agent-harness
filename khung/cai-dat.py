@@ -9,13 +9,14 @@ DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly").resolve()
 # Phần của khung: luôn thay bằng bản mới
 CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-giu/file-quyen.json", "canh-giu/bang-phep",
              "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau", "canh-giu/bo-thu/chung",
-             "canh-giu/mau-skill.md", "Agent/CLAUDE.md", "Agent/cong-cu/mo-ho-so", "Agent/cong-cu/tra-cuu", "Agent/cong-cu/tinh"]
+             "canh-giu/mau-skill.md", "Agent/CLAUDE.md", "Agent/_cong-cu/mo-du-an", "Agent/_cong-cu/tra-cuu", "Agent/_cong-cu/tinh"]
 # Phần của người dùng: chỉ tạo khi chưa có, không bao giờ ghi đè
 CUA_BAN = ["Agent/LUAT.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
 
 if str(DICH).startswith("/mnt/") or KHUNG in (DICH, *DICH.parents):
     sys.exit(f"Không đặt trợ lý ở {DICH} được.")
 moi = not (DICH / "Agent").exists()
+kieu_cu = (DICH / "Agent" / "cong-cu").is_dir()       # bản trước khi các hộc có dấu _
 tep_moc = DICH / "canh-giu" / ".ban-mau.json"
 moc = json.loads(tep_moc.read_text()) if tep_moc.exists() else {"ten": None}
 if not moc["ten"]:
@@ -141,15 +142,59 @@ for goc in (DICH / "Agent", DICH / "Agent" / "cho-duyet"):
         shutil.move(str(goc / "luat"), str(cat / f"luat-{goc.name}"))
         print(f"Đã gộp {len(dong)} luật vào {'LUAT.md' if goc.name == 'Agent' else 'cho-duyet/LUAT.md'}. Muốn xếp chúng vào từng ngăn việc thì nhờ trợ lý: \"Xếp lại luật và skill thành cây việc giúp mình\".")
 (DICH / "Agent" / "skill" / "_mau.md").unlink(missing_ok=True)
-for x in ("ho-so", "cho-duyet", "du-lieu", "tha-vao-day", ".claude"):
+
+
+HOC = {"ho-so": "_du-an", "du-lieu": "_du-lieu", "skill": "_skill", "cong-cu": "_cong-cu", "cho-duyet": "_cho-duyet", "tha-vao-day": "_tha-vao-day"}
+
+
+def them_gach(n):
+    """Bản cũ: các hộc chưa có dấu _, và _du-an/ tên là ho-so/. Mã cũ như HS-0001 giữ nguyên, vẫn mở được."""
+    for p in sorted(p for p in n.iterdir() if p.is_dir() and not p.is_symlink() and p.name[0] not in "._"):
+        if p.name not in HOC:
+            them_gach(p)
+            continue
+        b = n / HOC[p.name]
+        if not b.exists():
+            p.rename(b)
+            continue
+        for t in sorted(t for t in p.rglob("*") if t.is_file() or t.is_symlink()):
+            dich = b / t.relative_to(p)
+            if os.path.lexists(dich):       # trùng tên: giữ bản mới, cất bản cũ
+                dich = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}" / t.relative_to(DICH)
+            dich.parent.mkdir(parents=True, exist_ok=True)
+            t.rename(dich)
+        shutil.rmtree(p)
+
+
+if kieu_cu:
+    ag = DICH / "Agent"
+    for x in ("mo-ho-so", "tra-cuu", "tinh"):               # của khung, đã có bản mới
+        (ag / "cong-cu" / x).unlink(missing_ok=True)
+    (ag / "ho-so" / "so-ho-so.csv").unlink(missing_ok=True)      # sổ này code tự viết lại
+    them_gach(ag)
+    if (ag / "_cho-duyet").is_dir():
+        them_gach(ag / "_cho-duyet")
+        (ag / "_cho-duyet" / "chuyen-thu-thu").unlink(missing_ok=True)       # thủ thư tự rà lại
+        if (p := ag / "_cho-duyet" / "chuyen").is_file():
+            p.write_text(re.sub(r"(?<![\w-])(ho-so|du-lieu|skill|tha-vao-day)(?=/|\s*\||\s*$)", lambda m: HOC[m[1]], p.read_text(), flags=re.M))
+    print("Các folder chứa đồ nay có dấu _ ở đầu (_du-lieu, _skill, _du-an...), folder không có dấu _ là một việc. ho-so đổi tên thành _du-an.")
+    so = DICH / "agent-logs"
+    if (so / "ho-so").is_dir() and not (so / "du-an").exists():     # sổ đã gửi, bộ đếm
+        (so / "ho-so").rename(so / "du-an")
+    for p in (so / "phien").glob("*.json"):
+        x = json.loads(p.read_text())
+        if "ho_so" in x:
+            x["du_an"] = x.pop("ho_so")
+            p.write_text(json.dumps(x, ensure_ascii=False, indent=1))
+for x in ("_du-an", "_cho-duyet", "_du-lieu", "_tha-vao-day", ".claude"):
     (DICH / "Agent" / x).mkdir(parents=True, exist_ok=True)
-for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/cong-cu").iterdir()]:
+for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/_cong-cu").iterdir()]:
     p.chmod(0o755)
 tep_moc.write_text(json.dumps({"ten": moc["ten"], **{x: bam(DICH / x) for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep")}}, ensure_ascii=False))
 (DICH / ".gitignore").write_text("agent-logs/\nthu-vien/\nAgent/.claude/\n__pycache__/\ncanh-giu/bo-thu/ket-qua/\n")
 
 sys.path.insert(0, str(DICH / "canh-giu" / "hooks"))
-from chung import AGENT, CANH, bay_gio, cau_hinh_hook, file_quyen, git, noi_skill, tao_muc_luc
+from chung import AGENT, CANH, THA, bay_gio, cau_hinh_hook, file_quyen, git, noi_skill, tao_muc_luc
 
 # Gắn vào Claude Code. Giữ nguyên mọi hook khác, chỉ thay phần của mình.
 nha = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
@@ -199,8 +244,10 @@ if git("diff", "--cached", "--quiet").returncode and (r := git("commit", "-qm", 
 
 # Biểu tượng ngoài màn hình. Windows do cai-dat-windows.ps1 tạo.
 man = Path.home() / "Desktop"
-if man.is_dir() and not (man / "Tha tai lieu vao day").exists() and not (man / "Tha tai lieu vao day").is_symlink() and not os.environ.get("TRONG_WINDOWS"):
-    (man / "Tha tai lieu vao day").symlink_to(AGENT / "tha-vao-day")
+if (man / "Tha tai lieu vao day").is_symlink() and not (man / "Tha tai lieu vao day").exists():      # trỏ vào chỗ của bản cũ
+    (man / "Tha tai lieu vao day").unlink()
+if man.is_dir() and not (man / "Tha tai lieu vao day").exists() and not os.environ.get("TRONG_WINDOWS"):
+    (man / "Tha tai lieu vao day").symlink_to(THA)
 if sys.platform == "darwin" and (Path.home() / "Desktop").is_dir():
     p = Path.home() / "Desktop" / "Tro ly.command"
     p.write_text(f"#!/bin/bash\nexec {shlex.quote(str(CANH / 'lenh' / 'menu'))}\n")

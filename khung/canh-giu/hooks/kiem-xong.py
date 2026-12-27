@@ -7,7 +7,7 @@ from sap_xep import goi_neu_can
 
 def kiem(sid, ph, f, cuoi):
     """(các vấn đề, {tệp: {số: nguồn}})."""
-    vd, nguon, kho = [], {}, doc_kho([sid, ph["ho_so"]])
+    vd, nguon, kho = [], {}, doc_kho([sid, ph["du_an"]])
     nho = [x for _, l in ph["de_bai"][-3:] for x in moi_so(l)]
     tep = [p for p in sorted(f.iterdir()) if p.is_file() and not p.is_symlink() and p.stat().st_mtime >= ph["luot"]
            and p.name not in TEP_HE_THONG | {"nguon.md"} and p.suffix.lower() in (".md", ".txt", ".docx", ".pptx")] if f else []
@@ -50,7 +50,7 @@ def main():
         if (c := doc_dem(kd)["code"]) and not c["xong"]:
             don_sau_code(sid, kd)
         ph = doc_phien(sid)
-        f = folder_ho_so(ph["ho_so"])
+        f = folder_du_an(ph["du_an"])
         if ph["chi_doc"]:
             return
         cuoi = d.get("last_assistant_message") or ""
@@ -64,8 +64,8 @@ def main():
             for ten, ds in nguon.items():
                 phan[ten] = f"## {ten}\n" + "".join(f"- {s}: {n}\n" for s, n in ds.items()) + "\n"
             ghi_tep(f / "nguon.md", "# Nguồn của các con số (hook tự ghi)\n\n" + "".join(phan.values()))
-        if f:           # để phiên sau làm tiếp hồ sơ này vẫn truy được nguồn
-            p, moi = LOGS / "so" / f"{ph['ho_so']}.json", doc_json(LOGS / "so" / f"{sid}.json", {"kho": {}})["kho"]
+        if f:           # để phiên sau làm tiếp dự án này vẫn truy được nguồn
+            p, moi = LOGS / "so" / f"{ph['du_an']}.json", doc_json(LOGS / "so" / f"{sid}.json", {"kho": {}})["kho"]
             ghi_json(p, {"kho": {**moi, **doc_json(p, {"kho": {}})["kho"]}})
         ra = {}
         if vd and not ph["da_nhac"]:

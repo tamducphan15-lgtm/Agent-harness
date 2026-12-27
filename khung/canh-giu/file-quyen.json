@@ -2,7 +2,7 @@
   "autoMemoryEnabled": false,
   "env": { "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1" },
   "disableAutoMode": "disable",
-  "claudeMdExcludes": ["**/Agent/ho-so/**", "**/Agent/cho-duyet/**"],
+  "claudeMdExcludes": ["**/Agent/_du-an/**", "**/Agent/_cho-duyet/**"],
   "permissions": {
     "defaultMode": "default",
     "disableBypassPermissionsMode": "disable",
@@ -21,7 +21,7 @@
       "denyWrite": [
         "{GOC}/.git", "{GOC}/canh-giu", "{GOC}/agent-logs", "{GOC}/thu-vien", "{GOC}/Agent/.claude", "{GOC}/Agent/CLAUDE.md",
         "{GOC}/Agent/CLAUDE.local.md", "{GOC}/Agent/AGENTS.md", "{GOC}/Agent/.mcp.json",
-        "{GOC}/Agent/cong-cu", "{GOC}/Agent/LUAT.md", "{GOC}/Agent/tha-vao-day", "{GOC}/Agent/skill", "{GOC}/Agent/du-lieu",
+        "{GOC}/Agent/_cong-cu", "{GOC}/Agent/LUAT.md", "{GOC}/Agent/_tha-vao-day", "{GOC}/Agent/_skill", "{GOC}/Agent/_du-lieu",
         "{NGAN}"
       ],
       "denyRead": ["~/", "{GOC}", "/mnt", "/media", "/Volumes", "/run/WSL"],

@@ -30,8 +30,8 @@ if not cac_ca:
 def chay(ca):
     with tempfile.TemporaryDirectory(prefix="thu-") as tam:
         tam = Path(tam).resolve()
-        shutil.copytree(GOC, tam, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "ho-so"))
-        (tam / "Agent" / "ho-so").mkdir()
+        shutil.copytree(GOC, tam, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "_du-an"))
+        (tam / "Agent" / "_du-an").mkdir()
         (tam / "Agent" / ".claude").mkdir()
         (tam / "Agent" / ".claude" / "settings.local.json").write_text(file_quyen(tam))
         for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=thu", "-c", "user.email=thu@localhost", "commit", "-qm", "thu"],

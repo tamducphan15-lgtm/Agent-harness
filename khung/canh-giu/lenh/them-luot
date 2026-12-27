@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""them-luot <mã> [--chay-lai]: cho hồ sơ thêm một lượt sau khi chạm trần hoặc bị soát trả lại 2 lần.
+"""them-luot <mã> [--chay-lai]: cho dự án thêm một lượt sau khi chạm trần hoặc bị soát trả lại 2 lần.
 --chay-lai: cho gọi lại các lệnh R2, R3 từng lỗi, sau khi bạn đã tự kiểm là chúng chưa có tác dụng."""
 import sys
 from pathlib import Path
@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
 
 a = [x for x in sys.argv[1:] if x != "--chay-lai"]
-if len(a) != 1 or not folder_ho_so(a[0]):
+if len(a) != 1 or not folder_du_an(a[0]):
     sys.exit(__doc__)
 with khoa():
     x = doc_dem(a[0])

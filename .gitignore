@@ -1,5 +1,8 @@
 # Repo này chỉ chứa khung. Dữ liệu nằm ở ~/tro-ly trên từng máy, không bao giờ vào đây.
 khung/Agent/ho-so/
+khung/Agent/_du-an/
+khung/Agent/_cho-duyet/
+khung/Agent/_tha-vao-day/
 khung/Agent/cho-duyet/
 khung/Agent/tri-thuc/
 khung/Agent/.claude/

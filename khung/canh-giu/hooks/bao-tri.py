@@ -23,9 +23,9 @@ def nguong(cb, nay):
     n = len(doc_luat(AGENT)[2])
     if n > 30: cb.append(f"LUAT.md ở gốc có {n} luật, quá 30: AI dễ bỏ sót. Chuyển luật nào chỉ dùng cho một mảng việc xuống ngăn đó")
     cu = [p.name for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep" and time.time() - p.stat().st_mtime > 14 * 86400]
-    if cu: cb.append(f"cho-duyet/ có {len(cu)} mục quá 14 ngày")
-    la = [str(p.relative_to(AGENT)) for h in cac_ho_so() for p in h.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
-    if la: cb.append("tệp luật lạ trong hồ sơ: " + ", ".join(la[:5]))
+    if cu: cb.append(f"_cho-duyet/ có {len(cu)} mục quá 14 ngày")
+    la = [str(p.relative_to(AGENT)) for h in cac_du_an() for p in h.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
+    if la: cb.append("tệp luật lạ trong dự án: " + ", ".join(la[:5]))
     if not sandbox_con_nguyen():
         cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại bộ cài")
 
@@ -82,20 +82,20 @@ def main():
         if nguon in ("compact", "clear"):       # nội dung skill đã đưa có thể đã rơi khỏi ngữ cảnh
             ph["da_nap"] = []
             ghi_json(tep_phien(sid), ph)
-        if ph["ho_so"] and folder_ho_so(ph["ho_so"]):
-            ph = gan_phien(sid, ph["ho_so"])
+        if ph["du_an"] and folder_du_an(ph["du_an"]):
+            ph = gan_phien(sid, ph["du_an"])
         else:
             ghi_json(tep_phien(sid), ph)
     ngu_canh = [f"Bây giờ là {bay_gio():%H:%M %Y-%m-%d}."]
-    if ph["ho_so"] and folder_ho_so(ph["ho_so"]) and nguon in ("compact", "resume"):      # 1
+    if ph["du_an"] and folder_du_an(ph["du_an"]) and nguon in ("compact", "resume"):      # 1
         if ph["chi_doc"]:
-            ngu_canh.append("Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC.")
-        ngu_canh.append(in_ho_so(ph["ho_so"]))
+            ngu_canh.append("Phiên khác đang giữ dự án này. Phiên này CHỈ ĐƯỢC ĐỌC.")
+        ngu_canh.append(in_du_an(ph["du_an"]))
 
     elif nguon in ("startup", "clear"):          # để "làm tiếp việc hôm qua" là hiểu ngay
-        dang = sorted((p for p in (h / "trang-thai.md" for h in cac_ho_so()) if p.is_file() and dau_tep(p).get("trang-thai") != "xong"), key=lambda p: -p.stat().st_mtime)[:5]
+        dang = sorted((p for p in (h / "trang-thai.md" for h in cac_du_an()) if p.is_file() and dau_tep(p).get("trang-thai") != "xong"), key=lambda p: -p.stat().st_mtime)[:5]
         if dang:
-            ngu_canh.append("Việc gần đây chưa ghi là xong (mở lại bằng cong-cu/mo-ho-so mo <mã>):\n" + "\n".join(
+            ngu_canh.append("Việc gần đây chưa ghi là xong (mở lại bằng _cong-cu/mo-du-an mo <mã>):\n" + "\n".join(
                 f"- {dau_tep(p).get('ma')} [{ten_day_du(nut_cua(p))}] ({dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m %H:%M}): " +
                 (m[1][:150] if (m := re.search(r"(?m)^Mục tiêu:\s*(.+)$", p.read_text(errors='replace'))) else p.parent.name) for p in dang))
 
@@ -119,7 +119,7 @@ def main():
         cb.append(f"có {cho} đề xuất chờ bạn duyệt: mở Tro ly, chọn số 2")
     goi_neu_can()           # thủ thư rà cây, chạy nền
     if cu := [p.name for p in tep_tha() if time.time() - p.lstat().st_ctime > 86400]:
-        cb.append(f"{len(cu)} tài liệu trong tha-vao-day/ quá một ngày chưa xếp: {', '.join(cu[:3])}. Mở Tro ly, chọn số 6")
+        cb.append(f"{len(cu)} tài liệu trong _tha-vao-day/ quá một ngày chưa xếp: {', '.join(cu[:3])}. Mở Tro ly, chọn số 6")
     if not nhat_ky_ghi_duoc():
         cb.append("KHÔNG GHI ĐƯỢC NHẬT KÝ, việc R2 và R3 đang bị chặn")
     ra = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n\n".join(ngu_canh)}}

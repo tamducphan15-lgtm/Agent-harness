@@ -34,7 +34,7 @@ for ma in ds:
         print(f"\n{ma}: không thêm được")
         continue
     if ma.startswith("script:") and not (CONG_CU / ma[7:]).is_file():
-        print(f"\n{ma}: chưa có trong cong-cu/. Đưa qua duyet trước")
+        print(f"\n{ma}: chưa có trong _cong-cu/. Đưa qua duyet trước")
         continue
     dx = de_xuat(ma)
     cung = dx == "R3" and not ma.startswith("script:") and re.search(LUON_R3, ma.split("__")[-1].lower())

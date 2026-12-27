@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""duyet: xem từng đề xuất trong cho-duyet/ rồi chuyển vào chỗ chính thức."""
+"""duyet: xem từng đề xuất trong _cho-duyet/ rồi chuyển vào chỗ chính thức."""
 import difflib, os, re, shutil, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -14,15 +14,15 @@ def loi(p, den, chu):
     ten = [x.lower() for x in den.parts]
     if p.is_symlink() or not trong(p.resolve(), CHO_DUYET.resolve()):
         return "là symlink"
-    if any(x.startswith(".") for x in ten) or {"ho-so", "cho-duyet"} & set(ten):
+    if any(x.startswith(".") for x in ten) or {"_du-an", "_cho-duyet"} & set(ten):
         return "đích không hợp lệ"
-    if den.name == "LUAT.md" and not set(ten[:-1]) & TEN_GIU:
+    if den.name == "LUAT.md" and not any(x[0] == "_" for x in ten[:-1]):
         if not (AGENT / den).exists() and not (chu and chu[0].startswith("# ") and any(d.lower().startswith("khi nào:") for d in chu)):
             return "ngăn mới cần dòng đầu '# Tên' và dòng 'Khi nào: ...'"
         return
-    if not {"du-lieu", "skill", "cong-cu"} & set(ten[:-1]):
+    if not {"_du-lieu", "_skill", "_cong-cu"} & set(ten[:-1]):
         return "đích không hợp lệ"
-    if "skill" in ten[:-1] and den.name == "SKILL.md":
+    if "_skill" in ten[:-1] and den.name == "SKILL.md":
         dau = "\n".join(chu or [])
         if not re.match(r"---\nname: [\w-]+\ndescription: \S.*\n---\n", dau):
             return "thiếu phần đầu name và description, xem canh-giu/mau-skill.md"
@@ -34,12 +34,12 @@ sach = lambda s: "".join(c if c.isprintable() else repr(c)[1:-1] for c in s)
 
 
 def xep_tai_lieu(dong):
-    """Tài liệu trong tha-vao-day/: hỏi người dùng rồi mới chuyển. Trả về (có đổi gì không, các dòng còn để lại)."""
+    """Tài liệu trong _tha-vao-day/: hỏi người dùng rồi mới chuyển. Trả về (có đổi gì không, các dòng còn để lại)."""
     nha, dong = cac_nut(), [(d, ly) for d, ly in dong if (AGENT / d.split("|")[1].strip()).is_file()]
     if not dong:
         return False, []
     ten = lambda x: sach(x.split("/", 1)[1])
-    noi = lambda x: sach(" > ".join(["Dùng chung" if x.startswith("du-lieu/") else ten_day_du(AGENT / x.split("/du-lieu/")[0]), x.split("/")[-1]]))
+    noi = lambda x: sach(" > ".join(["Dùng chung" if x.startswith("_du-lieu/") else ten_day_du(AGENT / x.split("/_du-lieu/")[0]), x.split("/")[-1]]))
     print(f"\n{len(dong)} tài liệu bạn vừa thả vào:")
     for i, (d, ly) in enumerate(dong, 1):
         o = [x.strip() for x in d.split("|")]
@@ -56,7 +56,7 @@ def xep_tai_lieu(dong):
                 print(f"  {i}. {'Dùng chung cho mọi việc' if n == AGENT else ten_day_du(n)}")
             c = input(("[d] đúng, " if o[0] != "hoi" else "") + "gõ số để chọn ngăn, Enter để lại: ").strip().lower()
             if c.isdigit() and 0 < int(c) <= len(nha):
-                d = f"chuyen | {o[1]} | {(nha[int(c) - 1] / 'du-lieu' / Path(o[1]).name).relative_to(AGENT).as_posix()}"
+                d = f"chuyen | {o[1]} | {(nha[int(c) - 1] / '_du-lieu' / Path(o[1]).name).relative_to(AGENT).as_posix()}"
             elif c != "d" or o[0] == "hoi":
                 con.append((d, ly))
                 continue
@@ -78,7 +78,7 @@ def xep_tai_lieu(dong):
         else:
             con.append((d, ly))
     don_folder_tha()
-    print("Folder tha-vao-day đã trống." if not tep_tha() else f"Còn {len(tep_tha())} tệp trong tha-vao-day.")
+    print("Folder _tha-vao-day đã trống." if not tep_tha() else f"Còn {len(tep_tha())} tệp trong _tha-vao-day.")
     return doi, con
 
 
@@ -196,7 +196,7 @@ for p in ds:
     if tl == "d":
         dich.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, dich)
-        if den.parts[0] == "cong-cu":
+        if den.parts[0] == "_cong-cu":
             dich.chmod(0o755)
             print(f"Nhớ thêm vào bảng phép: them-cong-cu script:{den.name}")
         p.unlink()
@@ -206,9 +206,9 @@ for p in ds:
 if da:
     tao_muc_luc()
     noi_skill()
-    git("add", "-A", "--", *(x for x in da if x != "Agent"), *(["Agent", ":(exclude)Agent/ho-so", ":(exclude)Agent/cho-duyet"] if "Agent" in da else []), "Agent/du-lieu/muc-luc.md")
+    git("add", "-A", "--", *(x for x in da if x != "Agent"), *(["Agent", ":(exclude)Agent/_du-an", ":(exclude)Agent/_cho-duyet"] if "Agent" in da else []), "Agent/_du-lieu/muc-luc.md")
     r = git("commit", "-qm", "Duyệt: " + ", ".join(da))
     print("Đã duyệt và lưu git." if not r.returncode else f"Đã duyệt nhưng git lỗi: {r.stderr or r.stdout}")
-# Cây vừa được bạn xem thì chưa cần rà lại, trừ khi còn tài liệu mới thả chưa được đọc
+# Cây vừa được bạn xem mà không đổi gì thì chưa cần rà lại. Vừa sắp lại, hoặc còn tài liệu chưa được đọc, thì rà thêm lần nữa
 con = (CHO_DUYET / TEP_DX).read_text() if (CHO_DUYET / TEP_DX).is_file() else ""
-ghi_json(MOC, {**doc_json(MOC, {}), "dau": None if any(p.relative_to(AGENT).as_posix() not in con for p in tep_tha()) else dau_cay(), "so": 0, "tha": 0})
+ghi_json(MOC, {**doc_json(MOC, {}), "dau": None if "Agent" in da or any(p.relative_to(AGENT).as_posix() not in con for p in tep_tha()) else dau_cay(), "so": 0, "tha": 0})

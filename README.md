@@ -25,15 +25,26 @@ Mở bằng app Claude desktop: chọn folder `tro-ly/Agent`, chế độ **Manu
 
 ## Cây việc
 
-Folder `tro-ly/Agent` là một cây. Mỗi loại việc là một folder, việc nhỏ nằm trong việc lớn:
+Folder `tro-ly/Agent` là một cây. Nhìn dấu `_` là phân biệt được:
+
+- **Không có `_`**: một việc, ví dụ `ban-hang`. Việc nhỏ nằm trong việc lớn.
+- **Có `_` ở đầu**: hộc chứa đồ của việc đó, tên cố định.
 
 ```
-Agent/                      LUAT.md: luật cho mọi việc
-├─ ban-hang/                LUAT.md, du-lieu/ (bảng giá, khách hàng)
-│  ├─ bao-gia/              LUAT.md, skill/, ho-so/
-│  └─ hop-dong/
-└─ sau-ban/
-   └─ bao-hanh/
+Agent/
+├─ LUAT.md                  luật cho mọi việc
+├─ _tha-vao-day/            thả tài liệu mới vào đây
+├─ _cho-duyet/              đề xuất chờ bạn duyệt
+├─ _cong-cu/                lệnh nhỏ của trợ lý
+├─ _du-lieu/  _skill/  _du-an/      dùng chung cho mọi việc
+│
+└─ ban-hang/                một việc
+   ├─ LUAT.md
+   ├─ _du-lieu/             bảng giá, khách hàng
+   └─ bao-gia/              việc con, thừa hưởng việc cha
+      ├─ LUAT.md
+      ├─ _skill/
+      └─ _du-an/
 ```
 
 **Vị trí quyết định phạm vi.** Thứ đặt ở ngăn cha thì mọi ngăn con đều dùng. Muốn biết đặt ở đâu, hỏi: những việc nào cần nó? Rồi đặt ở cha chung gần nhất.
@@ -41,9 +52,9 @@ Agent/                      LUAT.md: luật cho mọi việc
 | Trong mỗi ngăn | Là gì |
 |---|---|
 | `LUAT.md` | Dòng đầu là tên, dòng `Khi nào:` để trợ lý biết lúc nào dùng ngăn này, sau đó mỗi dòng một luật |
-| `skill/` | Cách làm, theo bước |
-| `du-lieu/` | Sự thật để tra: bảng giá, chính sách, danh sách khách |
-| `ho-so/` | Từng lần làm việc đó. Trợ lý tự ghi ở đây |
+| `_skill/` | Cách làm, theo bước |
+| `_du-lieu/` | Sự thật để tra: bảng giá, chính sách, danh sách khách |
+| `_du-an/` | Từng lần làm việc đó. Trợ lý tự ghi ở đây |
 
 - Luật tầng trên lớn hơn. Tầng dưới chỉ được siết thêm. Trái nhau thì trợ lý theo tầng trên và báo bạn. Muốn có ngoại lệ thì ghi ngay ở tầng trên.
 - Đừng sâu quá ba tầng.
@@ -54,7 +65,7 @@ Agent/                      LUAT.md: luật cho mọi việc
 
 Bạn không cần biết tài liệu nên nằm ở ngăn nào:
 
-1. Thả tất cả vào folder **Tha tai lieu vao day** ngoài màn hình (là `tro-ly/Agent/tha-vao-day`). Word, Excel, PDF, cả folder con đều được.
+1. Thả tất cả vào folder **Tha tai lieu vao day** ngoài màn hình (là `tro-ly/Agent/_tha-vao-day`). Word, Excel, PDF, cả folder con đều được.
 2. Mở Tro ly, chọn số **6**. AI đọc phần đầu từng tệp và đề xuất chỗ xếp.
 3. Gõ `d` nếu đúng hết, hoặc `t` để xem từng tệp và chọn ngăn khác. Tệp AI chưa rõ thì luôn hỏi bạn.
 
@@ -87,9 +98,9 @@ Tiếp tân có lúc chọn sai. Bạn có thể gõ thẳng `/ten-skill`. Luậ
 
 ## Nó làm gì thay bạn
 
-- **Trả lời như Claude bình thường.** Hỏi gì đáp nấy. Hồ sơ chỉ được mở khi có tệp cần lưu.
-- **Đưa tệp cho trợ lý:** kéo thả tệp vào cửa sổ hoặc dán đường dẫn, tệp được chép vào hồ sơ. Tài liệu dùng lâu dài (bảng giá, chính sách) thì bỏ vào `du-lieu`.
-- **Tự soát con số.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi trả lời. Nguồn của từng số trong tệp Word nằm ở `nguon.md` cùng hồ sơ.
+- **Trả lời như Claude bình thường.** Hỏi gì đáp nấy. Dự án chỉ được mở khi có tệp cần lưu.
+- **Đưa tệp cho trợ lý:** kéo thả tệp vào cửa sổ hoặc dán đường dẫn, tệp được chép vào dự án. Tài liệu dùng lâu dài (bảng giá, chính sách) thì bỏ vào `_du-lieu`.
+- **Tự soát con số.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi trả lời. Nguồn của từng số trong tệp Word nằm ở `nguon.md` cùng dự án.
 - **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng.
 - **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên cấm chạy code với skill đọc email hay tài liệu người lạ gửi.
 - **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua".

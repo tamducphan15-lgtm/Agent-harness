@@ -119,13 +119,13 @@ def doc_chu(p):
 
 def tep_nguon():
     """Tệp chữ mà người dùng đã duyệt: dữ liệu, luật, skill."""
-    ds = [p for n in cac_nut() for p in (n / "LUAT.md", *(n / "skill").rglob("*"))] + tep_du_lieu()
+    ds = [p for n in cac_nut() for p in (n / "LUAT.md", *(n / "_skill").rglob("*"))] + tep_du_lieu()
     return [p for p in ds if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000]
 
 
 def doc_kho(cac_khoa):
     """Kho số của việc này: lời người dùng, kết quả công cụ, và mọi tệp người dùng đã duyệt."""
-    kho, nho = {}, LOGS / "so" / "du-lieu.json"
+    kho, nho = {}, LOGS / "so" / "_du-lieu.json"
     cu, moi = doc_json(nho, {}), {}
     for p in tep_nguon():
         ten, moc = str(p.relative_to(AGENT)), p.stat().st_mtime_ns

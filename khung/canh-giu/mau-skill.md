@@ -9,4 +9,4 @@ Các bước:
 Xong khi:
 Không được:
 
-(Số liệu thì ghi "lấy từ du-lieu/<tệp>", đừng chép con số vào đây.)
+(Số liệu thì ghi "lấy từ _du-lieu/<tệp>", đừng chép con số vào đây.)

@@ -40,7 +40,7 @@ def tep_trong_loi(loi):
 
 
 def loi_nguoi_dung(d, sid):
-    """Lời mới của người dùng: mở lượt mới, ghi đề bài, chép tệp được nêu vào hồ sơ."""
+    """Lời mới của người dùng: mở lượt mới, ghi đề bài, chép tệp được nêu vào dự án."""
     loi, chep = d["prompt"], []
     with khoa():
         ph = doc_phien(sid)
@@ -55,9 +55,9 @@ def loi_nguoi_dung(d, sid):
         if m := re.match(r"/([\w-]+)", loi):         # người dùng tự gõ /ten-skill
             dung_skill(sid, m[1])
             ph = doc_phien(sid)
-        f = folder_ho_so(ph["ho_so"])
+        f = folder_du_an(ph["du_an"])
         if f and not ph["chi_doc"]:
-            ghi_so(ph["ho_so"], f, "de-bai.md", f"## {dong[0]}\n{loi}\n\n")
+            ghi_so(ph["du_an"], f, "de-bai.md", f"## {dong[0]}\n{loi}\n\n")
         for p in dict.fromkeys(tep_trong_loi(loi)):
             f = f or mo_tu_dong(sid)
             dich = f / "ben-ngoai" / p.name
@@ -65,7 +65,7 @@ def loi_nguoi_dung(d, sid):
                 continue
             shutil.copyfile(p, dich)
             chep.append(f"{p} -> {dich.relative_to(AGENT)}")
-    ngu_canh = ["Tệp người dùng nêu đã được chép vào hồ sơ, dùng bản chép này: " + "; ".join(chep)] if chep else []
+    ngu_canh = ["Tệp người dùng nêu đã được chép vào dự án, dùng bản chép này: " + "; ".join(chep)] if chep else []
     moc = doc_json(MOC, {})
     tha, so = moc.get("tha"), moc.get("so")
     if (tha or so) and not moc.get("da_bao") and (CHO_DUYET / TEP_DX).is_file():
@@ -84,7 +84,7 @@ def main():
     if sk == "UserPromptSubmit":
         return loi_nguoi_dung(d, sid)
     ph = doc_phien(sid)
-    f = folder_ho_so(ph["ho_so"])
+    f = folder_du_an(ph["du_an"])
 
     if sk in ("SubagentStart", "SubagentStop"):
         if d.get("agent_type") != "nguoi-soat" or not f:
@@ -94,13 +94,13 @@ def main():
             if sk == "SubagentStart":
                 ghi_json(tep, van_tay(f))
                 return
-            x, vt = doc_dem(ph["ho_so"]), van_tay(f)
+            x, vt = doc_dem(ph["du_an"]), van_tay(f)
             kl = ket_luan(d.get("last_assistant_message"))
             if doc_json(tep, None) != vt:
                 kl = "KHONG DAT"        # tệp bị đổi trong lúc soát
             x["soat"] = {"ket_luan": kl, "van_tay": vt, "luc": bay_gio().timestamp()}
             x["soat_tra_lai"] = 0 if kl == "DAT" else x["soat_tra_lai"] + 1
-            ghi_json(tep_dem(ph["ho_so"]), x)
+            ghi_json(tep_dem(ph["du_an"]), x)
         ghi_nhat_ky(d, kl, ket_qua=d.get("last_assistant_message"))
         return
 
@@ -119,16 +119,16 @@ def main():
             don = don_sau_code(sid, khoa_dem(ph, sid))
         if don:
             nhac = "; ".join(don[:10]) + "."
-    # Mở hồ sơ xong thì gắn phiên
-    if tool == "Bash" and "mo-ho-so" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+)\n## Trạng thái", ra)) and folder_ho_so(m[1]):
+    # Mở dự án xong thì gắn phiên
+    if tool == "Bash" and "mo-du-an" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+)\n## Trạng thái", ra)) and folder_du_an(m[1]):
         with khoa():
             ph = gan_phien(sid, m[1])
             if ph["chi_doc"]:
-                nhac = "Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC."
+                nhac = "Phiên khác đang giữ dự án này. Phiên này CHỈ ĐƯỢC ĐỌC."
             elif ph["de_bai"]:
-                ghi_so(m[1], folder_ho_so(m[1]), "de-bai.md", "## {}\n{}\n\n".format(*ph["de_bai"][-1]))
+                ghi_so(m[1], folder_du_an(m[1]), "de-bai.md", "## {}\n{}\n\n".format(*ph["de_bai"][-1]))
     ph = doc_phien(sid)
-    f = folder_ho_so(ph["ho_so"])
+    f = folder_du_an(ph["du_an"])
 
     with khoa():
         # Việc R2, R3 đã chạy: ghi sổ, và nhớ để không chạy trùng
@@ -140,7 +140,7 @@ def main():
             with open(LOGS / "da-lam-ngoai.csv", "a", newline="") as s:
                 s.write(t.getvalue())
             if f:
-                ghi_so(ph["ho_so"], f, "da-lam-ngoai.csv", t.getvalue())
+                ghi_so(ph["du_an"], f, "da-lam-ngoai.csv", t.getvalue())
             da = doc_json(LOGS / "da-chay.json", {})
             da[ma_bam([tool, inp])] = {"ket": "khong-ro" if loi is not None else "xong", "luc": bay_gio().timestamp(), "tool": tool,
                                        "nhan": sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", json.dumps(inp))))}
