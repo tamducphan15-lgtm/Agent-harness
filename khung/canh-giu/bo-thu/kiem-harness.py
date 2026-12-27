@@ -561,7 +561,7 @@ try:
     for q in (AG / "_cho-duyet").iterdir():
         shutil.rmtree(q) if q.is_dir() else q.unlink()
     (tam / "agent-logs/giu.json").unlink(missing_ok=True)
-    la("luật con nới luật cha: code thấy", [bool(chung.luat_noi(["Giảm giá tối đa 8%"], x)) for x in ("Khách sỉ giảm tối đa 12%", "Khách sỉ giảm tối đa 5%", "Giao hàng tối đa 12 ngày", "Bài viết tối đa 120 chữ")], [True, False, False, False])
+    la("luật con nới luật cha: code thấy", [bool(chung.luat_noi(["Giảm giá tối đa 8%"], x)) for x in ("Khách sỉ giảm tối đa 12%", "Khách sỉ giảm tối đa 5%", "Giao hàng tối đa 12 ngày", "Bài viết tối đa 120 chữ", "Đại lý được chiết khấu tới 12%", "Giảm từ 1/2 đến 12/2")], [True, False, False, False, True, False])
     la("chọn ngăn theo từ khoá, cả gõ không dấu", [[chung.ma_nut(n) for n in chung.theo_tu_khoa(x)] for x in ("Soạn báo giá cho anh Khoa", "soan bao gia cho anh khoa", "trời đẹp quá")], [["ban-hang/bao-gia"], ["ban-hang/bao-gia"], []])
     la("AI chọn ngăn bị hỏng thì code vẫn đưa luật", (tiep("Soạn báo giá cho anh Khoa", "hỏng", sid="cd1"), tiep("Soạn báo giá cho anh Khoa", '{"viec": ["cham-soc"]}', sid="cd2")), lambda q: all("tối đa 8%" in x for x in q))
     xong = lambda sid, tl: json.dumps(hook("kiem-xong", "Stop", sid=sid, last_assistant_message=tl), ensure_ascii=False)
@@ -587,6 +587,56 @@ try:
     ghi(tam / "canh-giu/hooks/so.py", "def (:\n")
     la("lớp canh hỏng không sửa được thì không mở trợ lý", kc().returncode != 0, True)
     ghi(tam / "canh-giu/hooks/so.py", goc_chung); shutil.rmtree(cfg)
+
+    # Duyệt ngay trong chat
+    xd = {"command": "_cong-cu/xin-duyet"}
+    bpk = tam / "canh-giu/bang-phep"
+    if "xin-duyet" not in bpk.read_text():
+        bpk.write_text(bpk.read_text().rstrip() + "\nscript:xin-duyet | R1 | tất cả | -\n")
+    la("xin duyệt khi không có nháp thì bị chặn", chan("Bash", xd, sid="xd0")[0], "deny")
+    ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "- Ghi tên người lập\n"); ghi(AG / "_cho-duyet/van-chuyen/LUAT.md", "# Vận chuyển\nKhi nào: giao hàng\n- Gọi trước 30 phút\n")
+    q = chan("Bash", xd, sid="xd1")
+    la("xin duyệt: hiện đủ nội dung bằng lời thường", q[:2], lambda q: q[0] == "ask" and "NHỚ cho Bán hàng: Ghi tên người lập" in q[1] and 'VIỆC MỚI, sẽ đặt tên là "Vận chuyển"' in q[1] and "_cho-duyet" not in q[1])
+    la("chưa bấm đồng ý thì chưa có gì được lưu", (AG / "van-chuyen").exists(), False)
+    k = hook("ghi-vet", "PostToolUse", sid="xd1", tool_name="Bash", tool_input=xd, tool_response={"stdout": "OK"})
+    la("bấm đồng ý thì có hiệu lực ngay", ("Đã có hiệu lực" in nc(k), "Ghi tên người lập" in (AG / "ban-hang/LUAT.md").read_text(), "Gọi trước 30 phút" in (AG / "van-chuyen/LUAT.md").read_text()), (True, True, True))
+    ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "- Luật thật\n"); chan("Bash", xd, sid="xd1"); ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "- Luật tráo\n")
+    k = hook("ghi-vet", "PostToolUse", sid="xd1", tool_name="Bash", tool_input=xd, tool_response={"stdout": "OK"})
+    la("nháp bị tráo sau lúc người dùng xem thì không lưu", ("Chưa có gì được lưu" in nc(k), "Luật tráo" in (AG / "ban-hang/LUAT.md").read_text()), (True, False))
+    (AG / "_cho-duyet/ban-hang/LUAT.md").unlink(); shutil.rmtree(AG / "van-chuyen")
+
+    # Sổ việc đã gửi: phiên sau phải biết
+    vet("mcp__y__send_mail", {"to": "hanh@vi-du.vn", "subject": "Giao hàng 9 giờ"}, "đã gửi", sid="sl1")
+    k = hook("ghi-vet", "PostToolUseFailure", sid="sl1", tool_name="mcp__y__send_mail", tool_input={"to": "khoa@vi-du.vn", "subject": "Nợ"}, error="timeout")
+    la("gửi lỗi thì dặn nói là chưa chắc", nc(k), lambda s: "chưa chắc đã gửi" in s)
+    la("phiên sau biết đã gửi gì, cho ai, có chắc không", nc(hook("bao-tri", "SessionStart", sid="sl2", source="startup")), lambda s: "to: hanh@vi-du.vn; subject: Giao hàng 9 giờ" in s and "KHÔNG RÕ" in s)
+    r1 = subprocess.run([sys.executable, "-B", str(AG / "_cong-cu/da-lam"), "hanh"], capture_output=True, text=True).stdout
+    la("tra sổ theo từ khoá", (r1.count("\n"), "Giao hàng 9 giờ" in r1), (2, True))
+
+    # Cây nhỏ thì đưa hết luật một lần, không gọi AI
+    bp0 = bp.read_text(); bp.write_text("")
+    (gia / "tra").write_text("AI không được gọi")
+    (gia / "de").unlink(missing_ok=True)
+    r1, r2 = tiep("Soạn báo giá cho anh Khoa", "x", sid="nh1"), tiep("thêm 2 ghế", "x", sid="nh1")
+    la("cây nhỏ: đủ luật mọi việc, không gọi AI, không nhắc lại", ("tối đa 8%" in r1 and "[Chăm sóc]" in r1, (gia / "de").exists(), "tối đa 8%" in r2), (True, False, False))
+    ghi(AG / "ban-hang/LUAT.md", (AG / "ban-hang/LUAT.md").read_text() + "- Luật vừa thêm giữa phiên\n")
+    r3 = tiep("rồi sao nữa", "x", sid="nh1")
+    la("luật đổi giữa phiên thì chỉ đưa phần đổi", ("Luật vừa thêm giữa phiên" in r3, "[Chăm sóc]" in r3), (True, False))
+    bp.write_text(bp0)
+
+    # Đọc được bên trong Excel, và số tính đúng thì không báo oan
+    subprocess.run([sys.executable, "-c", """import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1], "w")
+z.writestr("xl/sharedStrings.xml", "<sst><si><t>Sản phẩm</t></si><si><t>Ghế mây</t></si><si><t>Tủ mây</t></si></sst>")
+z.writestr("xl/worksheets/sheet1.xml", '<sheetData><row><c t="s"><v>0</v></c><c t="inlineStr"><is><t>Giá</t></is></c></row><row><c t="s"><v>1</v></c><c><v>1250000</v></c></row><row><c t="s"><v>2</v></c><c><v>3600000</v></c></row></sheetData>')
+z.close()""", str(AG / "ban-hang/_du-lieu/may tre.xlsx")])
+    la("tra cứu thấy chữ trong Excel", bash("_cong-cu/tra-cuu ghe may", sid="xl1"), lambda s: "may tre.xlsx:2: Ghế mây | 1250000" in s)
+    noi("6 ghế mây với hai tủ mây hết bao nhiêu?", sid="xl2")
+    la("số tính đúng từ bảng giá thì không báo oan, số sai thì báo", ("chưa rõ nguồn" in xong("xl2", "Tổng 14.700.000 đ."), "chưa rõ nguồn" in xong("xl2", "Tổng 14.830.000 đ.")), lambda q: not q[0])
+    noi("6 ghế mây với hai tủ mây hết bao nhiêu?", sid="xl3")
+    la("số tính sai thì vẫn bị báo", xong("xl3", "Tổng 14.830.000 đ."), lambda s: "chưa rõ nguồn" in s)
+    (AG / "ban-hang/_du-lieu/may tre.xlsx").unlink()
+    git("add", "-A"); git("commit", "-qm", "dọn"); quen(); (tam / "agent-logs/mat.json").unlink(missing_ok=True)
 
     # Trùng, lỗi thời, không biết cất đâu
     BG = "Bảng giá nội thất An. Ghế xoay văn phòng {} đồng, bàn làm việc {} đồng, tủ sách năm tầng {} đồng, giá chưa gồm thuế, giao miễn phí nội thành"

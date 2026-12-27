@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tra-cuu "<từ khoá>": tìm trong dữ liệu của mọi ngăn. Tối đa 50 dòng."""
+"""tra-cuu "<từ khoá>": tìm trong dữ liệu của mọi ngăn, cả bên trong Word, Excel, PowerPoint, PDF. Tối đa 50 dòng."""
 import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -10,20 +10,26 @@ tu = [t for t in khong_dau(" ".join(sys.argv[1:])).lower().split() if len(t) > 1
 if not tu:
     print('LOI cách dùng: tra-cuu "<từ khoá>"')
     sys.exit()
-ra = []
+ra, khong_doc = [], []
 for p in tep_du_lieu():
-    if p.suffix.lower() in (".md", ".txt", ".csv"):
-        ten = khong_dau(f"{p.stem} {dau_tep(p).get('mo-ta', '')}").lower()
-        if diem := sum(3 * (t in ten) for t in tu):
-            ra.append((diem, f"tệp {p.relative_to(AGENT)}"))
-        with open(p, errors="replace") as f:
-            for i, d in enumerate(f, 1):
-                n = sum(t in khong_dau(d).lower() for t in tu)
-                if n > len(tu) / 2:
-                    ra.append((n, f"{p.relative_to(AGENT)}:{i}: {d.strip()[:200]}"))
+    ten = khong_dau(f"{p.stem} {dau_tep(p).get('mo-ta', '') if p.suffix.lower() in ('.md', '.txt') else ''}").lower()
+    if diem := sum(3 * (t in ten) for t in tu):
+        ra.append((diem, f"tệp {p.relative_to(AGENT)}"))
+    try:
+        dong = doc_dong(p).splitlines()
+    except Exception:
+        dong = []
+    if not any(d.strip() for d in dong):
+        khong_doc.append(str(p.relative_to(AGENT)))
+    for i, d in enumerate(dong, 1):
+        n = sum(t in khong_dau(d).lower() for t in tu)
+        if n > len(tu) / 2:
+            ra.append((n, f"{p.relative_to(AGENT)}:{i}: {d.strip()[:200]}"))
 ra.sort(key=lambda x: -x[0])
 if ra:
     print("OK", len(ra), "kết quả" + (", đã cắt còn 48" if len(ra) > 48 else ""))
     print("\n".join(s for _, s in ra[:48]))
 else:
     print("RONG không tìm thấy trong dữ liệu của ngăn nào. Nói rõ là không tìm thấy, đừng đoán")
+if khong_doc:
+    print(f"Chưa tìm được bên trong {len(khong_doc)} tệp không có chữ đọc được (ảnh, bản quét, loại lạ), nếu có thể liên quan thì nói cho người dùng: " + ", ".join(khong_doc[:8]))

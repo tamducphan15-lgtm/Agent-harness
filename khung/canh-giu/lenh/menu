@@ -16,7 +16,7 @@ while true; do
   2  Duyệt đề xuất của trợ lý
   3  Cho phép công cụ vừa bị chặn
   4  Cho một dự án làm thêm một lượt
-  5  Mở folder tài liệu
+  5  Mở tệp trợ lý vừa làm
   6  Xếp tài liệu vừa thả vào (hỏi bạn trước khi chuyển)
   0  Thoát
 M
@@ -26,7 +26,7 @@ M
     2) "$L/duyet" ;;
     3) "$L/them-cong-cu" ;;
     4) read -rp "Mã dự án (ví dụ DA-0001): " ma; "$L/them-luot" "$ma" ;;
-    5) cd "$L/../../cong-viec" && { if [ "$(uname)" = Darwin ]; then open .; elif command -v explorer.exe >/dev/null; then explorer.exe .; else xdg-open .; fi; } ;;
+    5) python3 -B "$L/mo-tep" ;;
     6) python3 -B "$L/../hooks/sap_xep.py" --hien; "$L/duyet" ;;
     0) exit 0 ;;
   esac

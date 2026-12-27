@@ -9,6 +9,10 @@ from giu_cay import ANH, MAT, TEP_HOI, chup, giu_cay, khoi_phuc, loi_bao, ta, tr
 from nghi_van import cac_tep, doc_chu, giong_voi, giu_lai, van_dung
 from sap_xep import MOC, TEP_DX, TU_CHOI, buoc, cat_ban_cu, chuyen, co_ten, dau_cay, don_folder_tha, viet_ngan
 
+CHAT = sys.argv[2:] if sys.argv[1:2] == ["--chat"] else None       # người dùng đã xem và đồng ý trong chat: chỉ làm đúng các tệp này
+if CHAT is not None:
+    def input(q=""):        # đồng ý thì chỉ trả lời được câu "duyệt" và lấy tên gợi ý. Câu phải chọn thì để lại cho số 2
+        return "d" if re.search(r"\[d\] (duyệt|thay bản đang dùng)", q) and "[t]" not in q else ""
 MAU_KHOA = r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$"
 
 
@@ -371,9 +375,11 @@ def duyet_cay(viec):
     return bool(lam_roi), True
 
 
-for d in loi_bao(giu_cay()[0], []):
+for d in loi_bao(giu_cay()[0], []) if CHAT is None else []:
     print(d[0].upper() + d[1:])
 ds = sorted((p for p in CHO_DUYET.rglob("*") if (p.is_file() or p.is_symlink()) and p.name != ".gitkeep"), key=lambda p: (p.parent == CHO_DUYET and p.name.startswith("chuyen"), str(p)))
+if CHAT is not None:
+    ds = [p for p in ds if p.relative_to(CHO_DUYET).as_posix() in CHAT]
 ds.sort(key=lambda p: p != CHO_DUYET / TEP_HOI)         # chuyện lỡ tay hỏi trước, vì các đề xuất khác dựa trên cây đúng
 if not ds:
     sys.exit("Không có gì chờ duyệt.")

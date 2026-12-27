@@ -25,7 +25,7 @@
         "{NGAN}"
       ],
       "denyRead": ["~/", "{GOC}", "/mnt", "/media", "/Volumes", "/run/WSL"],
-      "allowRead": ["{GOC}/cong-viec", "{GOC}/canh-giu/hooks", "{GOC}/thu-vien", "{SKILL}"]
+      "allowRead": ["{GOC}/cong-viec", "{GOC}/canh-giu/hooks", "{GOC}/agent-logs/da-lam-ngoai.csv", "{GOC}/thu-vien", "{SKILL}"]
     },
     "network": { "allowedDomains": [], "deniedDomains": ["*"] }
   }

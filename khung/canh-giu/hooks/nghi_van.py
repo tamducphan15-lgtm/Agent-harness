@@ -1,7 +1,7 @@
 """Tìm tài liệu nghi trùng nội dung hoặc nghi lỗi thời để hỏi người dùng. Chỉ nghi là hỏi, không tự cất tệp nào.
 Trùng: cùng nội dung, hoặc câu chữ giống phần lớn dù số khác nhau (bảng giá năm nay và năm ngoái), hoặc trùng tên gốc.
 Lỗi thời: ghi hạn đã qua, hoặc chỉ nhắc tới năm cũ. Điều người dùng đã trả lời thì nhớ theo nội dung tệp, không hỏi lại."""
-import datetime as dt, hashlib, html, os, re, subprocess, sys, zipfile, zlib
+import datetime as dt, hashlib, os, re, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
 
@@ -11,24 +11,8 @@ CHU_PHU = {"moi", "cu", "copy", "ban", "final", "v", "sua", "new", "old", "chinh
 
 
 def doc_chu(p, n=20000):
-    """Chữ trong tệp Word, Excel, PowerPoint, PDF, văn bản. Không đọc được thì rỗng."""
-    try:
-        duoi = p.suffix.lower()
-        if duoi in (".md", ".txt", ".csv"):
-            with open(p, errors="replace") as f:
-                s = f.read(n * 2)
-        elif duoi in (".docx", ".xlsx", ".pptx") and p.stat().st_size < 20_000_000:
-            with zipfile.ZipFile(p) as z:
-                ten = [i for i in z.namelist() if re.fullmatch(r"word/document\.xml|xl/sharedStrings\.xml|xl/worksheets/sheet\d\.xml|ppt/slides/slide\d+\.xml", i)]
-                s = " ".join(html.unescape(re.sub(r"<[^>]*>?", " ", z.open(i).read(n * 10).decode("utf-8", "replace"))) for i in ten[:20])
-        elif duoi == ".pdf" and (py := GOC / "thu-vien" / "bin" / "python").exists():
-            s = subprocess.run([str(py), "-I", "-c", "import sys,pypdf; print(' '.join(t.extract_text() for t in pypdf.PdfReader(sys.argv[1]).pages[:15]))", str(p)],
-                               capture_output=True, text=True, timeout=15).stdout
-        else:
-            return ""
-    except (subprocess.TimeoutExpired, OSError, zipfile.BadZipFile, KeyError, RuntimeError, NotImplementedError):
-        return ""
-    return " ".join(s.split())[:n]
+    """Chữ trong tệp, gộp thành một dòng. Không đọc được thì rỗng."""
+    return " ".join(chu_luu(p)[:n * 3].split())[:n]
 
 
 def ten_goc(p):

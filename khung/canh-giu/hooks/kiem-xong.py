@@ -16,7 +16,7 @@ def loi_hua(sid, ph, cuoi):
     chinh = "\n".join(d for d in cuoi.splitlines() if not d.lstrip().startswith(">"))
     if DAN_NHO.search(dan) and "?" not in chinh:
         moi = [p for p in CHO_DUYET.rglob("*") if p.is_file() and p.name not in (".gitkeep", "chuyen-thu-thu", "chuyen-cay") and p.stat().st_ctime >= ph["luot"] - 1] if CHO_DUYET.is_dir() else []
-        if not moi:
+        if not moi and doc_json(LOGS / "xin-duyet-xong.json", {}).get("luc", 0) < ph["luot"]:
             vd.append("người dùng dặn điều cần nhớ lâu hoặc nhờ nạp dữ liệu, nhưng chưa có bản nháp nào trong _cho-duyet/. Đặt bản nháp vào đó, nếu không cần thì nói rõ là chưa lưu lâu dài")
     if NOI_DA_LAM.search(chinh):
         ngoai = False
@@ -32,6 +32,10 @@ def kiem(sid, ph, f, cuoi):
     """(các vấn đề, {tệp: {số: nguồn}})."""
     vd, nguon, kho = [], {}, doc_kho([sid, ph["du_an"]])
     nho = [x for _, l in ph["de_bai"][-3:] for x in moi_so(l)]
+    lan = "\n".join(l for _, l in ph["de_bai"][-6:])
+    nho += cach_ngay(lan, cuoi)
+    for v in tong_don(lan, cuoi, ty_le()):
+        kho.setdefault(v, "tính từ đơn giá trong nguồn")
     tep = [p for p in sorted(f.iterdir()) if p.is_file() and not p.is_symlink() and p.stat().st_mtime >= ph["luot"]
            and p.name not in TEP_HE_THONG | {"nguon.md"} and p.suffix.lower() in (".md", ".txt", ".docx", ".pptx")] if f else []
     for p in tep:
@@ -59,7 +63,7 @@ def kiem(sid, ph, f, cuoi):
     # Đoạn trích trong câu trả lời thường là bản nháp gửi khách
     vd += [f"đoạn nháp phạm luật: {x}" for x in soat_luat("\n".join(d.lstrip("> ") for d in cuoi.splitlines() if d.lstrip().startswith(">")))]
     # Tệp được nhắc như kết quả mà không có thật
-    neu = set(re.findall(r"[\w.()-]+\.(?:docx|xlsx|pptx|pdf)\b", cuoi))
+    neu = {x.lstrip("(.-") for x in re.findall(r"[\w.()-]+\.(?:docx|xlsx|pptx|pdf)\b", cuoi)}
     if neu:
         co = {p.name for p in AGENT.rglob("*") if p.is_file()} | set(re.findall(r"[\w.()-]+\.\w+", " ".join(l for _, l in ph["de_bai"])))
         if thieu := sorted(n for n in neu if not any(c == n or c.endswith(n) for c in co)):

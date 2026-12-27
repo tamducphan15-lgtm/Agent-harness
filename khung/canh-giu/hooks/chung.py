@@ -1,5 +1,6 @@
 """Phần dùng chung của bốn hook và các lệnh trong canh-giu/lenh."""
 import contextlib, csv, datetime as dt, fcntl, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
+import html, zipfile
 from pathlib import Path
 
 GOC = Path(__file__).resolve().parents[2]
@@ -459,6 +460,56 @@ def nhat_ky_ghi_duoc():
 
 
 # ---------- mục lục và sổ ----------
+DOC_DUOC = (".md", ".txt", ".csv", ".docx", ".pptx", ".xlsx", ".pdf")
+
+
+def doc_dong(p):
+    """Chữ trong tệp văn bản, Word, PowerPoint, Excel, PDF. Mỗi đoạn hoặc mỗi hàng của bảng là một dòng. Tệp hỏng thì ném lỗi."""
+    duoi = p.suffix.lower()
+    if duoi in (".md", ".txt", ".csv"):
+        return p.read_text(errors="replace")
+    bo_the = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))
+    if duoi in (".docx", ".pptx", ".xlsx"):
+        with zipfile.ZipFile(p) as z:
+            ds = [i for i in z.infolist() if re.fullmatch(r"word/document\d*\.xml|ppt/slides/slide\d+\.xml|xl/worksheets/sheet\d+\.xml|xl/sharedStrings\.xml", i.filename)]
+            if sum(i.file_size for i in ds) > 50_000_000:
+                return ""
+            x = {i.filename: z.read(i).decode("utf-8", "replace") for i in ds}
+        if duoi != ".xlsx":
+            return bo_the(re.sub(r"</w:tr>|</a:tr>", "\n", re.sub(r"</w:tc>|</a:tc>", " | ", re.sub(r"</(w|a):p>(?!</\1:tc>)", "\n", "\n".join(x.values())))))
+        chung_ = [bo_the(t) for t in re.findall(r"<si\b[^>]*>(.*?)</si>", x.pop("xl/sharedStrings.xml", ""), re.S)]
+        ra = []
+        for t in x.values():
+            for hang in re.findall(r"<row\b[^>]*>(.*?)</row>", t, re.S):
+                o = []
+                for the, trong_o in re.findall(r"<c\b([^>]*?)(?:/>|>(.*?)</c>)", hang, re.S):
+                    v = re.search(r"<v[^>]*>(.*?)</v>", trong_o, re.S)
+                    o.append(chung_[int(v[1])] if v and 't="s"' in the and int(v[1]) < len(chung_) else bo_the(v[1]) if v else bo_the(re.sub(r"<f\b.*?</f>", "", trong_o, flags=re.S)))
+                if any(o):
+                    ra.append(" | ".join(o))
+        return "\n".join(ra) or bo_the(re.sub(r"</t>", "\n", "\n".join(x.values())))
+    if duoi == ".pdf" and (py := GOC / "thu-vien" / "bin" / "python").exists():
+        return subprocess.run([str(py), "-I", "-c", "import sys,pypdf; print('\\n'.join(t.extract_text() for t in pypdf.PdfReader(sys.argv[1]).pages[:200]))", str(p)],
+                              capture_output=True, text=True, timeout=20).stdout
+    return ""
+
+
+def chu_luu(p):
+    """Như doc_dong nhưng nhớ lại kết quả, và tệp hỏng thì trả về rỗng. Chỉ hook dùng được, vì ghi vào agent-logs/."""
+    if p.suffix.lower() in (".md", ".txt", ".csv"):
+        return p.read_text(errors="replace")
+    st, nho = p.stat(), LOGS / "chu" / (hashlib.md5(str(p).encode()).hexdigest() + ".json")
+    x = doc_json(nho, {})
+    if x.get("moc") != [st.st_size, st.st_mtime_ns]:
+        try:
+            chu = doc_dong(p)[:1_000_000]
+        except (zipfile.BadZipFile, KeyError, OSError, subprocess.TimeoutExpired, RuntimeError, NotImplementedError):
+            chu = ""
+        x = {"moc": [st.st_size, st.st_mtime_ns], "chu": chu}
+        ghi_json(nho, x)
+    return x["chu"]
+
+
 def tao_muc_luc():
     if any(p.resolve() != p or not p.is_dir() for p in (DU_AN, DU_LIEU)):
         return
@@ -469,6 +520,8 @@ def tao_muc_luc():
             h = dau_tep(p) if p.stat().st_size < 100_000 else {}
             with open(p, errors="replace") as t:
                 dau = h.get("mo-ta") or next((d.strip("# \n") for d in t if d.strip()), "")
+        elif p.suffix.lower() in DOC_DUOC and p.stat().st_size < 20_000_000:
+            dau = " / ".join([d.strip() for d in chu_luu(p).splitlines() if d.strip()][:2])
         ra.append(f"| {p.relative_to(AGENT)} | {dau[:120].replace('|', '/')} | {h.get('han-ra', '')} |")
     ghi_tep(DU_LIEU / "muc-luc.md", "\n".join(ra) + "\n")
     f = io.StringIO()
@@ -696,11 +749,14 @@ CHU_THUA = set("là và của cho với thì các một những được phải 
 
 def luat_noi(tren, x):
     """Luật ở tầng trên mà luật x đang nới ra, ví dụ trên ghi giảm tối đa 8%, x ghi giảm tối đa 12%. Không có thì None."""
-    chu = lambda s: {t for t in re.findall(r"[^\W\d_]+", s.lower()) if t not in CHU_THUA}
+    # "chiết khấu" và "giảm giá" là một; "giảm tới 12%" cũng là một mức tối đa
+    gon = lambda s: re.sub(r"(giảm[^.\d%]{0,20}?)\b(?:lên tới|tới|đến)(?=\s*\d)", r"\1 tối đa", re.sub(r"chiết khấu|khuyến mãi|giảm giá", "giảm", unicodedata.normalize("NFC", s).lower()))
+    tren_goc, tren, x = list(tren), [gon(t) for t in tren], gon(x)
+    chu = lambda s: {t for t in re.findall(r"[^\W\d_]+", s) if t not in CHU_THUA}
     han = lambda s: [("max" if m[1].lower() in ("tối đa", "không quá", "nhiều nhất") else "min", float(m[2].replace(",", ".")), m[3].lower()) for m in HAN_MUC.finditer(s)]
-    for t in tren:
+    for goc, t in zip(tren_goc, tren):
         if len(chu(t) & chu(x)) and any(a[0] == b[0] and a[2] == b[2] and (b[1] > a[1] if a[0] == "max" else b[1] < a[1]) for a in han(t) for b in han(x)):
-            return t
+            return goc
     return None
 
 
@@ -727,3 +783,24 @@ def tep_nghi():
             if o[0] in ("trung", "cu"):
                 kq.update(x for x in o[1:] if (AGENT / x).is_file())
     return kq
+
+
+def da_lam_ngoai(tu="", toi_da=12):
+    """Các việc đã làm ra bên ngoài (gửi thư, tạo lịch...), mới nhất trước, theo sổ do code ghi. tu: lọc theo từ khoá."""
+    p, ra = LOGS / "da-lam-ngoai.csv", []
+    if not p.is_file():
+        return ra
+    can = khong_dau(tu).lower().split()
+    with open(p, newline="", errors="replace") as f:
+        for o in reversed(list(csv.reader(f))[-3000:]):
+            if len(o) < 4 or not all(t in khong_dau(" ".join(o)).lower() for t in can):
+                continue
+            try:
+                x = json.loads(o[3])
+            except ValueError:
+                x = {}
+            chu = "; ".join(f"{k}: {' '.join(str(v).split())[:160]}" for k, v in x.items() if v) if isinstance(x, dict) else o[3][:300]
+            ra.append(f"{o[0][:16].replace('T', ' ')} | {o[1].split('__')[-1]} | {'thành công' if o[2] == 'OK' else 'KHÔNG RÕ đã đi hay chưa'} | {chu[:420]}")
+            if len(ra) >= toi_da:
+                break
+    return ra

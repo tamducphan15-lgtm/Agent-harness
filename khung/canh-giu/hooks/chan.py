@@ -1,6 +1,7 @@
 """PreToolUse. Đi từ trên xuống, dừng ở dòng đầu tiên khớp. Hook lỗi thì chặn."""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from nhap import ANH_NHAP, cac_nhap, dau, mo_ta
 from so import *
 
 GHI, DOC = ("Write", "Edit", "NotebookEdit"), ("Read", "Glob", "Grep")
@@ -50,7 +51,7 @@ def nguoi_nhan(inp):
 def canh_bao_gui(sid, ph, inp):
     """Những điều người duyệt cần để ý, do code tự soát."""
     cb, loi = [], "\n".join(g[1] for g in ph["de_bai"])
-    tin = loi + "\n".join(p.read_text(errors="replace") for p in tep_nguon())
+    tin = loi + "\n".join(map(chu_luu, tep_nguon()))
     if la := [e for e in nguoi_nhan(inp) if e.lower() not in tin.lower()]:
         cb.append("địa chỉ không có trong _du-lieu/ hay lời bạn: " + ", ".join(la))
     if so := soat_so("\n".join(chu_trong(inp)), doc_kho([sid, ph["du_an"]]), ty_le(), moi_so(loi))[0]:
@@ -87,6 +88,13 @@ def quyet(d):
         return chan("không được tắt sandbox")
     if d.get("agent_id") and (d.get("agent_type") != "nguoi-soat" or tool not in DOC):
         return chan("agent con duy nhất là nguoi-soat, và chỉ được đọc")
+    # Bản nháp chờ duyệt: hiện đủ nội dung, người dùng bấm đồng ý thì ghi-vet mới lưu
+    if cc == "script:xin-duyet":
+        ds = cac_nhap()
+        if not ds:
+            return chan("không có bản nháp nào trong _cho-duyet/. Đặt bản nháp vào đó trước")
+        ghi_json(ANH_NHAP, dau(ds))
+        return "ask", "Lưu lại những điều này nhé?\n" + mo_ta(ds), cap, None, None
     # 4. Đọc, ghi
     if tool in DOC and (ly := loi_doc(d, tool, inp)):
         return chan(ly)

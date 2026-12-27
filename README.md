@@ -68,7 +68,7 @@ Viết thường, không dấu, nối bằng gạch ngang. Nên đặt 1 đến 
 
 - Luật tầng trên lớn hơn. Tầng dưới chỉ được siết thêm. Trái nhau thì trợ lý theo tầng trên và báo bạn. Muốn có ngoại lệ thì ghi ngay ở tầng trên.
 - Đừng sâu quá ba tầng.
-- Trợ lý không tự sửa luật, skill, dữ liệu. Dặn nó điều cần nhớ lâu, nó đề xuất chỗ đặt, bạn duyệt ở số **2**.
+- Trợ lý không tự sửa luật, skill, dữ liệu. Dặn nó điều cần nhớ lâu, nó hiện nội dung sẽ lưu, bạn bấm đồng ý ngay trong chat.
 - Mới dùng thì chưa cần chia ngăn. Để mọi thứ ở gốc, khi nào nhiều thì nói: "Xếp lại thành cây việc giúp mình".
 
 ## Đưa tài liệu cho trợ lý
@@ -85,7 +85,7 @@ Bạn không cần biết tài liệu nên nằm ở ngăn nào:
 
 Ảnh và PDF chụp từ giấy thì nó chỉ thấy tên tệp, nên thường sẽ hỏi bạn.
 
-**Nạp ngay lúc chat cũng được:** kéo tệp vào và nói "nạp vào giúp mình". Trợ lý chọn chỗ, chưa chắc thì hỏi, rồi bạn duyệt ở số **2**. Không nói "nạp" thì tệp chỉ dùng cho việc đang làm.
+**Nạp ngay lúc chat cũng được:** kéo tệp vào và nói "nạp vào giúp mình". Trợ lý chọn chỗ, chưa chắc thì hỏi, rồi bạn bấm đồng ý ngay trong chat. Nghi trùng với tài liệu đang có thì chọn ở số **2**. Không nói "nạp" thì tệp chỉ dùng cho việc đang làm.
 
 **Nghi trùng hoặc lỗi thời thì hỏi bạn.** Code so nội dung các tài liệu Word, Excel, PowerPoint, PDF, văn bản. Giống nhau từ khoảng 60%, trùng tên gốc, ghi hạn đã qua, hoặc chỉ nhắc tới năm cũ là đưa ra hỏi: cất tệp nào, giữ tệp nào. Tệp cất đi nằm ở `canh-giu/ban-cu`. Trong lúc chưa trả lời, trợ lý dùng tới tệp đó thì phải nói rõ với bạn. Đã bảo giữ thì không hỏi lại, riêng tệp cũ thì một năm sau hỏi lại.
 
@@ -115,13 +115,10 @@ Thư gửi đi mà phạm thì bị chặn, dù trợ lý đang ở ngăn nào. 
 
 ## Làm sao nó biết cần luật nào, skill nào
 
-Chạy khi bạn đã có ngăn việc hoặc skill, mỗi tin nhắn chậm thêm khoảng 2 giây:
+- **Bình thường:** đầu mỗi cuộc trò chuyện, code đưa luật, danh sách tài liệu và cách làm của mọi việc cho trợ lý, chia theo từng việc. Không phải chờ. Bạn đổi luật giữa chừng thì chỉ phần đổi được đưa lại.
+- **Khi cây rất lớn** (khoảng trên 200 luật), hoặc có việc bị cấm riêng trong `bang-phep-cua-toi`: một AI nhỏ, gọi là **tiếp tân**, chọn việc cho từng tin nhắn, code đỡ thêm bằng từ khoá. Mỗi tin nhắn chậm thêm khoảng 2 giây.
 
-1. **Tiếp tân**, một AI nhỏ, chỉ chọn yêu cầu thuộc ngăn nào. Không rõ thì bảo trợ lý hỏi bạn.
-2. **Code** gom luật từ gốc xuống ngăn đó, kèm skill và danh sách dữ liệu, đưa thẳng cho trợ lý.
-3. **Trợ lý** làm. Thư gửi đi phạm luật khoá thì bị chặn, số không rõ nguồn thì bị bắt soát lại.
-
-Tiếp tân có lúc chọn sai. Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được sai thì để ở `luat-khoa`. Tắt tiếp tân: thêm dòng `tiep-tan | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`.
+Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được sai thì để ở `luat-khoa`. Tắt tiếp tân: thêm dòng `tiep-tan | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`.
 
 ## Nó làm gì thay bạn
 
@@ -130,7 +127,8 @@ Tiếp tân có lúc chọn sai. Bạn có thể gõ thẳng `/ten-skill`. Luậ
 - **Tự soát con số.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi trả lời. Nguồn của từng số trong tệp Word nằm ở `nguon.md` cùng dự án.
 - **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng.
 - **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên cấm chạy code với skill đọc email hay tài liệu người lạ gửi.
-- **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua".
+- **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua". Hỏi "gửi thư cho chị Hạnh chưa" thì nó tra sổ đã gửi.
+- **Tìm tệp vừa làm:** mở Tro ly, chọn số **5**.
 
 Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi bạn như bình thường, chọn "đừng hỏi lại" là xong. Kết nối gửi hoặc xoá thì luôn hỏi.
 
@@ -140,7 +138,7 @@ Nguyên tắc nào sai là hỏng việc thì không chỉ trông vào AI:
 
 | Nguyên tắc | Code đỡ thế nào |
 |---|---|
-| Lấy đúng luật của việc | AI chọn ngăn, code thêm ngăn có tên hoặc từ khoá nằm trong lời bạn |
+| Lấy đúng luật của việc | Code đưa đủ luật mọi việc. Cây rất lớn thì AI chọn, code thêm việc có tên hoặc từ khoá nằm trong lời bạn |
 | Luật dưới không được nới luật trên | So hạn mức có số (tối đa, tối thiểu), báo lúc duyệt và lúc làm |
 | Dặn nhớ, nhờ nạp thì phải ghi | Chưa có bản nháp thì trợ lý bị bắt làm lại hoặc nói rõ là chưa lưu |
 | Nói đã gửi thì phải gửi thật | Đối chiếu với nhật ký |
@@ -166,7 +164,7 @@ Bản cũ có `tri-thuc/`, `viec/`, `bai-hoc.md` hoặc `luat/` thì bộ cài t
 
 ## Thêm skill
 
-1. **Nhờ trợ lý viết:** "Viết skill cho việc ...". Nó soạn theo mẫu, bạn duyệt ở số **2**.
+1. **Nhờ trợ lý viết:** "Viết skill cho việc ...". Nó soạn theo mẫu, bạn bấm đồng ý ngay trong chat.
 2. **Skill tải về** (folder, `.zip` hoặc `.skill`): thả vào **Tha tai lieu vao day**, chọn số **6**, chọn việc dùng nó. Skill là cách làm mà trợ lý sẽ nghe theo, nên chỉ nhận từ nơi bạn tin.
 3. **Skill có sẵn của Claude:** mở trợ lý, gõ `/plugin marketplace add anthropics/skills`, rồi gõ `/plugin` để chọn cài. Dùng được cho mọi việc.
 

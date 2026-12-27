@@ -9,7 +9,7 @@ DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly-ai").resolve()
 # Phần của khung: luôn thay bằng bản mới
 CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-giu/file-quyen.json", "canh-giu/bang-phep",
              "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau", "canh-giu/bo-thu/chung",
-             "canh-giu/mau-skill.md", "cong-viec/CLAUDE.md", "cong-viec/_cong-cu/mo-du-an", "cong-viec/_cong-cu/tra-cuu", "cong-viec/_cong-cu/tinh"]
+             "canh-giu/mau-skill.md", "cong-viec/CLAUDE.md", "cong-viec/_cong-cu/mo-du-an", "cong-viec/_cong-cu/tra-cuu", "cong-viec/_cong-cu/tinh", "cong-viec/_cong-cu/xin-duyet", "cong-viec/_cong-cu/da-lam"]
 # Phần của người dùng: chỉ tạo khi chưa có, không bao giờ ghi đè
 CUA_BAN = ["cong-viec/LUAT.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
 

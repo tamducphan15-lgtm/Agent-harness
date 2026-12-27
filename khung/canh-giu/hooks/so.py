@@ -102,25 +102,50 @@ def soat_so(chu, kho, ty_le={}, so_luong=()):
     return list(dict.fromkeys(d[0] for d in con)), nguon
 
 
+CHU_SO = {"một": 1, "hai": 2, "ba": 3, "bốn": 4, "năm": 5, "sáu": 6, "bảy": 7, "tám": 8, "chín": 9, "mười": 10, "chục": 10, "tá": 12}
+
+
+def tong_don(loi, cau, ty):
+    """Các tổng tiền tính được từ đơn giá trong nguồn của đúng những món được nhắc tới, nhân số lượng người dùng nêu."""
+    nhac = " " + " ".join(re.findall(r"\w+", khong_dau(loi + " " + cau).lower())) + " "
+    gia = {}
+    for p in tep_nguon():
+        for d in chu_luu(p).splitlines()[:3000]:
+            o = [x.strip() for x in d.split("|")] if "|" in d else re.split(r"[:,]", d)
+            ten = next((t for x in o if len(t := " ".join(re.findall(r"\w+", khong_dau(x).lower()))) >= 4 and not t.replace(" ", "").isdigit() and f" {t} " in nhac), None)
+            if ten:
+                gia.setdefault(ten, set()).update(v for x in o for _, vs, _ in cac_so(x) for v in vs if v >= 1000)
+                gia[ten].update(Decimal(x) for x in o if x.isdigit() and int(x) >= 1000)
+    sl = {Decimal(1), *(v for v in moi_so(loi) if 0 < v <= 10000), *(Decimal(n) for t, n in CHU_SO.items() if re.search(rf"(?i)\b{t}\b", loi))}
+    tong = {Decimal(0)}
+    for ds in list(gia.values())[:6]:
+        tong |= {a + n * g for a in tong for g in list(ds)[:6] for n in sl}
+        if len(tong) > 20000:
+            break
+    tong.discard(Decimal(0))
+    return {(t * (100 + dau * p) / 100).normalize() for t in tong for p, dau in {Decimal(0): 1, **ty}.items() if p < 100}
+
+
+def cach_ngay(*chu):
+    """Số ngày giữa các ngày được nhắc tới, kể cả hôm nay."""
+    ds = {bay_gio().date()}
+    for m in re.finditer(r"\b(\d{1,2})[/-](\d{1,2})(?:[/-](20\d\d))?\b", " ".join(chu)):
+        try:
+            ds.add(dt.date(int(m[3] or bay_gio().year), int(m[2]), int(m[1])))
+        except ValueError:
+            pass
+    return {Decimal(abs((a - b).days) + them) for a in ds for b in ds for them in (0, 1)}
+
+
 def doc_chu(p):
     """Chữ trong tệp kết quả, mỗi đoạn hoặc hàng bảng một dòng. None nếu không đọc được loại này."""
-    duoi = p.suffix.lower()
-    if duoi in (".md", ".txt"):
-        return p.read_text(errors="replace")
-    if duoi in (".docx", ".pptx"):
-        with zipfile.ZipFile(p) as z:
-            xml = [i for i in z.infolist() if re.fullmatch(r"word/document\d*\.xml|ppt/slides/slide\d+\.xml", i.filename)]
-            if sum(i.file_size for i in xml) > 50_000_000:
-                return None
-            s = "\n".join(z.read(i).decode("utf-8", "replace") for i in xml)
-        s = re.sub(r"</w:tr>|</a:tr>", "\n", re.sub(r"</w:tc>|</a:tc>", " | ", re.sub(r"</(w|a):p>(?!</\1:tc>)", "\n", s)))
-        return html.unescape(re.sub(r"<[^>]+>", "", s))
+    return doc_dong(p) if p.suffix.lower() in (".md", ".txt", ".docx", ".pptx") else None
 
 
 def tep_nguon():
-    """Tệp chữ mà người dùng đã duyệt: dữ liệu, luật, skill."""
+    """Tệp đọc được chữ mà người dùng đã duyệt: dữ liệu, luật, skill. Đọc bằng chu_luu."""
     ds = [p for n in cac_nut() for p in (n / "LUAT.md", *(n / "_skill").rglob("*"))] + tep_du_lieu()
-    return [p for p in ds if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000]
+    return [p for p in ds if p.is_file() and p.suffix.lower() in DOC_DUOC and p.stat().st_size < 20_000_000]
 
 
 def doc_kho(cac_khoa):
@@ -129,7 +154,7 @@ def doc_kho(cac_khoa):
     cu, moi = doc_json(nho, {}), {}
     for p in tep_nguon():
         ten, moc = str(p.relative_to(AGENT)), p.stat().st_mtime_ns
-        moi[ten] = cu[ten] if ten in cu and cu[ten][0] == moc else [moc, [str(v) for v in moi_so(p.read_text(errors="replace"))]]
+        moi[ten] = cu[ten] if ten in cu and cu[ten][0] == moc else [moc, [str(v) for v in moi_so(chu_luu(p))]]
         for v in moi[ten][1]:
             kho.setdefault(Decimal(v), ten)
     if moi != cu:
@@ -144,7 +169,7 @@ def ty_le():
     """{tỷ lệ: dấu} trong tệp nguồn: thuế, phí thì cộng (1), giảm giá, chiết khấu thì trừ (-1), không rõ thì 0."""
     kq = {}
     for p in tep_nguon():
-        for m in re.finditer(r"([^%\n]{0,40}?)(\d[\d.,]*)\s*%", p.read_text(errors="replace").lower()):
+        for m in re.finditer(r"([^%\n]{0,40}?)(\d[\d.,]*)\s*%", chu_luu(p).lower()):
             tu = re.findall(r"vat|thuế|phí|tăng|giảm|chiết khấu|khuyến mãi", m[1])
             for v in gia_tri(m[2]):
                 kq.setdefault(v, 0 if not tu else 1 if tu[-1] in ("vat", "thuế", "phí", "tăng") else -1)

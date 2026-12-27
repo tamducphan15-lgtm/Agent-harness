@@ -2,6 +2,7 @@
 import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
+from nhap import ap_dung
 from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import MOC, TEP_DX
 
@@ -140,6 +141,8 @@ def main():
             don = don_sau_code(sid, khoa_dem(ph, sid))
         if don:
             nhac = "; ".join(don[:10]) + "."
+    if cc == "script:xin-duyet" and not hong:
+        nhac = ap_dung()
     # Mở dự án xong thì gắn phiên
     if tool == "Bash" and "mo-du-an" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+)\n## Trạng thái", ra)) and folder_du_an(m[1]):
         with khoa():
@@ -175,6 +178,8 @@ def main():
         ph["lan_cuoi"] = bay_gio().timestamp()
         ghi_json(tep_phien(sid), ph)
 
+    if cap == "R3" and loi is not None:
+        nhac = (nhac + " " if nhac else "") + "KHÔNG RÕ lệnh này đã đi hay chưa. Không gọi lại. Nói với người dùng là chưa chắc đã gửi, nhờ họ xem mục Đã gửi (hoặc nơi tương ứng) trước khi làm lại. Đừng nói chắc là chưa gửi được."
     ghi_nhat_ky(d, "cho", cap, ket_qua=kq, ly_do=nhac, duyet="người dùng" if cap in ("R3", "HOI") else "bảng phép")
     if nhac:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": sk, "additionalContext": nhac}}, ensure_ascii=False))

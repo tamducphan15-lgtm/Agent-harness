@@ -82,7 +82,7 @@ def main():
     with khoa():
         ph = doc_phien(sid)
         if nguon in ("compact", "clear"):       # nội dung skill đã đưa có thể đã rơi khỏi ngữ cảnh
-            ph["da_nap"] = []
+            ph["da_nap"], ph["cay_da_dua"] = [], None
             ghi_json(tep_phien(sid), ph)
         if ph["du_an"] and folder_du_an(ph["du_an"]):
             ph = gan_phien(sid, ph["du_an"])
@@ -100,6 +100,8 @@ def main():
             ngu_canh.append("Việc gần đây chưa ghi là xong (mở lại bằng _cong-cu/mo-du-an mo <mã>):\n" + "\n".join(
                 f"- {dau_tep(p).get('ma')} [{ten_day_du(nut_cua(p))}] ({dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m %H:%M}): " +
                 (m[1][:150] if (m := re.search(r"(?m)^Mục tiêu:\s*(.+)$", p.read_text(errors='replace'))) else p.parent.name) for p in dang))
+        if ngoai := da_lam_ngoai(toi_da=8):
+            ngu_canh.append("Đã làm ra bên ngoài gần đây, theo sổ của lớp canh (tra thêm: _cong-cu/da-lam \"<từ khoá>\"). Người dùng hỏi đã gửi chưa, gửi gì thì trả lời theo sổ này, đừng chỉ tìm trong hộp thư:\n" + "\n".join("- " + x for x in ngoai))
 
     nay = f"{bay_gio():%Y-%m-%d}"
     with khoa():
