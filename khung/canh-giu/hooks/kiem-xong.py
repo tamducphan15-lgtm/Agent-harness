@@ -52,7 +52,12 @@ def main():
         f = folder_ho_so(ph["ho_so"])
         if ph["chi_doc"]:
             return
-        vd, nguon = kiem(sid, ph, f, d.get("last_assistant_message") or "")
+        cuoi = d.get("last_assistant_message") or ""
+        ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
+        ghi_json(tep_phien(sid), ph)
+        vd, nguon = kiem(sid, ph, f, cuoi)
+        if chua := skill_chua_mo(ph):
+            vd.insert(0, f"việc này phải theo skill {', '.join(chua)} mà chưa mở. Mở ra, đối chiếu và sửa theo nó; skill rõ ràng không hợp thì bỏ qua")
         # Nguồn của từng số do hook ghi, không lấy từ lời agent
         if f and any(nguon.values()):
             cu = (f / "nguon.md").read_text() if (f / "nguon.md").is_file() and not (f / "nguon.md").is_symlink() else ""

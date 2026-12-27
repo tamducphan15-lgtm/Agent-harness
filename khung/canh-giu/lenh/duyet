@@ -6,14 +6,14 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
 
-NOI_DONG = {"bai-hoc.md": (AGENT / "bai-hoc.md", r"\["), "luat-khoa": (CANH / "luat-khoa", r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$")}
+NOI_DONG = {"luat/cua-toi.md": (AGENT / "luat/cua-toi.md", r"- \S"), "luat/theo-viec.md": (AGENT / "luat/theo-viec.md", r"- [^:]+: \S"), "luat-khoa": (CANH / "luat-khoa", r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$")}
 
 
 def loi(p, den, chu):
     ten = [x.lower() for x in den.parts]
     if p.is_symlink() or not trong(p.resolve(), CHO_DUYET.resolve()):
         return "là symlink"
-    if ".claude" in ten or den.parts[0] not in ("du-lieu", "skill", "luat", "cong-cu", "bai-hoc.md", "luat-khoa"):
+    if ".claude" in ten or den.parts[0] not in ("du-lieu", "skill", "luat", "cong-cu", "luat-khoa"):
         return "đích không hợp lệ"
     if den.parts[0] == "skill" and den.name == "SKILL.md":
         dau = "\n".join(chu or [])
@@ -41,7 +41,7 @@ for p in ds:
         tl = input("[x] xoá, Enter để lại: ").strip().lower()
         if tl == "x": p.unlink()
         continue
-    # Bài học và luật khoá: chỉ thêm dòng mới, không thay cả tệp
+    # Luật và luật khoá: chỉ thêm dòng mới, không thay cả tệp
     if str(den) in NOI_DONG and chu is not None:
         dich, kieu = NOI_DONG[str(den)]
         cu = dich.read_text().splitlines() if dich.exists() else []

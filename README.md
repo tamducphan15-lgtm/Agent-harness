@@ -31,9 +31,19 @@ Mọi thứ nằm trong `tro-ly/Agent`:
 |---|---|---|
 | `du-lieu/` | Sự thật để tra | Bảng giá, chính sách, danh sách khách |
 | `skill/` | Cách làm một việc, theo bước | Báo giá: tra giá, tính chiết khấu, soạn thư |
-| `luat/cua-toi.md` | Điều luôn phải hoặc không được làm | Viết cho khách thì xưng "bên em" |
+| `luat/` | Điều phải hoặc không được làm. `cua-toi.md` cho mọi việc, giữ ngắn. `theo-viec.md` cho từng loại việc, nhiều cũng được | Viết cho khách thì xưng "bên em". Báo giá: chiết khấu tối đa 8% |
 
-Dặn trợ lý điều gì cần nhớ lâu, nó ghi thành **bài học** chờ bạn duyệt ở số **2**. Từ lần sau, phiên nào nó cũng đọc.
+Dặn trợ lý điều gì cần nhớ lâu, nó tự xếp vào đúng ngăn và chờ bạn duyệt ở số **2**.
+
+## Làm sao nó biết cần skill nào, luật nào
+
+Ba lớp, chỉ chạy khi bạn đã có skill hoặc luật theo việc:
+
+1. **Tiếp tân:** một AI nhỏ đọc yêu cầu, chọn skill và luật cần cho việc đó. Không rõ là việc gì thì bảo trợ lý hỏi bạn. Mỗi tin nhắn chậm thêm khoảng 2 giây.
+2. **Trợ lý** nhận đúng phần cần rồi làm.
+3. **Code gác cửa:** skill đã chọn mà chưa mở thì chưa được gửi đi, và bị nhắc trước khi báo xong.
+
+Tiếp tân cũng là AI nên có lúc chọn sai. Bạn có thể gõ thẳng `/ten-skill`. Muốn tắt tiếp tân thì thêm dòng `tiep-tan | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`.
 
 **Khi dặn mãi mà vẫn quên:** khoá bằng code. Trợ lý sẽ đề xuất, bạn duyệt ở số **2**, hoặc tự thêm một dòng vào `canh-giu/luat-khoa`:
 
@@ -59,7 +69,7 @@ Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi 
 
 Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
 
-Bản cũ có `tri-thuc/` và `viec/` thì bộ cài tự chuyển sang ba ngăn trên, bản cũ được cất trong `canh-giu/ban-cu`.
+Bản cũ có `tri-thuc/`, `viec/` hoặc `bai-hoc.md` thì bộ cài tự chuyển sang ba ngăn trên, bản cũ được cất trong `canh-giu/ban-cu`.
 
 ## Dữ liệu nằm ở đâu
 

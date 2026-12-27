@@ -5,7 +5,7 @@ from itertools import accumulate
 from chung import *
 
 DON_VI = {"nghìn": 3, "ngàn": 3, "k": 3, "triệu": 6, "tr": 6, "tỷ": 9, "tỉ": 9}
-MAU = re.compile(r"(?<![\w.,/-])(\d[\d.,]*)(?:\s*(%|nghìn|ngàn|triệu|tỷ|tỉ|tr\b|k\b|ngày|tháng|năm|tuần|km|kg|cm|mm|đồng|đ\b))?", re.I)
+MAU = re.compile(r"(?<![\w.,/-])(\d+(?:[.,]\d+)*)(?:\s*(%|nghìn|ngàn|triệu|tỷ|tỉ|tr\b|k\b|ngày|tháng|năm|tuần|km|kg|cm|mm|đồng|đ\b))?", re.I)
 
 
 def gia_tri(s):
@@ -76,16 +76,18 @@ def tinh_ra(tim, sai, co):
 def soat_so(chu, kho, ty_le=(), so_luong=()):
     """(các số không rõ nguồn, {số: nguồn}). kho: {giá trị: nguồn}. so_luong: các số trong lời người dùng."""
     ds, biet, nguon = cac_so(chu), [*ty_le, *so_luong], {}
+    # Đơn giá trong nguồn nhân số lượng người dùng đưa, có hoặc không cộng thuế, trừ chiết khấu
+    he_so = [(n * (100 + dau * p)) / 100 for n in {Decimal(1), *so_luong} if n > 0 for p in {Decimal(0), *ty_le} for dau in (1, -1) if p < 100]
     for ten, v, sai in ds:
         g = next((x for x in v if x in kho), None)
         if g is None and sai:
             g = next((x for x in kho if any(abs(x - t) <= sai for t in v)), None) if len(kho) < 5000 else None
-        n = next((n for n in so_luong if g is None and n > 1 for x in v if x >= 1000 and (x / n).normalize() in kho), None)
+        n = next((h for h in he_so if g is None and h != 1 for x in v if x >= 1000 and (x / h).normalize() in kho), None)
         if g is not None:
             nguon[ten] = kho[g]
             biet.append(g)
-        elif n:                                  # đơn giá trong nguồn nhân số lượng người dùng đưa, dù câu trả lời không nhắc đơn giá
-            nguon[ten] = "đơn giá trong nguồn nhân số lượng"
+        elif n:
+            nguon[ten] = "tính từ đơn giá trong nguồn"
             biet += list(v)
     biet += [x for x in moi_so(chu, 400) if x < 1000 and x in kho]
     con = [d for d in ds if d[0] not in nguon]
@@ -115,16 +117,21 @@ def doc_chu(p):
         return html.unescape(re.sub(r"<[^>]+>", "", s))
 
 
+def tep_nguon():
+    """Tệp chữ mà người dùng đã duyệt: dữ liệu, luật, skill."""
+    return sorted(p for goc in (DU_LIEU, AGENT / "luat", SKILL) for p in goc.rglob("*") if p.is_file()
+                  and p.suffix.lower() in (".md", ".txt", ".csv") and p.name != "_mau.md" and p.stat().st_size < 5_000_000)
+
+
 def doc_kho(cac_khoa):
-    """Kho số của việc này: lời người dùng, kết quả công cụ, và mọi tệp chữ trong du-lieu/."""
+    """Kho số của việc này: lời người dùng, kết quả công cụ, và mọi tệp người dùng đã duyệt."""
     kho, nho = {}, LOGS / "so" / "du-lieu.json"
     cu, moi = doc_json(nho, {}), {}
-    for p in sorted(DU_LIEU.rglob("*")):
-        if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000:
-            ten, moc = str(p.relative_to(AGENT)), p.stat().st_mtime_ns
-            moi[ten] = cu[ten] if ten in cu and cu[ten][0] == moc else [moc, [str(v) for v in moi_so(p.read_text(errors="replace"))]]
-            for v in moi[ten][1]:
-                kho.setdefault(Decimal(v), ten)
+    for p in tep_nguon():
+        ten, moc = str(p.relative_to(AGENT)), p.stat().st_mtime_ns
+        moi[ten] = cu[ten] if ten in cu and cu[ten][0] == moc else [moc, [str(v) for v in moi_so(p.read_text(errors="replace"))]]
+        for v in moi[ten][1]:
+            kho.setdefault(Decimal(v), ten)
     if moi != cu:
         ghi_json(nho, moi)
     for k in filter(None, cac_khoa):
@@ -134,12 +141,11 @@ def doc_kho(cac_khoa):
 
 
 def ty_le():
-    """Các tỷ lệ phần trăm trong du-lieu/ (thuế, chiết khấu), để tính lại được cả khi tệp không ghi ra tỷ lệ."""
+    """Các tỷ lệ phần trăm trong tệp nguồn (thuế, chiết khấu), để tính lại được cả khi tệp không ghi ra tỷ lệ."""
     kq = set()
-    for p in DU_LIEU.rglob("*"):
-        if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000:
-            for s in re.findall(r"(\d[\d.,]*)\s*%", p.read_text(errors="replace")):
-                kq |= gia_tri(s)
+    for p in tep_nguon():
+        for s in re.findall(r"(\d[\d.,]*)\s*%", p.read_text(errors="replace")):
+            kq |= gia_tri(s)
     return list(kq)[:20]
 
 

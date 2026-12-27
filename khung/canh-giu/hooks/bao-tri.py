@@ -21,9 +21,7 @@ def luu_git(canh_bao):
 def nguong(cb, nay):
     n = len((AGENT / "CLAUDE.md").read_text().splitlines())
     n += len((AGENT / "luat" / "cua-toi.md").read_text().splitlines()) if (AGENT / "luat" / "cua-toi.md").exists() else 0
-    if n > 100: cb.append(f"luật {n} dòng, quá 100: AI dễ bỏ sót. Chuyển bớt thành skill hoặc luật khoá")
-    n = sum(d.startswith("[") for d in (AGENT / "bai-hoc.md").read_text().splitlines())
-    if n > 30: cb.append(f"bai-hoc.md {n} mục, quá 30: chuyển bớt thành luật hoặc skill")
+    if n > 100: cb.append(f"luật {n} dòng, quá 100: AI dễ bỏ sót. Chuyển bớt sang luat/theo-viec.md, skill hoặc luật khoá")
     cu = [p.name for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep" and time.time() - p.stat().st_mtime > 14 * 86400]
     if cu: cb.append(f"cho-duyet/ có {len(cu)} mục quá 14 ngày")
     la = [str(p.relative_to(AGENT)) for p in HO_SO.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
@@ -51,9 +49,6 @@ def nguong(cb, nay):
 def hang_thang(cb, nay):
     qua = [p.stem for p in DU_LIEU.rglob("*.md") if (dau_tep(p).get("han-ra") or "9") < nay]
     if qua: cb.append("dữ liệu quá hạn rà: " + ", ".join(sorted(qua)[:10]))
-    het = sum(1 for d in (AGENT / "bai-hoc.md").read_text().splitlines()
-              if d.startswith("[") and (m := re.search(r"hạn (\d{4}-\d\d-\d\d)", d)) and m[1] < nay)
-    if het: cb.append(f"{het} bài học hết hạn")
     nk = [p for p in NHAT_KY.glob("*.jsonl") if p.stem < nay][-30:]
     if len(nk) >= 20:
         chu = "".join(p.read_text() for p in nk)
@@ -89,8 +84,6 @@ def main():
         else:
             ghi_json(tep_phien(sid), ph)
     ngu_canh = [f"Bây giờ là {bay_gio():%H:%M %Y-%m-%d}."]
-    if bai := bai_hoc():
-        ngu_canh.append("Bài học người dùng đã duyệt, làm theo:\n" + "\n".join(f"- {re.sub(r'^.[^]]*. *', '', d)}" for d in bai))
     if ph["ho_so"] and folder_ho_so(ph["ho_so"]) and nguon in ("compact", "resume"):      # 1
         if ph["chi_doc"]:
             ngu_canh.append("Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC.")

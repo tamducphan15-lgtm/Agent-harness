@@ -19,7 +19,7 @@ def loi_ghi(p, f):
         return f"{p.name} do hook ghi, agent không được sửa"
     if not (trong(p, CHO_DUYET) or (f and trong(p, f))):
         return "chỉ được ghi trong " + (f"{f.relative_to(AGENT)}/" if f else "hồ sơ") + \
-            " và cho-duyet/. Muốn sửa luật, skill, dữ liệu, bài học thì đặt bản nháp vào cho-duyet/ theo đúng cây thư mục"
+            " và cho-duyet/. Muốn sửa luật, skill, dữ liệu thì đặt bản nháp vào cho-duyet/ theo đúng cây thư mục"
 
 
 def loi_doc(d, tool, inp):
@@ -130,6 +130,8 @@ def quyet(d):
         return None, None, cap, None, None
 
     # 6. Việc R2, R3
+    if chua := skill_chua_mo(ph):
+        return chan(f"việc này phải theo skill {', '.join(chua)} mà chưa mở. Mở bằng công cụ Skill, soát lại nội dung theo nó rồi gọi lại")
     if not nhat_ky_ghi_duoc():
         return chan("không ghi được nhật ký nên không làm việc R2, R3")
     k, da, nhan = ma_bam([tool, inp]), doc_json(LOGS / "da-chay.json", {}), nguoi_nhan(inp)

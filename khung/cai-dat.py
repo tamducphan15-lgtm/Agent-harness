@@ -11,7 +11,7 @@ CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-
              "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau", "canh-giu/bo-thu/chung",
              "Agent/CLAUDE.md", "Agent/skill/_mau.md", "Agent/cong-cu/mo-ho-so", "Agent/cong-cu/tra-cuu", "Agent/cong-cu/tinh"]
 # Phần của người dùng: chỉ tạo khi chưa có, không bao giờ ghi đè
-CUA_BAN = ["Agent/luat/cua-toi.md", "Agent/bai-hoc.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
+CUA_BAN = ["Agent/luat/cua-toi.md", "Agent/luat/theo-viec.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
 
 if str(DICH).startswith("/mnt/") or KHUNG in (DICH, *DICH.parents):
     sys.exit(f"Không đặt trợ lý ở {DICH} được.")
@@ -108,6 +108,29 @@ if cu:
             f.write("\n".join(phep) + "\n")
     print("Đã chuyển sang cách sắp mới: " + ", ".join(bao) + (f"; {len(them)} dòng luật bạn tự thêm sang luat/cua-toi.md" if them else "") +
           (f"; {len(phep)} dòng quyền sang bang-phep-cua-toi" if phep else "") + f". Bản cũ cất ở {cat}")
+# Sổ bài học của bản cũ: chuyển các dòng còn hạn sang luật
+so = DICH / "Agent" / "bai-hoc.md"
+if so.exists():
+    nay, luat = f"{datetime.now():%Y-%m-%d}", []
+    for d in so.read_text().splitlines():
+        if m := re.match(r"\[([^\]]*)\]\s*(.+)", d):
+            han = re.search(r"hạn (\d{4}-\d\d-\d\d)", m[1])
+            if not han or han[1] >= nay:
+                luat.append(f"- {m[2]}" + (f" (tới hết {han[1]})" if han else ""))
+    if luat:
+        with open(DICH / "Agent/luat/cua-toi.md", "a") as f:
+            f.write("\n".join(["", *luat]) + "\n")
+    cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
+    cat.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(so), str(cat / "bai-hoc.md"))
+    print(f"Đã chuyển {len(luat)} bài học sang luat/cua-toi.md. Bản cũ cất ở {cat}")
+nhap = DICH / "Agent" / "cho-duyet" / "bai-hoc.md"       # bài học đang chờ duyệt
+if nhap.exists():
+    moi_ = [f"- {m[1]}" for d in nhap.read_text().splitlines() if (m := re.match(r"\[[^\]]*\]\s*(.+)", d))]
+    (nhap.parent / "luat").mkdir(exist_ok=True)
+    with open(nhap.parent / "luat" / "cua-toi.md", "a") as f:
+        f.write("\n".join(moi_) + "\n")
+    nhap.unlink()
 for x in ("ho-so", "cho-duyet", "du-lieu", ".claude"):
     (DICH / "Agent" / x).mkdir(parents=True, exist_ok=True)
 noi = DICH / "Agent" / ".claude" / "skills"     # Claude Code tự nhận skill qua folder này

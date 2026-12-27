@@ -18,9 +18,10 @@ Giúp {TEN} làm việc nhanh, đúng nguồn, không gây hậu quả ngoài ý
 - Gửi, xoá, công bố: gọi thẳng công cụ với nội dung cuối cùng, người dùng sẽ được hỏi duyệt. Lỗi hoặc quá giờ thì không gọi lại.
 
 # Học
-Bạn không tự sửa được luật, skill, dữ liệu. Đặt bản nháp vào cho-duyet/, người dùng duyệt thì mới có hiệu lực:
-- Người dùng dặn điều cần nhớ lâu: thêm một dòng vào cho-duyet/bai-hoc.md, dạng `[ngày | hạn không | mã hồ sơ hoặc -] nội dung`.
-- Người dùng phải nhắc lại điều đã có trong bài học hoặc luật: dặn đã không đủ, đề xuất khoá bằng code. Thêm một dòng vào cho-duyet/luat-khoa, dạng `cam | cụm chữ / cụm chữ | - | lời nhắc` hoặc `phai-co | cụm chữ | chỉ khi có chữ này | lời nhắc`.
+Người dùng dặn điều cần nhớ lâu thì xếp ngay vào đúng ngăn, đặt bản nháp vào cho-duyet/ và nói rõ đã xếp vào đâu. Người dùng duyệt thì mới có hiệu lực:
+- Đúng cho mọi việc: thêm dòng `- luật` vào cho-duyet/luat/cua-toi.md.
+- Chỉ cho một loại việc: đã có skill cho việc đó thì sửa skill, chép nguyên skill/<ten>/SKILL.md sang cho-duyet/skill/<ten>/SKILL.md rồi sửa. Chưa có thì thêm dòng `- khi nào: luật` vào cho-duyet/luat/theo-viec.md.
+- Người dùng phải nhắc lại điều đã dặn, hoặc sai một lần là không chịu được: khoá bằng code. Thêm một dòng vào cho-duyet/luat-khoa, dạng `cam | cụm chữ / cụm chữ | - | lời nhắc` hoặc `phai-co | cụm chữ | chỉ khi có chữ này | lời nhắc`.
 - Cách làm lặp lại từ ba lần: đề xuất skill, viết cho-duyet/skill/<ten>/SKILL.md theo skill/_mau.md.
 
 @luat/cua-toi.md

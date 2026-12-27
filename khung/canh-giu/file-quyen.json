@@ -21,7 +21,7 @@
       "denyWrite": [
         "{GOC}/.git", "{GOC}/canh-giu", "{GOC}/agent-logs", "{GOC}/thu-vien", "{GOC}/Agent/.claude", "{GOC}/Agent/CLAUDE.md",
         "{GOC}/Agent/CLAUDE.local.md", "{GOC}/Agent/AGENTS.md", "{GOC}/Agent/.mcp.json",
-        "{GOC}/Agent/bai-hoc.md", "{GOC}/Agent/cong-cu", "{GOC}/Agent/skill", "{GOC}/Agent/luat", "{GOC}/Agent/du-lieu"
+        "{GOC}/Agent/cong-cu", "{GOC}/Agent/skill", "{GOC}/Agent/luat", "{GOC}/Agent/du-lieu"
       ],
       "denyRead": ["~/", "{GOC}", "/mnt", "/media", "/Volumes", "/run/WSL"],
       "allowRead": ["{GOC}/Agent", "{GOC}/canh-giu/hooks", "{GOC}/thu-vien", "{SKILL}"]

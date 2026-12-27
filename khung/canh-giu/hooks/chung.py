@@ -85,7 +85,7 @@ def tep_dem(ma):
 
 
 def doc_phien(sid):
-    return {"ho_so": None, "skill": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, **doc_json(tep_phien(sid), {})}
+    return {"ho_so": None, "skill": [], "can": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, **doc_json(tep_phien(sid), {})}
 
 
 def khoa_dem(ph, sid):
@@ -150,6 +150,11 @@ def dung_skill(sid, ten):
     if re.fullmatch(r"[\w-]+", ten) and (SKILL / ten / "SKILL.md").is_file() and ten not in ph["skill"]:
         ph["skill"] = [*ph["skill"], ten]
         ghi_json(tep_phien(sid), ph)
+
+
+def skill_chua_mo(ph):
+    """Skill mà tiếp tân đã chọn cho yêu cầu này nhưng chưa được mở."""
+    return [s for s in ph["can"] if s not in ph["skill"] and (SKILL / s / "SKILL.md").is_file()]
 
 
 def tao_ho_so(ten, muc_tieu=""):
@@ -397,13 +402,6 @@ def tao_muc_luc():
     ghi_tep(HO_SO / "so-ho-so.csv", f.getvalue())
 
 
-def bai_hoc():
-    """Bài học còn hạn."""
-    nay = f"{bay_gio():%Y-%m-%d}"
-    return [d for d in (AGENT / "bai-hoc.md").read_text().splitlines()
-            if d.startswith("[") and not ((m := re.search(r"hạn (\d{4}-\d\d-\d\d)", d)) and m[1] < nay)]
-
-
 def in_ho_so(ma):
     f = folder_ho_so(ma)
     return f"## Trạng thái: {f.relative_to(AGENT)}/trang-thai.md\n" + (f / "trang-thai.md").read_text().strip()
@@ -537,5 +535,5 @@ def cau_hinh_hook(goc):
         return [{"matcher": matcher, **x} if matcher else x]
     return {"PreToolUse": h("chan", "*", onFailure="block"),
             "PostToolUse": h("ghi-vet", "*"), "PostToolUseFailure": h("ghi-vet", "*"),
-            "UserPromptSubmit": h("ghi-vet"), "SubagentStart": h("ghi-vet"), "SubagentStop": h("ghi-vet"),
+            "UserPromptSubmit": h("ghi-vet") + h("tiep-tan"), "SubagentStart": h("ghi-vet"), "SubagentStop": h("ghi-vet"),
             "Stop": h("kiem-xong"), "SessionStart": h("bao-tri", timeout=60), "SessionEnd": h("bao-tri")}

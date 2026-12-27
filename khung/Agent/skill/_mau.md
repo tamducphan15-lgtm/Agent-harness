@@ -1,6 +1,6 @@
 ---
 name: ten-skill
-description: Dùng khi người dùng nhờ ... (viết rõ lúc nào cần, Claude dựa vào câu này để tự mở)
+description: Dùng khi người dùng nhờ ... (viết rõ lúc nào cần, trợ lý dựa vào câu này để tự mở)
 ---
 Mục tiêu:
 Cần có đầu vào:
