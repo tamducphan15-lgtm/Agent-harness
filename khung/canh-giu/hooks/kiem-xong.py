@@ -6,6 +6,28 @@ from giu_cay import nhan_du_an
 from sap_xep import goi_neu_can
 
 
+DAN_NHO = re.compile(r"(?i)nhớ giúp|nhớ nhé|nhớ nha|nhớ dùm|ghi nhớ|\btừ giờ\b|\btừ nay\b|\blần sau (?:thì|nhớ|đừng|phải)|đừng bao giờ|\bnạp\b|lưu (?:lại )?(?:vào|làm) (?:kho|dữ liệu)|thay (?:bảng|bản|tệp|file) cũ")
+NOI_DA_LAM = re.compile(r"(?im)(?:^|[.!?:]\s+|\b(?:mình|em|tôi)\s+)\W*(?:đã|vừa)\s+(?:gửi (?:thư|mail|email|tin|báo giá|đi|cho)|đặt lịch|tạo lịch|đăng bài|chuyển tiếp|xoá (?:thư|mail|email|lịch)|xóa (?:thư|mail|email|lịch))")
+
+
+def loi_hua(sid, ph, cuoi):
+    """Điều AI nói là đã làm hoặc phải làm, mà code không thấy dấu vết."""
+    vd, dan = [], ph["de_bai"][-1][1] if ph["de_bai"] else ""
+    chinh = "\n".join(d for d in cuoi.splitlines() if not d.lstrip().startswith(">"))
+    if DAN_NHO.search(dan) and "?" not in chinh:
+        moi = [p for p in CHO_DUYET.rglob("*") if p.is_file() and p.name not in (".gitkeep", "chuyen-thu-thu", "chuyen-cay") and p.stat().st_ctime >= ph["luot"] - 1] if CHO_DUYET.is_dir() else []
+        if not moi:
+            vd.append("người dùng dặn điều cần nhớ lâu hoặc nhờ nạp dữ liệu, nhưng chưa có bản nháp nào trong _cho-duyet/. Đặt bản nháp vào đó, nếu không cần thì nói rõ là chưa lưu lâu dài")
+    if NOI_DA_LAM.search(chinh):
+        ngoai = False
+        for p in sorted(NHAT_KY.glob("*.jsonl"))[-2:]:
+            with open(p, errors="replace") as t:
+                ngoai = ngoai or any(f'"phien": "{sid}"' in d and '"su_kien": "PostToolUse"' in d and re.search(r'"cap": "R[23]"', d) for d in t)
+        if not ngoai:
+            vd.append("câu trả lời nói đã gửi, đặt lịch hoặc xoá, nhưng không có lệnh nào như vậy chạy thành công trong cuộc trò chuyện này. Nói lại cho đúng sự thật")
+    return vd
+
+
 def kiem(sid, ph, f, cuoi):
     """(các vấn đề, {tệp: {số: nguồn}})."""
     vd, nguon, kho = [], {}, doc_kho([sid, ph["du_an"]])
@@ -27,8 +49,13 @@ def kiem(sid, ph, f, cuoi):
         for ten in ds:
             for v in moi_so(ten):
                 kho.setdefault(v, "tệp kết quả")
-    if la := soat_so(cuoi, kho, ty_le(), nho)[0]:
+    la, tu = soat_so(cuoi, kho, ty_le(), nho)
+    if la:
         vd.append(f"câu trả lời có số chưa rõ nguồn: {', '.join(la[:12])}")
+    nghi = [x for x in tep_nghi() if x in tu.values() or Path(x).name in cuoi]
+    if nghi and not re.search(r"(?i)nghi|lỗi thời|bản cũ|bảng cũ|đã cũ|trùng|xác nhận|bản nào|hết hiệu lực", cuoi):
+        vd.append("câu trả lời dùng tệp đang nghi trùng hoặc lỗi thời mà không nói cho người dùng: " + ", ".join(nghi[:4]))
+    vd += loi_hua(sid, ph, cuoi)
     # Đoạn trích trong câu trả lời thường là bản nháp gửi khách
     vd += [f"đoạn nháp phạm luật: {x}" for x in soat_luat("\n".join(d.lstrip("> ") for d in cuoi.splitlines() if d.lstrip().startswith(">")))]
     # Tệp được nhắc như kết quả mà không có thật

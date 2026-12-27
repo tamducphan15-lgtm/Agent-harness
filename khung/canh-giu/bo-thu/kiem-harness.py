@@ -483,7 +483,7 @@ try:
     thu_thu({"dong": [{"lam": "chuyen | du-an/_la/c.md | du-an/_kho/c.md", "vi": ""}, {"lam": "ngan | du-an/_moi | Mới | x", "vi": ""}]})
     dx = DX.read_text()
     la("hộc và ngăn không lẫn nhau", ("chuyen | du-an/skills | du-an/_skill" in dx, "chuyen | du-an/_skills | du-an/_skill" in dx, "chuyen | du-an/_la | du-an/la" in dx, "_kho" in dx, "_moi" in dx,
-        duyet_("x").stderr), (True, True, True, False, False, ""))
+        duyet_("x", "", "").stderr), (True, True, True, False, False, ""))
     shutil.rmtree(AG / "du-an")
 
     # Tên việc: người dùng đặt, code đổi thành tên folder
@@ -556,6 +556,79 @@ try:
     la("sắp cây: tệp trùng về ngăn thật, folder rỗng thì bỏ", ((BH / "gia-si.md").exists(), (AG / "_du-lieu/gia-si.md").exists(), (AG / "Data").exists(), (AG / "tiep-thi/luat.txt").exists(), "KHÔNG LÀM" in d.stdout, d.stderr), (True, False, False, False, False, ""))
     la("trợ lý không tự ghi vào folder thả", chan("Write", {"file_path": "_tha-vao-day/a.md"})[0], "deny")
     shutil.rmtree(THA); THA.mkdir()
+
+    # ---------- Code đỡ phần AI có thể sai ----------
+    for q in (AG / "_cho-duyet").iterdir():
+        shutil.rmtree(q) if q.is_dir() else q.unlink()
+    (tam / "agent-logs/giu.json").unlink(missing_ok=True)
+    la("luật con nới luật cha: code thấy", [bool(chung.luat_noi(["Giảm giá tối đa 8%"], x)) for x in ("Khách sỉ giảm tối đa 12%", "Khách sỉ giảm tối đa 5%", "Giao hàng tối đa 12 ngày", "Bài viết tối đa 120 chữ")], [True, False, False, False])
+    la("chọn ngăn theo từ khoá, cả gõ không dấu", [[chung.ma_nut(n) for n in chung.theo_tu_khoa(x)] for x in ("Soạn báo giá cho anh Khoa", "soan bao gia cho anh khoa", "trời đẹp quá")], [["ban-hang/bao-gia"], ["ban-hang/bao-gia"], []])
+    la("AI chọn ngăn bị hỏng thì code vẫn đưa luật", (tiep("Soạn báo giá cho anh Khoa", "hỏng", sid="cd1"), tiep("Soạn báo giá cho anh Khoa", '{"viec": ["cham-soc"]}', sid="cd2")), lambda q: all("tối đa 8%" in x for x in q))
+    xong = lambda sid, tl: json.dumps(hook("kiem-xong", "Stop", sid=sid, last_assistant_message=tl), ensure_ascii=False)
+    noi("Từ giờ nhớ giúp mình giao hàng trước 9 giờ", sid="cd3")
+    la("dặn nhớ mà AI không ghi nháp thì bị bắt làm lại", xong("cd3", "Mình nhớ rồi nhé."), lambda s: "block" in s and "chưa có bản nháp" in s)
+    noi("Từ giờ nhớ giúp mình giao hàng trước 9 giờ", sid="cd4"); ghi(AG / "_cho-duyet/LUAT.md", "- Giao trước 9 giờ\n")
+    la("dặn nhớ và có bản nháp thì thôi", xong("cd4", "Đã soạn luật, bạn duyệt nhé."), lambda s: "block" not in s)
+    (AG / "_cho-duyet/LUAT.md").unlink()
+    noi("Trả lời khách đi", sid="cd5")
+    la("nói đã gửi mà chưa gửi thì bị bắt nói lại", (xong("cd5", "Mình đã gửi email cho khách."), xong("cd5b", "Khách đã gửi ảnh cho bạn. Mình chưa gửi thư.")), lambda q: "đúng sự thật" in q[0] and "đúng sự thật" not in q[1])
+    cfg = tam / "cfg-thu"
+    kc = lambda: subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/kiem-canh")], capture_output=True, text=True, env={**MOI, "CLAUDE_CONFIG_DIR": str(cfg)})
+    ghi(cfg / "settings.json", '{"disableAllHooks": true, "model": "opus", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "cua-toi"}]}]}}')
+    q1 = kc(); cd = json.loads((cfg / "settings.json").read_text())
+    la("lớp canh bị tắt thì menu bật lại, giữ cài đặt khác", ("đã bật lại" in q1.stdout, "PreToolUse" in cd["hooks"], len(cd["hooks"]["Stop"]), cd["model"], "disableAllHooks" in cd, q1.returncode), (True, True, 2, "opus", False, 0))
+    la("lớp canh còn nguyên thì im", (kc().stdout, kc().returncode), ("", 0))
+    git("add", "-A"); git("commit", "-qm", "canh")
+    (tam / "canh-giu/hooks/chan.py").unlink()
+    CAI2 = (AG / ".claude/settings.local.json").read_text()
+    ghi(AG / ".claude/settings.local.json", CAI2.replace('"allowUnsandboxedCommands": false', '"allowUnsandboxedCommands": true'))
+    la("mất tệp canh, đổi vùng cách ly thì menu sửa lại", (kc().returncode, (tam / "canh-giu/hooks/chan.py").exists(), '"allowUnsandboxedCommands": false' in (AG / ".claude/settings.local.json").read_text()), (0, True, True))
+    goc_chung = (tam / "canh-giu/hooks/so.py").read_text()
+    ghi(tam / "canh-giu/hooks/so.py", "def (:\n")
+    la("lớp canh hỏng không sửa được thì không mở trợ lý", kc().returncode != 0, True)
+    ghi(tam / "canh-giu/hooks/so.py", goc_chung); shutil.rmtree(cfg)
+
+    # Trùng, lỗi thời, không biết cất đâu
+    BG = "Bảng giá nội thất An. Ghế xoay văn phòng {} đồng, bàn làm việc {} đồng, tủ sách năm tầng {} đồng, giá chưa gồm thuế, giao miễn phí nội thành"
+    CS = "Chính sách bảo hành: ghế hai tư tháng, bàn mười hai tháng, khách gửi ảnh lỗi và số phiếu trước khi mang hàng tới cửa hàng"
+    ghi(BH / "bang gia 2024.md", BG.format(1, 2, 3) + " năm 2024"); ghi(BH / "bang gia moi.md", BG.format(1100000, 2500000, 3300000))
+    ghi(AG / "_du-lieu/bao hanh.md", CS); ghi(AG / "cham-soc/_du-lieu/chinh sach.txt", CS)
+    ghi(AG / "_du-lieu/km.md", "Khuyến mãi áp dụng đến hết ngày 01/02/2020 cho mọi khách mua ghế tại cửa hàng"); ghi(AG / "_du-lieu/rieng.md", "Số tài khoản công ty 0123 ngân hàng An, chủ tài khoản Nguyễn An, dùng khi khách hỏi chuyển khoản")
+    thu_thu({"dong": [], "canh_bao": []}); dx = DX.read_text()
+    la("dò trùng và lỗi thời: đủ, không báo nhầm", ("trung | ban-hang/_du-lieu/bang gia 2024.md | ban-hang/_du-lieu/bang gia moi.md" in dx, "bao hanh.md | cham-soc/_du-lieu/chinh sach.txt" in dx, "cu | _du-lieu/km.md" in dx, "rieng.md" in dx), (True, True, True, False))
+    r = tiep("Soạn báo giá cho anh Khoa", '{"viec": ["ban-hang/bao-gia"]}', sid="cd6")
+    la("tệp đang nghi thì trợ lý được báo", r, lambda s: "bang gia 2024.md (ĐANG NGHI" in s)
+    la("dùng tệp đang nghi mà im thì bị nhắc", (xong("cd6", "Lấy theo bang gia 2024.md nhé."), xong("cd6b", "Lấy theo bang gia 2024.md, bảng này có thể đã cũ.")), lambda q: "đang nghi trùng" in q[0] and "đang nghi trùng" not in q[1])
+    so_nghi = lambda: sum(x.startswith(("trung", "cu |")) for x in DX.read_text().split("\n")) if DX.exists() else 0
+    n0 = so_nghi()
+    d = duyet_(*[""] * 8)
+    la("nghi trùng: Enter thì giữ nguyên để hỏi sau", (so_nghi(), (BH / "bang gia 2024.md").exists(), d.stderr), (n0, True, ""))
+    thu_tu = [x.split("|") for x in DX.read_text().split("\n") if x.startswith("trung")]
+    tl = ["1" if "2024" in x[1] else "g" for x in thu_tu]
+    d = duyet_(*(["x"] if "! " in DX.read_text() else []), *tl, "1", "", "")
+    la("nghi trùng: cất đúng tệp người dùng chọn, tệp kia còn, bản cất còn", ((BH / "bang gia 2024.md").exists(), (BH / "bang gia moi.md").exists(), (AG / "_du-lieu/bao hanh.md").exists(), (AG / "cham-soc/_du-lieu/chinh sach.txt").exists(), (AG / "_du-lieu/km.md").exists(),
+        len(list((tam / "canh-giu/ban-cu").rglob("bang gia 2024.md"))), d.stderr), (False, True, True, True, False, 1, ""))
+    thu_thu({"dong": [{"lam": "trung | _du-lieu/bao hanh.md | cham-soc/_du-lieu/chinh sach.txt", "vi": "v"}, {"lam": "cu | _du-lieu/rieng.md", "vi": "AI nghi"}], "canh_bao": []}); dx = DX.read_text()
+    la("đã trả lời thì không hỏi lại, AI nghi thêm thì hỏi", ("bao hanh.md" in dx, "# AI nghi\ncu | _du-lieu/rieng.md" in dx), (False, True))
+    DX.unlink()
+    ghi(AG / "_cho-duyet/ban-hang/_du-lieu/gia 2030.md", BG.format(9, 8, 7))
+    d = duyet_1 = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="d\n1\n\n", capture_output=True, text=True)
+    la("nạp từ chat mà giống tệp đang có thì hỏi, cất bản cũ", ("NGHI TRÙNG" in d.stdout, (BH / "gia 2030.md").exists(), (BH / "bang gia moi.md").exists(), d.stderr), (True, True, False, ""))
+    ghi(AG / "_cho-duyet/ban-hang/_du-lieu/gia 2030.md", "Bảng khác hẳn")
+    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="g\n\n", capture_output=True, text=True)
+    la("nạp từ chat trùng tên: giữ cả hai", ((BH / "gia 2030-2.md").exists(), (BH / "gia 2030.md").exists()), (True, True))
+    ghi(AG / "_cho-duyet/_du-lieu/lich xe.md", "Lịch xe tải thứ hai và thứ năm hằng tuần")
+    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="s\nm\nGiao hàng\n\n", capture_output=True, text=True)
+    la("nạp từ chat: đổi chỗ sang việc mới", ((AG / "giao-hang/_du-lieu/lich xe.md").exists(), (AG / "giao-hang/LUAT.md").read_text(), d.stderr), (True, "# Giao hàng\n", ""))
+    ghi(THA / "khong ro.md", "zzz"); thu_thu({"dong": [], "canh_bao": []})
+    n = sum(1 for x in DX.read_text().split("\n") if x.startswith(("!", "trung", "cu |", "chuyen", "ngan")))
+    d = duyet_(*(["x"] if n else []), "d", "m", "Linh tinh", "", "", "")
+    la("không biết cất đâu: hỏi, tạo được việc mới", ((AG / "linh-tinh/_du-lieu/khong ro.md").exists(), list(THA.iterdir()), d.stderr), (True, [], ""))
+    ghi(AG / "_cho-duyet/ban-hang/bao-gia/LUAT.md", "- Chiết khấu khách sỉ tối đa 15%\n")
+    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="x\n" + "\n" * 9, capture_output=True, text=True)
+    la("duyệt luật nới tầng trên thì được cảnh báo", "NỚI HƠN" in d.stdout, True)
+    for q in ("giao-hang", "linh-tinh"): shutil.rmtree(AG / q)
+    DX.unlink(missing_ok=True); git("add", "-A"); git("commit", "-qm", "dọn")
 
     # ---------- Người dùng lỡ tay ----------
     for p in (AG / "_cho-duyet").iterdir():

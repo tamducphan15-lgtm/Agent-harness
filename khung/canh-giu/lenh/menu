@@ -22,7 +22,7 @@ while true; do
 M
   read -rp "Chọn số rồi nhấn Enter: " c || exit 0
   case "$c" in
-    1) (cd "$L/../../cong-viec" && claude) ;;
+    1) if python3 -B "$L/kiem-canh"; then (cd "$L/../../cong-viec" && claude); else echo "LỚP CANH BỊ HỎNG nên chưa mở trợ lý. Hãy chạy lại bộ cài."; fi ;;
     2) "$L/duyet" ;;
     3) "$L/them-cong-cu" ;;
     4) read -rp "Mã dự án (ví dụ DA-0001): " ma; "$L/them-luot" "$ma" ;;

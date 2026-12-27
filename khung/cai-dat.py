@@ -215,27 +215,11 @@ tep_moc.write_text(json.dumps({"ten": moc["ten"], **{x: bam(DICH / x) for x in (
 (DICH / ".gitignore").write_text("agent-logs/\nthu-vien/\nAgent/.claude/\n__pycache__/\ncanh-giu/bo-thu/ket-qua/\n")
 
 sys.path.insert(0, str(DICH / "canh-giu" / "hooks"))
-from chung import AGENT, CANH, THA, bay_gio, cau_hinh_hook, file_quyen, git, noi_skill, tao_muc_luc
+from chung import AGENT, CANH, NHA, THA, bay_gio, file_quyen, gan_hook, git, noi_skill, tao_muc_luc
 
 # Gắn vào Claude Code. Giữ nguyên mọi hook khác, chỉ thay phần của mình.
-nha = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-nha.mkdir(exist_ok=True)
-tep = nha / "settings.json"
-cu = json.loads(tep.read_text()) if tep.exists() and tep.read_text().strip() else {}
-truoc = json.dumps(cu, sort_keys=True)
-if cu.pop("disableAllHooks", None):
-    print("Lưu ý: Claude Code đang tắt mọi hook, đã bật lại vì lớp canh cần hook.")
-hooks = cu.setdefault("hooks", {})
-cua_minh = lambda h: any("/canh-giu/hooks/" in str(x) for y in h.get("hooks", []) for x in y.get("args", []))
-for sk in list(hooks):
-    hooks[sk] = [h for h in hooks[sk] if not cua_minh(h)]
-for sk, h in cau_hinh_hook(DICH).items():
-    hooks.setdefault(sk, []).extend(h)
-cu["hooks"] = {k: v for k, v in hooks.items() if v}
-if json.dumps(cu, sort_keys=True) != truoc:
-    if tep.exists():
-        shutil.copy2(tep, nha / f"settings.json.truoc-tro-ly-{bay_gio():%Y%m%d%H%M%S}")
-    tep.write_text(json.dumps(cu, ensure_ascii=False, indent=2) + "\n")
+nha = NHA
+gan_hook()
 (nha / "agents").mkdir(exist_ok=True)
 shutil.copyfile(CANH / "nguoi-soat.md", nha / "agents" / "nguoi-soat.md")
 tep, quyen = AGENT / ".claude" / "settings.local.json", json.loads(file_quyen(DICH))

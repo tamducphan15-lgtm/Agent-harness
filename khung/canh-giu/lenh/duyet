@@ -6,6 +6,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
 from giu_cay import ANH, MAT, TEP_HOI, chup, giu_cay, khoi_phuc, loi_bao, ta, tra_ve
+from nghi_van import cac_tep, doc_chu, giong_voi, giu_lai, van_dung
 from sap_xep import MOC, TEP_DX, TU_CHOI, buoc, cat_ban_cu, chuyen, co_ten, dau_cay, don_folder_tha, viet_ngan
 
 MAU_KHOA = r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$"
@@ -99,9 +100,102 @@ def co_ngan(x, goi_y="", doi=False):
     return moi
 
 
+noi = lambda x: sach(" > ".join([ten_day_du(AGENT / ngan_cua(x)) if ngan_cua(x) else "Dùng chung", x.split("/")[-1]]))
+duong = lambda p: p.relative_to(AGENT).as_posix()
+
+
+def chon_ngan(them=""):
+    """Người dùng chọn một việc, hoặc tạo việc mới. Trả về đường của ngăn, "d" nếu đồng ý đề xuất, None nếu để lại."""
+    nha = cac_nut()
+    for i, n in enumerate(nha, 1):
+        print(f"  {i}. {'Dùng chung cho mọi việc' if n == AGENT else ten_day_du(n)}")
+    print("  m. Tạo việc mới")
+    c = input(them + "gõ số để chọn ngăn, Enter để lại: ").strip().lower()
+    if c == "m":
+        return co_ngan(f"viec-moi-{len(DOI)}", "Việc mới")
+    return ma_nut(nha[int(c) - 1]) if c.isdigit() and 0 < int(c) <= len(nha) else "d" if c == "d" and them else None
+
+
+def nhac_noi(n, luat):
+    """Báo luật mới nới hơn luật tầng trên."""
+    tren = [y for m in duong_len(n)[:-1] for y in doc_luat(m)[2]]
+    for x in luat:
+        if t := luat_noi(tren, x):
+            print(f"  ⚠ \"{sach(x)}\" NỚI HƠN luật tầng trên \"{sach(t)}\". Duyệt thì trợ lý vẫn theo tầng trên. Muốn đổi thật thì sửa ở tầng trên.")
+
+
+def cat_di(p):
+    print(f"  Đã cất {noi(duong(p))}, còn lưu ở canh-giu/ban-cu.")
+    cat_ban_cu(p)
+    if "cong-viec" not in da:
+        da.append("cong-viec")
+
+
+def chon_cat(ds, them="", mo_ta=lambda p: ""):
+    """In danh sách tệp, hỏi cất tệp nào. Trả về ([tệp cần cất], chữ người dùng gõ)."""
+    for i, p in enumerate(ds, 1):
+        print(f"    {i}. {noi(duong(p))}{mo_ta(p)}\n       {sach(doc_chu(p, 90)) or '(không đọc được chữ bên trong)'}")
+    c = input(f"  Gõ số tệp muốn CẤT ĐI (ví dụ 1 hoặc 1,2), [g] giữ hết{them}, Enter để hỏi lại sau: ").strip().lower()
+    return [ds[int(x) - 1] for x in dict.fromkeys(re.findall(r"\d+", c)) if 0 < int(x) <= len(ds)], c
+
+
+def hoi_giong(moi, tru=None):
+    """Tệp sắp nhận nghi trùng tệp đang có thì hỏi. Trả về "nhan", "bo" hoặc "sau"."""
+    ds = [(p, g) for p, g in giong_voi(moi) if p != tru]
+    if not ds:
+        return "nhan"
+    muc = {p: f"  (giống hệt)" if g == 100 else f"  (giống khoảng {g}%)" for p, g in ds}
+    print(f"\n  NGHI TRÙNG: {sach(moi.name)} giống tệp bạn đang có. Tệp mới: {sach(doc_chu(moi, 90))}")
+    cat, c = chon_cat([p for p, _ in ds], ", [b] bỏ tệp mới", lambda p: muc[p])
+    if c == "b":
+        return "bo"
+    if not cat and c != "g":
+        return "sau"
+    for p in cat:
+        cat_di(p)
+    giu_lai([moi, *(p for p, _ in ds if p.exists())])
+    return "nhan"
+
+
+def hoi_nghi(dong):
+    """Các tệp nghi trùng nhau hoặc lỗi thời. Trả về (có đổi gì không, các dòng để hỏi lại sau)."""
+    doi, con, cu = False, [], []
+    for d, ly in dong:
+        o = [x.strip() for x in d.split("|")]
+        ds = [AGENT / that(x) for x in o[1:]]
+        ds = [p for p in ds if p in co_that and p.is_file()] if (co_that := set(cac_tep())) else []
+        if o[0] == "cu":
+            cu += [(p, ly, d) for p in ds[:1]]
+        elif len(ds) > 1:
+            print(f"\n  NGHI TRÙNG: {len(ds)} tệp này {sach(ly)}.")
+            cat, c = chon_cat(ds)
+            if len(cat) == len(ds):
+                print("  Cần giữ ít nhất một tệp, để hỏi lại sau.")
+                cat, c = [], ""
+            if not cat and c != "g":
+                con.append((d, ly))
+                continue
+            for p in cat:
+                cat_di(p)
+            giu_lai([p for p in ds if p.exists()])
+            doi = True
+    cu = [x for x in cu if x[0].is_file()]
+    if cu:
+        ly_do = {p: ly for p, ly, _ in cu}
+        print(f"\n  NGHI ĐÃ CŨ: {len(cu)} tệp.")
+        cat, c = chon_cat([p for p, _, _ in cu], mo_ta=lambda p: f"  ({sach(ly_do[p])})")
+        if not cat and c != "g":
+            con += [(d, ly) for _, ly, d in cu]
+        else:
+            for p, _, _ in cu:
+                cat_di(p) if p in cat else van_dung(p)
+            doi = True
+    return doi, con
+
+
 def xep_tai_lieu(dong):
     """Tài liệu trong _tha-vao-day/: hỏi người dùng rồi mới chuyển. Trả về (có đổi gì không, các dòng còn để lại)."""
-    nha, goc = cac_nut(), {}
+    goc = {}
     for d, ly in dong:
         o = [x.strip() for x in theo(d).split("|")]
         if (AGENT / o[1]).exists():         # việc chưa được tạo thì coi như chưa biết xếp đâu
@@ -110,7 +204,6 @@ def xep_tai_lieu(dong):
     if not dong:
         return False, []
     ten = lambda x: sach(x.split("/", 1)[1]) + (" (skill)" if (AGENT / x).is_dir() else "")
-    noi = lambda x: sach(" > ".join([ten_day_du(AGENT / ngan_cua(x)) if ngan_cua(x) else "Dùng chung", x.split("/")[-1]]))
     print(f"\n{len(dong)} tài liệu bạn vừa thả vào:")
     for i, (d, ly) in enumerate(dong, 1):
         o = [x.strip() for x in d.split("|")]
@@ -126,14 +219,12 @@ def xep_tai_lieu(dong):
         o = [x.strip() for x in d.split("|")]
         if o[0] == "hoi" or tl == "t" or not buoc(d)[1]:
             print(f"\n{ten(o[1])}" + (f"\n  đề xuất: {'THAY bản cũ, ' if o[0] == 'thay' else ''}{noi(o[2])}" if o[0] != "hoi" else ""))
-            for i, n in enumerate(nha, 1):
-                print(f"  {i}. {'Dùng chung cho mọi việc' if n == AGENT else ten_day_du(n)}")
-            c = input(("[d] đúng, " if o[0] != "hoi" else "") + "gõ số để chọn ngăn, Enter để lại: ").strip().lower()
-            if c.isdigit() and 0 < int(c) <= len(nha):
-                d = f"chuyen | {o[1]} | {(nha[int(c) - 1] / ('_skill' if (AGENT / o[1]).is_dir() else '_du-lieu') / Path(o[1]).name).relative_to(AGENT).as_posix()}"
-            elif c != "d" or o[0] == "hoi":
+            c = chon_ngan("[d] đúng, " if o[0] != "hoi" else "")
+            if c is None:
                 con.append(de_lai)
                 continue
+            if c != "d":
+                d = f"chuyen | {o[1]} | {c + '/' if c else ''}{'_skill' if (AGENT / o[1]).is_dir() else '_du-lieu'}/{Path(o[1]).name}"
         o = [x.strip() for x in d.split("|")]
         dich = AGENT / o[2]
         if o[0] == "chuyen" and not buoc(d)[1] and dich.is_file():
@@ -147,6 +238,13 @@ def xep_tai_lieu(dong):
                 d = f"chuyen | {o[1]} | {dich.with_name(f'{dich.stem}-{i}{dich.suffix}').relative_to(AGENT).as_posix()}"
         elif o[0] == "chuyen" and not buoc(d)[1] and dich.is_dir() and input(f"  Đã có skill {sach(dich.name)} khác. [t] thay bản cũ (bản cũ được cất), Enter để lại: ").strip().lower() == "t":
             cat_ban_cu(dich)
+        if (AGENT / o[1]).is_file() and (kq := hoi_giong(AGENT / o[1], AGENT / d.split("|")[2].strip())) != "nhan":
+            if kq == "bo":
+                cat_ban_cu(AGENT / o[1])
+                print("  Không nhận tệp mới, đã cất ở canh-giu/ban-cu.")
+            else:
+                con.append(de_lai)
+            continue
         if lam := buoc(d)[1]:
             lam()
             doi = True
@@ -209,9 +307,12 @@ def duyet_sap_xep(p, chu):
     la_tha = lambda d: d.split("|")[0].strip() in ("hoi", "chuyen", "thay") and "|" in d and d.split("|")[1].strip().startswith(THA.name + "/")
     con_do = lambda d: d.startswith("!") or d.split("|")[0].strip() == "ngan" or "|" not in d or os.path.lexists(AGENT / that(d.split("|")[1].strip()))
     tha, viec = [x for x in viec if la_tha(x[0])], [x for x in viec if not la_tha(x[0]) and con_do(x[0])]       # thứ đã được dời đi rồi thì thôi
+    la_nghi = lambda x: x[0].split("|")[0].strip() in ("trung", "cu")
+    nghi, viec = [x for x in viec if la_nghi(x)], [x for x in viec if not la_nghi(x)]
     doi, xong = duyet_cay(viec) if viec else (False, True)
     da_xep, con = xep_tai_lieu(tha)         # sau cùng, vì có thể cần ngăn vừa tạo ở trên
-    con += [] if xong else viec
+    da_hoi, con_nghi = hoi_nghi(nghi)
+    doi, con = doi or da_hoi, con + con_nghi + ([] if xong else viec)
     if con:
         ghi_tep(p, "".join((f"# {ly}\n" if ly else "") + d + "\n" for d, ly in con))
     else:
@@ -313,6 +414,8 @@ for p in ds:
             print("Luật đang có ở tầng trên (lớn hơn, đừng để trái):")
             for t, x in tren[:15]:
                 print(f"    [{t}] {x}")
+        if den.name == "LUAT.md":
+            nhac_noi(dich.parent, [d[2:] for d in moi])
         for d in moi:
             print("  +", "".join(c if c.isprintable() else repr(c)[1:-1] for c in d))
         tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
@@ -324,13 +427,46 @@ for p in ds:
         continue
     cu = []
     if chu is None:
-        print(f"(tệp nhị phân, {p.stat().st_size} byte: mở ra xem trước khi duyệt)")
+        print(f"  Nội dung: {sach(doc_chu(p, 500)) or f'(không đọc được, {p.stat().st_size} byte, mở ra xem trước khi duyệt)'}")
+        if dich.is_file():
+            print(f"  Bản đang dùng: {sach(doc_chu(dich, 500))}")
     else:
         cu = dich.read_text().splitlines() if dich.exists() else cu
         # Lộ ký tự điều khiển để nội dung không che được một phần khi in ra màn hình
         for d in difflib.unified_diff(cu, chu, "đang dùng", "đề xuất", lineterm=""):
             print("".join(c if c.isprintable() or c == "\t" else repr(c)[1:-1] for c in d))
-    tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
+    la_du_lieu = "_du-lieu" in den.parts
+    if den.name == "LUAT.md" and chu:
+        nhac_noi(AGENT / ngan_cua(str(den)), [d.strip()[2:] for d in chu if d.strip().startswith("- ")])
+    if la_du_lieu and not dich.exists():
+        tl = input(f"  Sẽ lưu ở: {noi(str(den))}\n[d] duyệt, [s] lưu chỗ khác, [x] bỏ, Enter để lại: ").strip().lower()
+        if tl == "s":
+            c = chon_ngan()
+            if c is None:
+                continue
+            den, tl = Path(c, "_du-lieu", den.name), "d"
+            dich = AGENT / den
+    elif la_du_lieu:
+        tl = input("[d] thay bản đang dùng (bản cũ được cất), [g] giữ cả hai, [x] bỏ, Enter để lại: ").strip().lower()
+    else:
+        tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
+    if la_du_lieu and tl in ("d", "g"):
+        if dich.exists() and tl == "d" and (AGENT / ngan_cua(str(den))).is_dir() and str(p.relative_to(CHO_DUYET)).removesuffix(".de-xuat") != str(den):
+            tl = "g"            # vừa chọn chỗ khác mà ở đó đã có tệp trùng tên: không đè
+        thay = dich if dich.exists() and tl == "d" else None
+        if (kq := hoi_giong(p, dich if dich.exists() else None)) != "nhan":
+            if kq == "bo":
+                p.unlink()
+            continue
+        if thay:
+            cat_di(thay)
+        elif dich.exists():
+            i = 2
+            while dich.with_name(f"{dich.stem}-{i}{dich.suffix}").exists():
+                i += 1
+            den = den.with_name(f"{den.stem}-{i}{den.suffix}")
+            giu_lai([p, dich])
+        tl = "d"
     if tl == "d":
         x, la_luat = ngan_cua(str(den)), den.name == "LUAT.md" and len(den.parts) > 1
         n = co_ngan(x, chu[0][2:] if la_luat else "")

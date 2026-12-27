@@ -665,3 +665,65 @@ def cau_hinh_hook(goc):
             "PostToolUse": h("ghi-vet", "*"), "PostToolUseFailure": h("ghi-vet", "*"),
             "UserPromptSubmit": h("ghi-vet") + h("tiep-tan"), "SubagentStart": h("ghi-vet"), "SubagentStop": h("ghi-vet"),
             "Stop": h("kiem-xong"), "SessionStart": h("bao-tri", timeout=60), "SessionEnd": h("bao-tri")}
+
+
+def gan_hook(goc=GOC):
+    """Gắn lớp canh vào cài đặt Claude Code, giữ nguyên mọi hook khác. Trả về True nếu vừa phải sửa."""
+    NHA.mkdir(exist_ok=True)
+    tep = NHA / "settings.json"
+    cu = json.loads(tep.read_text()) if tep.exists() and tep.read_text().strip() else {}
+    truoc = json.dumps(cu, sort_keys=True)
+    cu.pop("disableAllHooks", None)
+    hooks = cu.setdefault("hooks", {})
+    cua_minh = lambda h: any("/canh-giu/hooks/" in str(x) for y in h.get("hooks", []) for x in y.get("args", []))
+    for sk in list(hooks):
+        hooks[sk] = [h for h in hooks[sk] if not cua_minh(h)]
+    for sk, h in cau_hinh_hook(goc).items():
+        hooks.setdefault(sk, []).extend(h)
+    cu["hooks"] = {k: v for k, v in hooks.items() if v}
+    if json.dumps(cu, sort_keys=True) == truoc:
+        return False
+    if tep.exists():
+        shutil.copy2(tep, NHA / f"settings.json.truoc-tro-ly-{bay_gio():%Y%m%d%H%M%S}")
+    tep.write_text(json.dumps(cu, ensure_ascii=False, indent=2) + "\n")
+    return True
+
+
+# ---------- code đỡ phần AI có thể sai ----------
+HAN_MUC = re.compile(r"(?i)(tối đa|không quá|nhiều nhất|ít nhất|tối thiểu)\s*(?:là\s*)?(\d+(?:[.,]\d+)?)\s*(%|phần trăm|triệu|nghìn|tỷ|ngày|tháng|năm|giờ|phút|lần|chữ|đ\b|đồng)")
+CHU_THUA = set("là và của cho với thì các một những được phải khi có không trong trên dưới này đó tối đa thiểu ít nhiều nhất quá phần trăm triệu nghìn ngày tháng năm giờ phút lần chữ đồng".split())
+
+
+def luat_noi(tren, x):
+    """Luật ở tầng trên mà luật x đang nới ra, ví dụ trên ghi giảm tối đa 8%, x ghi giảm tối đa 12%. Không có thì None."""
+    chu = lambda s: {t for t in re.findall(r"[^\W\d_]+", s.lower()) if t not in CHU_THUA}
+    han = lambda s: [("max" if m[1].lower() in ("tối đa", "không quá", "nhiều nhất") else "min", float(m[2].replace(",", ".")), m[3].lower()) for m in HAN_MUC.finditer(s)]
+    for t in tren:
+        if len(chu(t) & chu(x)) and any(a[0] == b[0] and a[2] == b[2] and (b[1] > a[1] if a[0] == "max" else b[1] < a[1]) for a in han(t) for b in han(x)):
+            return t
+    return None
+
+
+def theo_tu_khoa(loi):
+    """Các ngăn có tên hoặc cụm từ ở dòng Khi nào nằm nguyên trong lời nhắn, cụm dài trước. Dùng khi AI chọn ngăn bị hỏng hay chọn sót."""
+    dau = khong_dau(loi).lower() == loi.lower()         # người dùng gõ không dấu
+    gon = lambda s: " " + " ".join(re.findall(r"\w+", (khong_dau(s) if dau else unicodedata.normalize("NFC", s)).lower())) + " "
+    cau, kq = gon(loi), []
+    for n in cac_nut()[1:]:
+        ten, khi, _ = doc_luat(n)
+        cum = [c for c in (gon(c) for c in [ten, *re.split(r"[,;.:/()]| hoặc | và ", khi)]) if len(c.split()) >= 2 and c in cau]
+        if cum:
+            kq.append((max(map(len, cum)), len(n.parts), n))
+    kq = [n for *_, n in sorted(kq, key=lambda x: (-x[0], -x[1]))]
+    return [n for n in kq if not any(n in m.parents for m in kq)]            # đã có ngăn con thì thôi ngăn cha
+
+
+def tep_nghi():
+    """Tệp dữ liệu đang chờ người dùng xác nhận là trùng hay lỗi thời."""
+    kq = set()
+    for t in ("chuyen", "chuyen-thu-thu"):
+        for d in (CHO_DUYET / t).read_text(errors="replace").splitlines() if (CHO_DUYET / t).is_file() else ():
+            o = [x.strip() for x in d.split("|")]
+            if o[0] in ("trung", "cu"):
+                kq.update(x for x in o[1:] if (AGENT / x).is_file())
+    return kq

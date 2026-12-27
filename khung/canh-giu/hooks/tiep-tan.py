@@ -65,6 +65,9 @@ def main():
     lay = lambda k: [str(x) for x in (chon.get(k) if isinstance(chon.get(k), list) else [chon[k]] if chon.get(k) else [])]
     hoi = str(chon.get("hoi") or "").strip()[:400]
     viec = [] if hoi else [n for n in dict.fromkeys(gan_nhat(x) for x in lay("viec")) if n and n != AGENT][:2]
+    # Code đỡ cho AI: cụm từ của ngăn nằm nguyên trong lời nhắn mà AI chọn sót thì thêm vào. Thừa luật còn hơn thiếu luật
+    if not hoi:
+        viec += [n for n in theo_tu_khoa(d["prompt"]) if not any(n == m or n in m.parents or m in n.parents for m in viec)][:max(0, 3 - len(viec))]
     tren = list(dict.fromkeys(x for n in viec for x in duong_len(n))) or [AGENT]
     co = {k: v for n in tren for k, v in skill_cua(n).items()}
     sk = [] if hoi else [k for k in dict.fromkeys(lay("skill")) if k in co][:3]
@@ -76,11 +79,14 @@ def main():
         ra.append("Việc này thuộc: " + "; ".join(ten_day_du(n) for n in viec) + ".")
         dl = [str(p.relative_to(AGENT)) for n in reversed(tren) for p in tep_du_lieu() if trong(p, n / "_du-lieu") or p.parent == n]
         if dl:
-            ra.append("Dữ liệu của nhánh này: " + ", ".join(dl[:15]) + ". Không thấy ở đây thì tìm cả cây trước khi nói là không có.")
+            nghi = tep_nghi()
+            ra.append("Dữ liệu của nhánh này: " + ", ".join(x + (" (ĐANG NGHI TRÙNG HOẶC LỖI THỜI, người dùng chưa xác nhận: dùng thì phải nói rõ)" if x in nghi else "") for x in dl[:15]) + ". Không thấy ở đây thì tìm cả cây trước khi nói là không có.")
     luat = [(ten_day_du(n), l) for n in tren if n != AGENT and (l := doc_luat(n)[2])]
     if luat:
         ra.append("Luật của người dùng, tầng trên trước. Tầng trên lớn hơn, tầng dưới chỉ được siết thêm. Hai tầng trái nhau thì theo tầng trên và báo người dùng:\n" +
                   "\n".join(f"[{t}]\n" + "\n".join(f"- {x}" for x in l) for t, l in luat))
+    if noi := [f"\"{x}\" ({ten_day_du(n)}) nới hơn \"{t}\"" for n in tren for x in doc_luat(n)[2] if (t := luat_noi([y for m in duong_len(n)[:-1] for y in doc_luat(m)[2]], x))]:
+        ra.append("Code thấy luật tầng dưới nới hơn tầng trên, phải theo tầng trên và báo người dùng: " + "; ".join(noi))
     for k in sk:
         if k in ph["da_nap"]:
             ra.append(f"Vẫn làm theo skill {k} đã đưa ở trên.")

@@ -85,6 +85,10 @@ Bạn không cần biết tài liệu nên nằm ở ngăn nào:
 
 Ảnh và PDF chụp từ giấy thì nó chỉ thấy tên tệp, nên thường sẽ hỏi bạn.
 
+**Nạp ngay lúc chat cũng được:** kéo tệp vào và nói "nạp vào giúp mình". Trợ lý chọn chỗ, chưa chắc thì hỏi, rồi bạn duyệt ở số **2**. Không nói "nạp" thì tệp chỉ dùng cho việc đang làm.
+
+**Nghi trùng hoặc lỗi thời thì hỏi bạn.** Code so nội dung các tài liệu Word, Excel, PowerPoint, PDF, văn bản. Giống nhau từ khoảng 60%, trùng tên gốc, ghi hạn đã qua, hoặc chỉ nhắc tới năm cũ là đưa ra hỏi: cất tệp nào, giữ tệp nào. Tệp cất đi nằm ở `canh-giu/ban-cu`. Trong lúc chưa trả lời, trợ lý dùng tới tệp đó thì phải nói rõ với bạn. Đã bảo giữ thì không hỏi lại, riêng tệp cũ thì một năm sau hỏi lại.
+
 ## Lỡ tay sửa folder thì sao
 
 Bạn cứ mở folder ra xem thoải mái. Mỗi tin nhắn và mỗi lần mở trợ lý, code so cây với lần trước:
@@ -129,6 +133,22 @@ Tiếp tân có lúc chọn sai. Bạn có thể gõ thẳng `/ten-skill`. Luậ
 - **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua".
 
 Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi bạn như bình thường, chọn "đừng hỏi lại" là xong. Kết nối gửi hoặc xoá thì luôn hỏi.
+
+## Điều gì do code giữ
+
+Nguyên tắc nào sai là hỏng việc thì không chỉ trông vào AI:
+
+| Nguyên tắc | Code đỡ thế nào |
+|---|---|
+| Lấy đúng luật của việc | AI chọn ngăn, code thêm ngăn có tên hoặc từ khoá nằm trong lời bạn |
+| Luật dưới không được nới luật trên | So hạn mức có số (tối đa, tối thiểu), báo lúc duyệt và lúc làm |
+| Dặn nhớ, nhờ nạp thì phải ghi | Chưa có bản nháp thì trợ lý bị bắt làm lại hoặc nói rõ là chưa lưu |
+| Nói đã gửi thì phải gửi thật | Đối chiếu với nhật ký |
+| Con số phải có nguồn | Truy từng số về tài liệu, lời bạn hoặc phép tính |
+| Không tự sửa luật, dữ liệu, không tự gửi | Chặn, vùng cách ly, và hỏi bạn |
+| Lớp canh phải đang bật | Mở bằng số **1** là kiểm lại, tắt thì bật lại, hỏng thì không cho mở |
+
+Còn trông vào AI: làm đúng những luật không quy ra số hay từ khoá được (giọng văn, cách ứng xử), và nhận ra hai tài liệu cùng ý nhưng viết khác hẳn nhau. Điều nào sai một lần là không chịu được thì đưa vào `luat-khoa`. Mở thẳng bằng app Claude desktop thì không có bước kiểm lớp canh, nên thỉnh thoảng mở bằng số **1**.
 
 ## Cập nhật khung
 
