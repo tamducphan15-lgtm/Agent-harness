@@ -2,10 +2,10 @@
 # Bảng chọn cho người dùng: mở trợ lý và các việc chỉ người được làm.
 L="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$HOME/.local/bin:$PATH"
-# Lỡ đổi tên folder Agent thì đổi lại
-if [ ! -d "$L/../../Agent" ]; then
+# Lỡ đổi tên folder cong-viec thì đổi lại
+if [ ! -d "$L/../../cong-viec" ]; then
   for d in "$L"/../../*/; do
-    [ -d "$d/_cong-cu" ] && [ -f "$d/CLAUDE.md" ] && mv "$d" "$L/../../Agent" && echo "Đã đổi folder $(basename "$d") về lại tên Agent." && break
+    [ -d "$d/_cong-cu" ] && [ -f "$d/CLAUDE.md" ] && mv "$d" "$L/../../cong-viec" && echo "Đã đổi folder $(basename "$d") về lại tên cong-viec." && break
   done
 fi
 while true; do
@@ -22,11 +22,11 @@ while true; do
 M
   read -rp "Chọn số rồi nhấn Enter: " c || exit 0
   case "$c" in
-    1) (cd "$L/../../Agent" && claude) ;;
+    1) (cd "$L/../../cong-viec" && claude) ;;
     2) "$L/duyet" ;;
     3) "$L/them-cong-cu" ;;
     4) read -rp "Mã dự án (ví dụ DA-0001): " ma; "$L/them-luot" "$ma" ;;
-    5) cd "$L/../../Agent" && { if [ "$(uname)" = Darwin ]; then open .; elif command -v explorer.exe >/dev/null; then explorer.exe .; else xdg-open .; fi; } ;;
+    5) cd "$L/../../cong-viec" && { if [ "$(uname)" = Darwin ]; then open .; elif command -v explorer.exe >/dev/null; then explorer.exe .; else xdg-open .; fi; } ;;
     6) python3 -B "$L/../hooks/sap_xep.py" --hien; "$L/duyet" ;;
     0) exit 0 ;;
   esac

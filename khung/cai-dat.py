@@ -1,22 +1,43 @@
-"""Tạo hoặc cập nhật trợ lý ở ~/tro-ly rồi gắn vào Claude Code. Chạy lại bao nhiêu lần cũng được, không đụng dữ liệu."""
+"""Tạo hoặc cập nhật trợ lý ở ~/tro-ly-ai rồi gắn vào Claude Code. Chạy lại bao nhiêu lần cũng được, không đụng dữ liệu."""
 import hashlib, json, os, re, shlex, shutil, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 sys.dont_write_bytecode = True
 
 KHUNG = Path(__file__).resolve().parent
-DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly").resolve()
+DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly-ai").resolve()
 # Phần của khung: luôn thay bằng bản mới
 CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-giu/file-quyen.json", "canh-giu/bang-phep",
              "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau", "canh-giu/bo-thu/chung",
-             "canh-giu/mau-skill.md", "Agent/CLAUDE.md", "Agent/_cong-cu/mo-du-an", "Agent/_cong-cu/tra-cuu", "Agent/_cong-cu/tinh"]
+             "canh-giu/mau-skill.md", "cong-viec/CLAUDE.md", "cong-viec/_cong-cu/mo-du-an", "cong-viec/_cong-cu/tra-cuu", "cong-viec/_cong-cu/tinh"]
 # Phần của người dùng: chỉ tạo khi chưa có, không bao giờ ghi đè
-CUA_BAN = ["Agent/LUAT.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
+CUA_BAN = ["cong-viec/LUAT.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
 
 if str(DICH).startswith("/mnt/") or KHUNG in (DICH, *DICH.parents):
     sys.exit(f"Không đặt trợ lý ở {DICH} được.")
-moi = not (DICH / "Agent").exists()
-kieu_cu = (DICH / "Agent" / "cong-cu").is_dir()       # bản trước khi các hộc có dấu _
+if DICH.is_dir() and any(DICH.iterdir()) and not (DICH / "canh-giu").is_dir():
+    sys.exit(f"Đã có folder {DICH} nhưng không phải của trợ lý. Đổi tên folder đó rồi cài lại, để không lẫn đồ của bạn.")
+
+
+def doi_ten_folder():
+    """Bản cũ đặt ở ~/tro-ly, đồ của bạn ở Agent/. Nay là ~/tro-ly-ai và cong-viec/. Cuộc trò chuyện cũ của Claude Code đi theo."""
+    cu = Path.home() / "tro-ly"
+    truoc = cu if not os.environ.get("TRO_LY") and (cu / "canh-giu").is_dir() and not cu.is_symlink() and not DICH.exists() else DICH
+    if not (truoc / "Agent" / "CLAUDE.md").is_file() or (truoc / "cong-viec").exists():
+        return
+    (truoc / "Agent").rename(truoc / "cong-viec")
+    if truoc != DICH:
+        truoc.rename(DICH)
+    ma = lambda p: re.sub(r"[^A-Za-z0-9]", "-", str(p))         # cách Claude Code đặt tên folder lưu trò chuyện
+    lich_su = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    if (lich_su / ma(truoc / "Agent")).is_dir() and not (lich_su / ma(DICH / "cong-viec")).exists():
+        (lich_su / ma(truoc / "Agent")).rename(lich_su / ma(DICH / "cong-viec"))
+    print(f"Đã đổi tên: trợ lý nay ở {DICH}, đồ của bạn ở {DICH / 'cong-viec'}.")
+
+
+doi_ten_folder()
+moi = not (DICH / "cong-viec").exists()
+kieu_cu = (DICH / "cong-viec" / "cong-cu").is_dir()       # bản trước khi các hộc có dấu _
 tep_moc = DICH / "canh-giu" / ".ban-mau.json"
 moc = json.loads(tep_moc.read_text()) if tep_moc.exists() else {"ten": None}
 if not moc["ten"]:
@@ -27,7 +48,7 @@ def chuyen_ban_cu():
     """Từ bản có tri-thuc/ và viec/ sang skill, luật, dữ liệu. Phần bạn tự thêm được tách ra tệp của bạn, bản cũ được cất lại."""
     ag, cu = DICH / "Agent", {d.strip() for d in (KHUNG / "mau-cu.txt").read_text().replace("{TEN}", moc["ten"]).splitlines()}
     cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
-    for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep", "Agent/viec"):
+    for x in ("cong-viec/CLAUDE.md", "canh-giu/bang-phep", "cong-viec/viec"):
         if (DICH / x).is_dir():
             shutil.copytree(DICH / x, cat / x)
         elif (DICH / x).exists():
@@ -76,22 +97,22 @@ def chuyen_ban_cu():
     return bao, them, list(dict.fromkeys(phep)), cat
 
 
-cu = chuyen_ban_cu() if any((DICH / "Agent" / x).is_dir() for x in ("tri-thuc", "viec")) else None
+cu = chuyen_ban_cu() if any((DICH / "cong-viec" / x).is_dir() for x in ("tri-thuc", "viec")) else None
 bam = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep"):      # tệp của khung mà bạn lỡ sửa thẳng vào: cất lại trước khi thay
+for x in ("cong-viec/CLAUDE.md", "canh-giu/bang-phep"):      # tệp của khung mà bạn lỡ sửa thẳng vào: cất lại trước khi thay
     if not cu and (DICH / x).exists() and moc.get(x) not in (None, bam(DICH / x)):
         cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}" / x
         cat.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(DICH / x, cat)
         print(f"Bạn đã sửa {x}, tệp này thuộc về khung nên được thay mới. Bản của bạn cất ở {cat}. "
-              f"Phần muốn giữ hãy chép sang {'Agent/LUAT.md' if 'CLAUDE' in x else 'canh-giu/bang-phep-cua-toi'}.")
+              f"Phần muốn giữ hãy chép sang {'cong-viec/LUAT.md' if 'CLAUDE' in x else 'canh-giu/bang-phep-cua-toi'}.")
 for x in CUA_KHUNG:
     a, b = KHUNG / x, DICH / x
     b.parent.mkdir(parents=True, exist_ok=True)
     if a.is_dir():
         shutil.rmtree(b, ignore_errors=True)
         shutil.copytree(a, b, ignore=shutil.ignore_patterns("__pycache__"))
-    elif x == "Agent/CLAUDE.md":
+    elif x == "cong-viec/CLAUDE.md":
         b.write_text(a.read_text().replace("{TEN}", moc["ten"]))
     else:
         shutil.copyfile(a, b)
@@ -102,7 +123,7 @@ for x in CUA_BAN:
 if cu:
     bao, them, phep, cat = cu
     if them:
-        with open(DICH / "Agent/LUAT.md", "a") as f:
+        with open(DICH / "cong-viec/LUAT.md", "a") as f:
             f.write("\n".join(["", *them]) + "\n")
     if phep:
         with open(DICH / "canh-giu/bang-phep-cua-toi", "a") as f:
@@ -110,7 +131,7 @@ if cu:
     print("Đã chuyển sang cách sắp mới: " + ", ".join(bao) + (f"; {len(them)} dòng luật bạn tự thêm sang LUAT.md" if them else "") +
           (f"; {len(phep)} dòng quyền sang bang-phep-cua-toi" if phep else "") + f". Bản cũ cất ở {cat}")
 # Sổ bài học của bản cũ: chuyển các dòng còn hạn sang luật
-so = DICH / "Agent" / "bai-hoc.md"
+so = DICH / "cong-viec" / "bai-hoc.md"
 if so.exists():
     nay, luat = f"{datetime.now():%Y-%m-%d}", []
     for d in so.read_text().splitlines():
@@ -119,19 +140,19 @@ if so.exists():
             if not han or han[1] >= nay:
                 luat.append(f"- {m[2]}" + (f" (tới hết {han[1]})" if han else ""))
     if luat:
-        with open(DICH / "Agent/LUAT.md", "a") as f:
+        with open(DICH / "cong-viec/LUAT.md", "a") as f:
             f.write("\n".join(["", *luat]) + "\n")
     cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
     cat.mkdir(parents=True, exist_ok=True)
     shutil.move(str(so), str(cat / "bai-hoc.md"))
     print(f"Đã chuyển {len(luat)} bài học sang LUAT.md. Bản cũ cất ở {cat}")
-nhap = DICH / "Agent" / "cho-duyet" / "bai-hoc.md"       # bài học đang chờ duyệt
+nhap = DICH / "cong-viec" / "cho-duyet" / "bai-hoc.md"       # bài học đang chờ duyệt
 if nhap.exists():
     with open(nhap.parent / "LUAT.md", "a") as f:
         f.writelines(f"- {m[1]}\n" for d in nhap.read_text().splitlines() if (m := re.match(r"\[[^\]]*\]\s*(.+)", d)))
     nhap.unlink()
 # Folder luat/ của bản cũ: gộp vào LUAT.md ở gốc cây
-for goc in (DICH / "Agent", DICH / "Agent" / "cho-duyet"):
+for goc in (DICH / "cong-viec", DICH / "cong-viec" / "cho-duyet"):
     dong = [d.strip() for x in ("cua-toi.md", "theo-viec.md") if (goc / "luat" / x).exists() for d in (goc / "luat" / x).read_text().splitlines() if d.startswith("- ")]
     if (goc / "luat").is_dir():
         if dong:
@@ -140,8 +161,8 @@ for goc in (DICH / "Agent", DICH / "Agent" / "cho-duyet"):
         cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
         cat.mkdir(parents=True, exist_ok=True)
         shutil.move(str(goc / "luat"), str(cat / f"luat-{goc.name}"))
-        print(f"Đã gộp {len(dong)} luật vào {'LUAT.md' if goc.name == 'Agent' else 'cho-duyet/LUAT.md'}. Muốn xếp chúng vào từng ngăn việc thì nhờ trợ lý: \"Xếp lại luật và skill thành cây việc giúp mình\".")
-(DICH / "Agent" / "skill" / "_mau.md").unlink(missing_ok=True)
+        print(f"Đã gộp {len(dong)} luật vào {'LUAT.md' if goc.name == 'cong-viec' else 'cho-duyet/LUAT.md'}. Muốn xếp chúng vào từng ngăn việc thì nhờ trợ lý: \"Xếp lại luật và skill thành cây việc giúp mình\".")
+(DICH / "cong-viec" / "skill" / "_mau.md").unlink(missing_ok=True)
 
 
 HOC = {"ho-so": "_du-an", "du-lieu": "_du-lieu", "skill": "_skill", "cong-cu": "_cong-cu", "cho-duyet": "_cho-duyet", "tha-vao-day": "_tha-vao-day"}
@@ -167,7 +188,7 @@ def them_gach(n):
 
 
 if kieu_cu:
-    ag = DICH / "Agent"
+    ag = DICH / "cong-viec"
     for x in ("mo-ho-so", "tra-cuu", "tinh"):               # của khung, đã có bản mới
         (ag / "cong-cu" / x).unlink(missing_ok=True)
     (ag / "ho-so" / "so-ho-so.csv").unlink(missing_ok=True)      # sổ này code tự viết lại
@@ -187,10 +208,10 @@ if kieu_cu:
             x["du_an"] = x.pop("ho_so")
             p.write_text(json.dumps(x, ensure_ascii=False, indent=1))
 for x in ("_du-an", "_cho-duyet", "_du-lieu", "_tha-vao-day", ".claude"):
-    (DICH / "Agent" / x).mkdir(parents=True, exist_ok=True)
-for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/_cong-cu").iterdir()]:
+    (DICH / "cong-viec" / x).mkdir(parents=True, exist_ok=True)
+for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "cong-viec/_cong-cu").iterdir()]:
     p.chmod(0o755)
-tep_moc.write_text(json.dumps({"ten": moc["ten"], **{x: bam(DICH / x) for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep")}}, ensure_ascii=False))
+tep_moc.write_text(json.dumps({"ten": moc["ten"], **{x: bam(DICH / x) for x in ("cong-viec/CLAUDE.md", "canh-giu/bang-phep")}}, ensure_ascii=False))
 (DICH / ".gitignore").write_text("agent-logs/\nthu-vien/\nAgent/.claude/\n__pycache__/\ncanh-giu/bo-thu/ket-qua/\n")
 
 sys.path.insert(0, str(DICH / "canh-giu" / "hooks"))

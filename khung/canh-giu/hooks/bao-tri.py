@@ -11,7 +11,7 @@ def luu_git(canh_bao):
     if git("rev-parse", "--git-dir").returncode:
         return canh_bao.append("chưa có git nên không có điểm khôi phục. Chạy lại bộ cài")
     doi = [d[3:].strip('"') for d in git("status", "--porcelain", "-uall").stdout.splitlines()]
-    la = [p for p in doi if not p.startswith("Agent/")]
+    la = [p for p in doi if not p.startswith("cong-viec/")]
     if la:
         canh_bao.append("lớp canh bị đổi ngoài các lệnh của Tro ly: " + ", ".join(la[:10]))
     if doi:
@@ -28,7 +28,7 @@ def nguong(cb, nay):
     la = [str(p.relative_to(AGENT)) for h in cac_du_an() for p in h.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
     if la: cb.append("tệp luật lạ trong dự án: " + ", ".join(la[:5]))
     if not sandbox_con_nguyen():
-        cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại bộ cài")
+        cb.append("cong-viec/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại bộ cài")
 
     # Lỗi hoặc số lần gọi hôm qua gấp đôi mức thường của 7 ngày trước đó
     dem = {}

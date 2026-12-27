@@ -3,7 +3,7 @@ import contextlib, csv, datetime as dt, fcntl, hashlib, io, json, os, re, shutil
 from pathlib import Path
 
 GOC = Path(__file__).resolve().parents[2]
-AGENT, CANH, LOGS = GOC / "Agent", GOC / "canh-giu", GOC / "agent-logs"
+AGENT, CANH, LOGS = GOC / "cong-viec", GOC / "canh-giu", GOC / "agent-logs"
 DU_AN, CHO_DUYET, CONG_CU = AGENT / "_du-an", AGENT / "_cho-duyet", AGENT / "_cong-cu"
 DU_LIEU, NHAT_KY = AGENT / "_du-lieu", LOGS / "nhat-ky"
 NHA = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").resolve()
@@ -42,7 +42,7 @@ def doc_vao():
 
 
 def trong_pham_vi(d):
-    """Chỉ canh các phiên mở trong Agent/. Phiên đã canh thì canh tới cùng, kể cả khi cwd đổi."""
+    """Chỉ canh các phiên mở trong cong-viec/. Phiên đã canh thì canh tới cùng, kể cả khi cwd đổi."""
     if re.fullmatch(r"[\w-]+", d.get("session_id", "")) and tep_phien(d["session_id"]).exists():
         return True
     return any(p and trong(duong_dan(p, "/"), AGENT) for p in (d.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
@@ -50,7 +50,7 @@ def trong_pham_vi(d):
 
 # ---------- cây việc ----------
 # Folder không có dấu _ là một ngăn việc. Folder có dấu _ là hộc chứa đồ: _skill/, _du-lieu/, _du-an/ có ở mọi ngăn,
-# _cong-cu/, _cho-duyet/, _tha-vao-day/ chỉ có ở gốc. Agent/ là ngăn gốc.
+# _cong-cu/, _cho-duyet/, _tha-vao-day/ chỉ có ở gốc. cong-viec/ là ngăn gốc.
 # Vị trí quyết định phạm vi: thứ đặt ở ngăn cha dùng được cho mọi ngăn con.
 THA = AGENT / "_tha-vao-day"          # người dùng thả tài liệu vào đây, thủ thư xếp vào đúng ngăn
 TEN_GIU = {"_du-an", "_cho-duyet", "_du-lieu", "_skill", "_cong-cu", "_tha-vao-day"}
@@ -510,7 +510,7 @@ def in_du_an(ma):
 
 # ---------- chạy code tự do trong sandbox ----------
 def file_quyen(goc):
-    """Nội dung Agent/.claude/settings.local.json cho bản đặt ở goc."""
+    """Nội dung cong-viec/.claude/settings.local.json cho bản đặt ở goc."""
     s = (Path(goc) / "canh-giu" / "file-quyen.json").read_text()
     if Path(goc) == GOC:            # khoá ghi LUAT.md, _skill/, _du-lieu/ của từng ngăn con
         s = s.replace('"{NGAN}"', ", ".join(json.dumps(str(n / x)) for n in cac_nut()[1:] for x in ("LUAT.md", "_skill", "_du-lieu") if (n / x).exists()) or '"{GOC}/.git"')
@@ -538,7 +538,7 @@ def sandbox_con_nguyen():
     return s["enabled"] and s["failIfUnavailable"] and not s["network"]["allowedDomains"] and "*" in s["network"]["deniedDomains"]
 
 
-NOI_CODE = ("Agent", ":(exclude)Agent/.claude", ":(exclude,glob)Agent/**/__pycache__/**")
+NOI_CODE = ("cong-viec", ":(exclude)cong-viec/.claude", ":(exclude,glob)cong-viec/**/__pycache__/**")
 
 
 def luu_truoc_code(khoa_d, f):
@@ -570,7 +570,7 @@ def don_sau_code(sid, khoa_d):
         shutil.copy2(p, dich, follow_symlinks=False) if chep else os.rename(p, dich)
 
     # 1. Symlink trỏ ra ngoài, tệp luật giả, repo con. Làm trước để git không đi lạc
-    co = set(git("ls-files", "-z", "--", "Agent").stdout.split("\0"))
+    co = set(git("ls-files", "-z", "--", "cong-viec").stdout.split("\0"))
     for cha, ds, ts in os.walk(AGENT):
         if Path(cha) == AGENT:
             ds[:] = [d for d in ds if d != ".claude"]

@@ -2,14 +2,14 @@
   "autoMemoryEnabled": false,
   "env": { "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1" },
   "disableAutoMode": "disable",
-  "claudeMdExcludes": ["**/Agent/_du-an/**", "**/Agent/_cho-duyet/**"],
+  "claudeMdExcludes": ["**/cong-viec/_du-an/**", "**/cong-viec/_cho-duyet/**"],
   "permissions": {
     "defaultMode": "default",
     "disableBypassPermissionsMode": "disable",
     "deny": [
       "Edit(/{GOC}/canh-giu/**)",
       "Edit(/{GOC}/agent-logs/**)",
-      "Edit(/{GOC}/Agent/.claude/**)",
+      "Edit(/{GOC}/cong-viec/.claude/**)",
       "Edit(~/.claude/**)"
     ]
   },
@@ -19,13 +19,13 @@
     "allowUnsandboxedCommands": false,
     "filesystem": {
       "denyWrite": [
-        "{GOC}/.git", "{GOC}/canh-giu", "{GOC}/agent-logs", "{GOC}/thu-vien", "{GOC}/Agent/.claude", "{GOC}/Agent/CLAUDE.md",
-        "{GOC}/Agent/CLAUDE.local.md", "{GOC}/Agent/AGENTS.md", "{GOC}/Agent/.mcp.json",
-        "{GOC}/Agent/_cong-cu", "{GOC}/Agent/LUAT.md", "{GOC}/Agent/_tha-vao-day", "{GOC}/Agent/_skill", "{GOC}/Agent/_du-lieu",
+        "{GOC}/.git", "{GOC}/canh-giu", "{GOC}/agent-logs", "{GOC}/thu-vien", "{GOC}/cong-viec/.claude", "{GOC}/cong-viec/CLAUDE.md",
+        "{GOC}/cong-viec/CLAUDE.local.md", "{GOC}/cong-viec/AGENTS.md", "{GOC}/cong-viec/.mcp.json",
+        "{GOC}/cong-viec/_cong-cu", "{GOC}/cong-viec/LUAT.md", "{GOC}/cong-viec/_tha-vao-day", "{GOC}/cong-viec/_skill", "{GOC}/cong-viec/_du-lieu",
         "{NGAN}"
       ],
       "denyRead": ["~/", "{GOC}", "/mnt", "/media", "/Volumes", "/run/WSL"],
-      "allowRead": ["{GOC}/Agent", "{GOC}/canh-giu/hooks", "{GOC}/thu-vien", "{SKILL}"]
+      "allowRead": ["{GOC}/cong-viec", "{GOC}/canh-giu/hooks", "{GOC}/thu-vien", "{SKILL}"]
     },
     "network": { "allowedDomains": [], "deniedDomains": ["*"] }
   }

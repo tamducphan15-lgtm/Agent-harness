@@ -2,7 +2,7 @@
 
 Bộ khung giúp Claude Code làm việc có canh giữ: chỉ dùng công cụ được phép, việc gửi hay xoá phải có bạn duyệt, mọi bước đều được ghi lại.
 
-Repo này **chỉ chứa khung**. Dữ liệu của bạn nằm trong folder `tro-ly` trên máy bạn và không bao giờ được đẩy lên đây.
+Repo này **chỉ chứa khung**. Dữ liệu của bạn nằm trong folder `tro-ly-ai` trên máy bạn và không bao giờ được đẩy lên đây.
 
 ## Cài
 
@@ -19,19 +19,19 @@ Bộ cài tự tải những thứ còn thiếu, hỏi tên bạn, rồi tự th
 
 ## Dùng
 
-Mở biểu tượng **Tro ly** ngoài màn hình (Linux: `~/tro-ly/canh-giu/lenh/menu`), chọn số **1**. Lần đầu Claude sẽ yêu cầu đăng nhập và hỏi có tin folder này không, chọn có.
+Mở biểu tượng **Tro ly** ngoài màn hình (Linux: `~/tro-ly-ai/canh-giu/lenh/menu`), chọn số **1**. Lần đầu Claude sẽ yêu cầu đăng nhập và hỏi có tin folder này không, chọn có.
 
-Mở bằng app Claude desktop: chọn folder `tro-ly/Agent`, chế độ **Manual**. Trên Windows, chọn Ubuntu trong **Other machines** trước.
+Mở bằng app Claude desktop: chọn folder `tro-ly-ai/cong-viec`, chế độ **Manual**. Trên Windows, chọn Ubuntu trong **Other machines** trước.
 
 ## Cây việc
 
-Folder `tro-ly/Agent` là một cây. Nhìn dấu `_` là phân biệt được:
+Folder `tro-ly-ai/cong-viec` là một cây. Nhìn dấu `_` là phân biệt được:
 
 - **Không có `_`**: một việc, ví dụ `ban-hang`. Việc nhỏ nằm trong việc lớn.
 - **Có `_` ở đầu**: hộc chứa đồ của việc đó, tên cố định.
 
 ```
-Agent/
+cong-viec/
 ├─ CLAUDE.md                cách trợ lý vận hành, của khung, bạn không cần sửa
 ├─ LUAT.md                  luật cho mọi việc
 ├─ _tha-vao-day/            thả tài liệu mới vào đây
@@ -75,7 +75,7 @@ Viết thường, không dấu, nối bằng gạch ngang. Nên đặt 1 đến 
 
 Bạn không cần biết tài liệu nên nằm ở ngăn nào:
 
-1. Thả tất cả vào folder **Tha tai lieu vao day** ngoài màn hình (là `tro-ly/Agent/_tha-vao-day`). Word, Excel, PDF, cả folder con đều được.
+1. Thả tất cả vào folder **Tha tai lieu vao day** ngoài màn hình (là `tro-ly-ai/cong-viec/_tha-vao-day`). Word, Excel, PDF, cả folder con đều được.
 2. Mở Tro ly, chọn số **6**. AI đọc phần đầu từng tệp và đề xuất chỗ xếp.
 3. Gõ `d` nếu đúng hết, hoặc `t` để xem từng tệp và chọn ngăn khác. Tệp AI chưa rõ thì luôn hỏi bạn.
 
@@ -134,12 +134,14 @@ Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi 
 
 Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
 
+Bản cũ nằm ở `tro-ly/Agent` thì bộ cài tự đổi thành `tro-ly-ai/cong-viec`. Đóng trợ lý trước khi cài, lần đầu mở lại Claude hỏi có tin folder này không, chọn có.
+
 Bản cũ có `tri-thuc/`, `viec/`, `bai-hoc.md` hoặc `luat/` thì bộ cài tự gộp vào cây, tất cả nằm ở ngăn gốc, bản cũ được cất trong `canh-giu/ban-cu`.
 
 ## Dữ liệu nằm ở đâu
 
-- Mac, Linux: `tro-ly` trong folder người dùng. Windows: biểu tượng **Tai lieu tro ly**.
-- Chỉ có trên máy đó, hai máy không tự đồng bộ. Hỏng ổ cứng là mất, nên thỉnh thoảng chép cả folder `tro-ly` sang ổ ngoài.
+- Mac, Linux: `tro-ly-ai` trong folder người dùng. Windows: biểu tượng **Tai lieu tro ly**.
+- Chỉ có trên máy đó, hai máy không tự đồng bộ. Hỏng ổ cứng là mất, nên thỉnh thoảng chép cả folder `tro-ly-ai` sang ổ ngoài.
 - Xoá nhầm thì lấy lại được, vì mỗi ngày có một điểm khôi phục lưu bằng git ngay trong folder đó.
 
 ## Thêm skill

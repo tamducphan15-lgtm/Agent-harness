@@ -42,12 +42,12 @@ $Sh = New-Object -ComObject WScript.Shell
 $Man = [Environment]::GetFolderPath("Desktop")
 $L = $Sh.CreateShortcut((Join-Path $Man "Tro ly.lnk"))
 $L.TargetPath = "$env:SystemRoot\System32\wsl.exe"
-$L.Arguments = "-d $May -u $Nguoi --cd ~ -- $Nha/tro-ly/canh-giu/lenh/menu"
+$L.Arguments = "-d $May -u $Nguoi --cd ~ -- $Nha/tro-ly-ai/canh-giu/lenh/menu"
 $L.Save()
 $L = $Sh.CreateShortcut((Join-Path $Man "Tai lieu tro ly.lnk"))
-$L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly\Agent"
+$L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly-ai\cong-viec"
 $L.Save()
 $L = $Sh.CreateShortcut((Join-Path $Man "Tha tai lieu vao day.lnk"))
-$L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly\Agent\_tha-vao-day"
+$L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly-ai\cong-viec\_tha-vao-day"
 $L.Save()
 Write-Host "`nXONG. Ngoài màn hình có ba biểu tượng: 'Tro ly' để mở, 'Tha tai lieu vao day' để đưa tài liệu cho trợ lý, 'Tai lieu tro ly' để xem tệp." -ForegroundColor Green

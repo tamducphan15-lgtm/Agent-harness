@@ -94,8 +94,8 @@ def co_ngan(x, goi_y="", doi=False):
         p.write_text("\n".join([f"# {ten}", *(d for d in (p.read_text().splitlines() if p.exists() else []) if not d.startswith("# "))]) + "\n")
         print(f"  Tên việc: {ten}   |   folder: {moi}")
     ghi_doi(x, cu, moi)
-    if "Agent" not in da:
-        da.append("Agent")
+    if "cong-viec" not in da:
+        da.append("cong-viec")
     return moi
 
 
@@ -286,11 +286,11 @@ for p in ds:
         chu = None
     if str(den) == TEP_HOI and chu is not None and not p.is_symlink():
         if duyet_lo_tay(p, chu):
-            da.append("Agent")
+            da.append("cong-viec")
         continue
     if str(den) in ("chuyen", "chuyen-thu-thu") and chu is not None and not p.is_symlink():     # sắp lại cây, làm sau cùng
         if duyet_sap_xep(p, chu):
-            da.append("Agent")
+            da.append("cong-viec")
         continue
     ly = None if str(den) == "luat-khoa" else loi(p, den, chu)
     if ly:
@@ -347,10 +347,10 @@ for p in ds:
 if da:
     tao_muc_luc()
     noi_skill()
-    git("add", "-A", "--", *(x for x in da if x != "Agent" and (GOC / x).exists()), *(["canh-giu/bang-phep-cua-toi"] if DOI else []), *(["canh-giu/ban-cu"] if (CANH / "ban-cu").is_dir() else []), *(["Agent", ":(exclude)Agent/_du-an", ":(exclude)Agent/_cho-duyet"] if "Agent" in da else []), "Agent/_du-lieu/muc-luc.md")
+    git("add", "-A", "--", *(x for x in da if x != "cong-viec" and (GOC / x).exists()), *(["canh-giu/bang-phep-cua-toi"] if DOI else []), *(["canh-giu/ban-cu"] if (CANH / "ban-cu").is_dir() else []), *(["cong-viec", ":(exclude)cong-viec/_du-an", ":(exclude)cong-viec/_cho-duyet"] if "cong-viec" in da else []), "cong-viec/_du-lieu/muc-luc.md")
     r = git("commit", "-qm", "Duyệt: " + ", ".join(da))
     print("Đã duyệt và lưu git." if not r.returncode else f"Đã duyệt nhưng git lỗi: {r.stderr or r.stdout}")
 ghi_json(ANH, chup())
 # Cây vừa được bạn xem mà không đổi gì thì chưa cần rà lại. Vừa sắp lại, hoặc còn tài liệu chưa được đọc, thì rà thêm lần nữa
 con = (CHO_DUYET / TEP_DX).read_text() if (CHO_DUYET / TEP_DX).is_file() else ""
-ghi_json(MOC, {**doc_json(MOC, {}), "dau": None if "Agent" in da or any(p.relative_to(AGENT).as_posix() not in con for p in tep_tha()) else dau_cay(), "so": 0, "tha": 0})
+ghi_json(MOC, {**doc_json(MOC, {}), "dau": None if "cong-viec" in da or any(p.relative_to(AGENT).as_posix() not in con for p in tep_tha()) else dau_cay(), "so": 0, "tha": 0})

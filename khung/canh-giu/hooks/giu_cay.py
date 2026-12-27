@@ -1,4 +1,4 @@
-"""Giữ cây khi người dùng lỡ tay đổi tên, kéo nhầm, xoá nhầm trong folder Agent/.
+"""Giữ cây khi người dùng lỡ tay đổi tên, kéo nhầm, xoá nhầm trong folder cong-viec/.
 So cây với ảnh chụp lần trước (agent-logs/cay.json). Chỉ có một cách sửa đúng thì tự sửa rồi báo. Có thể là cố ý thì hỏi:
 ghi vào _cho-duyet/chuyen-cay, người dùng trả lời ở lệnh duyet. Tệp mất thì lấy lại từ git trên máy này."""
 import fcntl, hashlib, os, re, subprocess, sys
@@ -102,12 +102,13 @@ def tra_ve(a, b):
 def khoi_phuc(tep, moc="HEAD"):
     """Lấy lại các tệp {chỗ cần đặt: chỗ nằm trong bản lưu}. Trả về số tệp đã lấy lại."""
     thieu = {a: b for a, b in tep.items() if not os.path.lexists(AGENT / a) and trong((AGENT / a).resolve(), AGENT)}
-    cung = [a for a, b in thieu.items() if a == b]
+    ten = AGENT.name if not git("cat-file", "-e", f"{moc}:{AGENT.name}").returncode else "Agent"       # bản lưu trước khi folder đổi tên
+    cung = [a for a, b in thieu.items() if a == b and ten == AGENT.name]
     for i in range(0, len(cung), 500):
-        git("checkout", moc, "--", *(f":(literal)Agent/{a}" for a in cung[i:i + 500]))
+        git("checkout", moc, "--", *(f":(literal)cong-viec/{a}" for a in cung[i:i + 500]))
     for a, b in thieu.items():
-        if a != b:
-            q = subprocess.run(["git", "-C", str(GOC), "show", f"{moc}:Agent/{b}"], capture_output=True)
+        if a not in cung:
+            q = subprocess.run(["git", "-C", str(GOC), "show", f"{moc}:{ten}/{b}"], capture_output=True)
             if not q.returncode:
                 (AGENT / a).parent.mkdir(parents=True, exist_ok=True)
                 (AGENT / a).write_bytes(q.stdout)
@@ -184,7 +185,7 @@ def giu_cay_():
             return [], []
         cho_cu = {(k, a) for k, m in doc_json(MAT, {}).items() for a in m["tep"]}
         sua, hoi, goc_cua, o_dia = [], [], {}, [None]        # goc_cua: đường bây giờ -> đường trong bản lưu
-        luu = {t.split("\t", 1)[1][len("Agent/"):]: t.split("\t")[0].split()[2] for t in git("ls-tree", "-r", "-z", "HEAD", "--", "Agent").stdout.split("\0") if t}
+        luu = {t.split("\t", 1)[1][len("cong-viec/"):]: t.split("\t")[0].split()[2] for t in git("ls-tree", "-r", "-z", "HEAD", "--", "cong-viec").stdout.split("\0") if t}
         moc = git("rev-parse", "HEAD").stdout.strip()
         bo = lambda x: [cu.pop(k) for k in list(cu) if k == x or k.startswith(x + "/")]
 
@@ -268,9 +269,9 @@ def giu_cay_():
             CHO_DUYET.mkdir(exist_ok=True)
             ghi_tep(cho, "\n".join(dict.fromkeys(dong)) + "\n")
         nay = chup()
-        if git("status", "--porcelain", "--", "Agent").stdout:        # lưu luôn theo tên bây giờ, để lần sau lỡ xoá còn lấy lại được
-            git("add", "-A", "--", "Agent")
-            git("commit", "-qm", "Lưu thay đổi trong Agent/", "--", "Agent")
+        if git("status", "--porcelain", "--", "cong-viec").stdout:        # lưu luôn theo tên bây giờ, để lần sau lỡ xoá còn lấy lại được
+            git("add", "-A", "--", "cong-viec")
+            git("commit", "-qm", "Lưu thay đổi trong cong-viec/", "--", "cong-viec")
         ghi_json(ANH, nay)
         return sua, [t for t in map(ta, dict.fromkeys(hoi + [f"khoi-phuc | {k}" for k, m in mat.items() if any((k, a) not in cho_cu for a in m["tep"])])) if t]       # chỉ chuyện mới
 

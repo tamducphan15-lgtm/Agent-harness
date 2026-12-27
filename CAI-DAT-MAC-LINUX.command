@@ -67,7 +67,7 @@ $PY -c 'import sys; sys.exit(sys.version_info < (3, 9))' || dung "cần Python t
 $PY khung/cai-dat.py || dung "xem dòng báo lỗi phía trên."
 
 if [ -z "$TRONG_WINDOWS" ]; then
-  if [ "$(uname)" = Darwin ]; then echo "Mở bằng biểu tượng \"Tro ly\" ngoài màn hình."; else echo "Mở bằng lệnh: ${TRO_LY:-~/tro-ly}/canh-giu/lenh/menu"; fi
+  if [ "$(uname)" = Darwin ]; then echo "Mở bằng biểu tượng \"Tro ly\" ngoài màn hình."; else echo "Mở bằng lệnh: ${TRO_LY:-~/tro-ly-ai}/canh-giu/lenh/menu"; fi
   [ -t 0 ] && read -rp "Nhấn Enter để đóng."
 fi
 exit 0

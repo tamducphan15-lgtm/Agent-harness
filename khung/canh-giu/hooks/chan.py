@@ -31,7 +31,7 @@ def loi_doc(d, tool, inp):
     if d.get("agent_type") == "nguoi-soat":
         noi.append(NHAT_KY)
     if not any(trong(p, n) for n in noi):
-        return "chỉ được đọc trong Agent/. Cần tệp ở nơi khác thì nhờ người dùng kéo thả tệp vào ô chat hoặc dán đường dẫn đầy đủ, hook sẽ tự chép vào"
+        return "chỉ được đọc trong cong-viec/. Cần tệp ở nơi khác thì nhờ người dùng kéo thả tệp vào ô chat hoặc dán đường dẫn đầy đủ, hook sẽ tự chép vào"
 
 
 def chu_trong(x):
@@ -92,7 +92,7 @@ def quyet(d):
         return chan(ly)
     if tool in GHI:
         p = duong_dan(tep_cua(inp), cwd)
-        # Tệp mới đặt ở gốc Agent/ hoặc ngoài dự án nào: đưa vào dự án, chưa có thì mở
+        # Tệp mới đặt ở gốc cong-viec/ hoặc ngoài dự án nào: đưa vào dự án, chưa có thì mở
         if tool == "Write" and not p.exists() and p.name.lower() not in TEP_LUAT | TEP_KHOA and \
                 trong(p, AGENT) and not (f and trong(p, f)) and not trong(p, CHO_DUYET) and not set(p.relative_to(AGENT).parts[:-1]) & {"_skill", "_du-lieu", "_cong-cu", ".claude"} \
                 and (p.parent in cac_nut() or not p.parent.exists()):
