@@ -224,9 +224,17 @@ def dung_skill(sid, ten):
         ghi_json(tep_phien(sid), ph)
 
 
+def ten_folder(ten, dai=40):
+    """Quy ước tên folder: viết thường, không dấu, nối bằng gạch ngang. "Chăm sóc khách" -> cham-soc-khach. Mọi folder do hệ thống đặt đều qua đây."""
+    t = re.sub(r"[^a-z0-9]+", "-", khong_dau(ten).lower()).strip("-")
+    if len(t) > dai:
+        t = t[:dai + 1].rpartition("-")[0] or t[:dai]
+    return f"viec-{t}" if re.fullmatch(r"con|prn|aux|nul|(com|lpt)\d", t) else t       # tên Windows không cho dùng
+
+
 def tao_du_an(ten, muc_tieu="", n=None):
     """Tạo dự án mới trong ngăn n, trả về mã."""
-    ten = re.sub(r"[^a-z0-9]+", "-", khong_dau(ten).lower()).strip("-")[:40].strip("-") or "viec"
+    ten = ten_folder(ten) or "viec"
     so = max([int(p.name.split("-")[1]) for p in cac_du_an()], default=0) + 1
     ma = f"DA-{so:04d}"
     f = (n or AGENT) / "_du-an" / f"{bay_gio():%Y/%m}" / f"{ma}-{ten}"

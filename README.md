@@ -47,6 +47,15 @@ Agent/
       └─ _du-an/
 ```
 
+**Tên việc là do bạn đặt.** Lần đầu tạo một việc, bạn luôn được hỏi muốn gọi là gì, AI chỉ gợi ý. Cứ gõ tiếng Việt có dấu, code tự đổi thành tên folder theo một quy ước:
+
+| Bạn gõ | Folder |
+|---|---|
+| Chăm sóc khách | `cham-soc-khach` |
+| Đơn hàng & Kho | `don-hang-kho` |
+
+Viết thường, không dấu, nối bằng gạch ngang. Nên đặt 1 đến 4 từ, gọi tên một mảng việc lặp lại, không lấy tên khách hay ngày tháng (những thứ đó là dự án). Tên có dấu nằm ở dòng đầu `LUAT.md`. Muốn đổi tên việc thì sửa dòng đó, thủ thư sẽ đề xuất đổi folder theo, quyền đã cấm ở việc đó vẫn giữ. Tài liệu bạn đưa vào thì giữ nguyên tên gốc.
+
 **Vị trí quyết định phạm vi.** Thứ đặt ở ngăn cha thì mọi ngăn con đều dùng. Muốn biết đặt ở đâu, hỏi: những việc nào cần nó? Rồi đặt ở cha chung gần nhất.
 
 | Trong mỗi ngăn | Là gì |

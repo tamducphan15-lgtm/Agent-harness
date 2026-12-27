@@ -409,9 +409,9 @@ try:
     ghi(AG / "_cho-duyet/ban-hang/_skill/bao-gia/SKILL.md", "---\nname: bao-gia\ndescription: Dùng khi báo giá\n---\nCác bước\n")
     ghi(AG / "_cho-duyet/_skill/hong/SKILL.md", "không có đầu\n")
     ghi(AG / "_cho-duyet/viec/x.md", "chỗ cũ\n")
-    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\nd\nd\nd\n\nd\n\n", capture_output=True, text=True)
+    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\nd\nd\nd\nKhách  Buôn!\n\nd\n\n", capture_output=True, text=True)
     la("duyệt: luật được thêm vào ngăn, không mất luật cũ, cho thấy luật tầng trên", ((AG / "ban-hang/LUAT.md").read_text(), d.stdout), lambda q: "tối đa 8%" in q[0] and q[0].endswith("- luật mới\n") and q[0].count("Khi nào") == 1 and "Xưng bên em" in q[1])
-    la("duyệt: ngăn mới phải có tên và khi nào", ((AG / "ban-hang/si/LUAT.md").exists(), (AG / "kho").exists()), (True, False))
+    la("duyệt: ngăn mới phải có tên và khi nào", ((AG / "ban-hang/khach-buon/LUAT.md").read_text(), (AG / "ban-hang/si").exists(), (AG / "kho").exists()), ("# Khách Buôn!\nKhi nào: mua nhiều\n- cọc 30%\n", False, False))
     la("duyệt: luật khoá thêm đúng dòng đúng mẫu", (tam / "canh-giu/luat-khoa").read_text(), "cam | chúng tôi | - | xưng bên em\ncam | rẻ nhất | - | không so sánh giá\n")
     la("duyệt: skill đúng mẫu vào, sai mẫu và chỗ cũ thì không", ((AG / "ban-hang/_skill/bao-gia/SKILL.md").exists(), (AG / "_skill/hong").exists(), (AG / "viec").exists()), (True, False, False))
     la("duyệt: lưu git", d.stdout[-200:], lambda s: "lưu git" in s)
@@ -443,7 +443,7 @@ try:
     def duyet_(*tl):
         bo_qua = sum(1 for p in (AG / "_cho-duyet").rglob("*") if p.is_file() and p.name not in (".gitkeep", DX.name))
         return subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\n" * bo_qua + "\n".join(tl) + "\n", capture_output=True, text=True)
-    la("thủ thư: chỉ đề xuất, chưa chuyển gì", (thu_thu(ai), len([p for p in THA.rglob("*") if p.is_file()]), (AG / "ban-hang/roi.md").exists()), ([5, 2], 6, True))
+    la("thủ thư: chỉ đề xuất, chưa chuyển gì", (thu_thu(ai), len([p for p in THA.rglob("*") if p.is_file()]), (AG / "ban-hang/roi.md").exists()), ([5, 3], 6, True))
     dx = DX.read_text()
     la("thủ thư: tệp chưa rõ hoặc chỗ cấm thì hỏi", ("hoi | _tha-vao-day/la.md" in dx, "hoi | _tha-vao-day/x.md" in dx, "bang-phep" in dx), (True, True, False))
     d = duyet_("", "")
@@ -470,6 +470,46 @@ try:
         duyet_("x").stderr), (True, True, True, False, False, ""))
     shutil.rmtree(AG / "du-an")
 
+    # Tên việc: người dùng đặt, code đổi thành tên folder
+    sys.path.insert(0, str(tam / "canh-giu/hooks"))
+    import chung, sap_xep
+    la("quy ước tên folder", [chung.ten_folder(x) for x in ("Chăm sóc khách", "  Đơn hàng & Kho (Q.7) ", "con", "!!", "một hai ba bốn năm sáu bảy tám chín mười mười một")],
+       ["cham-soc-khach", "don-hang-kho-q-7", "viec-con", "", "mot-hai-ba-bon-nam-sau-bay-tam-chin-muoi"])
+    bp = tam / "canh-giu/bang-phep-cua-toi"
+    bpcu = bp.read_text()
+    ghi(AG / "Nhân Sự/LUAT.md", "# Nhân sự\nKhi nào: tuyển người\n- Kín lương\n")
+    ghi(AG / "Nhân Sự/phong-van/LUAT.md", "# Phỏng vấn\nKhi nào: gặp ứng viên\n")
+    ghi(AG / "Nhân Sự/phong-van/cv.md", "cv")
+    ghi(THA / "luong.md", "bảng lương")
+    ghi(THA / "xe.md", "lịch xe")
+    bp.write_text(bpcu + "chay-code | CAM | cham-soc, Nhân Sự/phong-van | -\n")
+    ghi(tam / "agent-logs/phien/ns.json", json.dumps({"ngan": ["Nhân Sự", "Nhân Sự/phong-van"], "viec": "Nhân Sự/phong-van", "theo": {"Nhân Sự": "DA-0009"}}))
+    thu_thu({"dong": [{"lam": x, "vi": ""} for x in ("ngan | Nhân Sự/tien-luong | Tiền lương | trả lương", "ngan | xe | Xe | đặt xe", "chuyen | Nhân Sự/phong-van/cv.md | Nhân Sự/phong-van/_du-lieu/cv.md",
+        "chuyen | _tha-vao-day/luong.md | Nhân Sự/tien-luong/_du-lieu/luong.md", "chuyen | _tha-vao-day/xe.md | xe/_du-lieu/xe.md")]})
+    # Sắp cây chọn từng dòng: có tạo Tiền lương và đặt tên khác, không tạo Xe, đổi tên Nhân Sự, chuyển cv. Tài liệu: đúng hết, xe.md chưa có chỗ thì để lại
+    d = duyet_("t", "c", "Trả lương", "k", "c", "c", "d", "")
+    la("đặt tên việc: hỏi người dùng, folder theo quy ước, thứ khác đi theo tên mới", (sorted(p.relative_to(AG).as_posix() for p in (AG / "nhan-su").rglob("*") if p.is_file()), (AG / "nhan-su/tra-luong/LUAT.md").read_text(), (AG / "Nhân Sự").exists(), d.stderr),
+       (["nhan-su/LUAT.md", "nhan-su/phong-van/LUAT.md", "nhan-su/phong-van/_du-lieu/cv.md", "nhan-su/tra-luong/LUAT.md", "nhan-su/tra-luong/_du-lieu/luong.md"], "# Trả lương\nKhi nào: trả lương\n", False, ""))
+    la("đặt tên việc: không đồng ý thì không tạo, tài liệu nằm yên", ((AG / "xe").exists(), (THA / "xe.md").exists(), "xe/_du-lieu/xe.md" in DX.read_text()), (False, True, True))
+    la("đổi tên việc: lệnh cấm và phiên đang mở đi theo", (bp.read_text().splitlines()[-1], json.loads((tam / "agent-logs/phien/ns.json").read_text())), lambda q: q[0] == "chay-code | CAM | cham-soc, nhan-su/phong-van | -"
+       and (q[1]["ngan"], q[1]["viec"], q[1]["theo"]) == (["nhan-su", "nhan-su/phong-van"], "nhan-su/phong-van", {"nhan-su": "DA-0009"}))
+    la("đổi tên việc: đã lưu git", git("status", "--porcelain", "--", "Agent/nhan-su", "Agent/Nhân Sự", "canh-giu"), "")
+    ghi(AG / "_cho-duyet/tuyen-dung/LUAT.md", "# Tuyển dụng\nKhi nào: tuyển\n- Hẹn trước 2 ngày\n")
+    d = subprocess.run([sys.executable, "-B", str(tam / "canh-giu/lenh/duyet")], input="\n" * sum(1 for p in (AG / "_cho-duyet").rglob("*") if p.is_file() and p.name != ".gitkeep" and str(p) < str(AG / "_cho-duyet/tuyen-dung/LUAT.md") and not p.name.startswith("chuyen")) + "d\nnhân sự\n" + "\n" * 9, capture_output=True, text=True)
+    la("đặt tên việc: gõ tên đã có thì dùng luôn, chỉ thêm luật", ((AG / "nhan-su/LUAT.md").read_text(), (AG / "tuyen-dung").exists()), ("# Nhân sự\nKhi nào: tuyển người\n- Kín lương\n- Hẹn trước 2 ngày\n", False))
+    # Ổ đĩa không phân biệt hoa thường: hai tên là một folder
+    x, y = AG / "Kho Hang", AG / "kho-hang"
+    ghi(x / "LUAT.md", "# Kho hàng\n")
+    that_ = sap_xep.la_mot
+    sap_xep.la_mot = lambda a, b: True
+    sap_xep.chuyen_(x, y)
+    sap_xep.la_mot = that_
+    la("đổi chữ hoa thường trên Mac không mất tệp", ((y / "LUAT.md").read_text(), x.exists()), ("# Kho hàng\n", False))
+    bp.write_text(bpcu)
+    for q in (y, AG / "nhan-su", THA / "xe.md", DX):
+        shutil.rmtree(q) if q.is_dir() else q.unlink()
+    git("add", "-A"); git("commit", "-qm", "dọn")
+
     # Cây lộn xộn
     ghi(AG / "tiep-thi/luat.txt", "1. Không so sánh với đối thủ\n- Có ảnh thật")
     ghi(AG / "Data/gia-si.md", "giá sỉ")
@@ -478,7 +518,7 @@ try:
     thu_thu({"dong": [{"lam": "ngan | tiep-thi | Tiếp thị | đăng bài", "vi": ""}, {"lam": "chuyen | tiep-thi/ds.xlsx | tiep-thi/_du-lieu/ds.xlsx", "vi": ""}]})
     xem = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, 'canh-giu/hooks'); from sap_xep import *; print(xem_dau(AGENT / 'tiep-thi/ds.xlsx'))"], cwd=tam, env=MOI, capture_output=True, text=True).stdout
     la("thủ thư: đọc được Excel ghi chữ ngay trong bảng", xem.strip(), "Danh sách khách")
-    d = duyet_("d")
+    d = duyet_("d", "")
     la("sắp cây: gộp tệp luật sai tên, không sót luật", (AG / "tiep-thi/LUAT.md").read_text(), "# Tiếp thị\nKhi nào: đăng bài\n\n- Không so sánh với đối thủ\n- Có ảnh thật\n")
     la("sắp cây: tệp trùng về ngăn thật, folder rỗng thì bỏ", ((BH / "gia-si.md").exists(), (AG / "_du-lieu/gia-si.md").exists(), (AG / "Data").exists(), (AG / "tiep-thi/luat.txt").exists(), "KHÔNG LÀM" in d.stdout, d.stderr), (True, False, False, False, False, ""))
     la("trợ lý không tự ghi vào folder thả", chan("Write", {"file_path": "_tha-vao-day/a.md"})[0], "deny")

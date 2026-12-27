@@ -15,6 +15,7 @@ DE = """NGUYÊN TẮC
 - Folder không có dấu _ ở đầu là một ngăn việc. Folder có dấu _ là hộc chứa đồ, chỉ dùng đúng tên _skill và _du-lieu. Trong ngăn: LUAT.md (dòng "# Tên", dòng "Khi nào: ...", rồi các luật), _skill/<ten>/SKILL.md, _du-lieu/, và các ngăn con.
 - Thứ ở ngăn cha dùng được cho mọi ngăn con. Đặt mỗi thứ ở cha chung gần nhất của những việc cần nó.
 - Dữ liệu phải nằm trong _du-lieu/ của ngăn, không để rơi ngoài. Gốc cây chỉ giữ thứ dùng cho mọi việc.
+- Tên việc: 1 đến 4 từ tiếng Việt có dấu, gọi tên một mảng việc lặp lại ("Báo giá", "Chăm sóc khách"). Không lấy tên khách, ngày tháng, tên tệp, và không lặp lại tên ngăn cha. Folder là tên đó viết thường, không dấu, nối bằng gạch ngang. Tên bạn đưa chỉ là gợi ý, người dùng sẽ được hỏi.
 - Không sâu quá ba tầng. Luật con chỉ được siết thêm so với luật cha.
 - Cây nhỏ thì để yên: chưa tới khoảng 8 luật và skill mà không lộn xộn thì đừng chia thêm ngăn.
 - Chỉ đề xuất khi có lý do rõ. Đang ổn thì trả về rỗng. Đừng sắp lại cho đẹp, đừng đổi tên thứ đang đúng.
@@ -70,9 +71,36 @@ def gop(a, b):
     return kq
 
 
+def doi_ten_ngan(cu, moi):
+    """Ngăn đổi đường dẫn thì bảng phép và các phiên đang mở phải theo, nếu không dòng CAM của ngăn đó mất hiệu lực."""
+    theo = lambda x: moi + x[len(cu):] if x == cu or x.startswith(cu + "/") else x
+    p = CANH / "bang-phep-cua-toi"
+    ra = []
+    for d in p.read_text().splitlines() if p.exists() else []:
+        o = d.split("|")
+        if len(o) == 4 and not d.lstrip().startswith("#"):
+            o[2] = " " + ", ".join(theo(x.strip()) for x in o[2].split(",")) + " "
+        ra.append("|".join(o))
+    with khoa():
+        if ra:
+            p.write_text("\n".join(ra) + "\n")
+        for q in (LOGS / "phien").glob("*.json"):
+            x = doc_json(q, {})
+            ghi_json(q, {**x, "ngan": [theo(n) for n in x.get("ngan", [])], "viec": theo(x.get("viec", "")), "theo": {theo(k): v for k, v in x.get("theo", {}).items()}})
+
+
+def la_mot(a, b):
+    """Cùng một folder, chỉ khác chữ hoa thường hay cách gõ dấu. Mac coi hai tên đó là một."""
+    return a.exists() and b.exists() and a.samefile(b)
+
+
 def chuyen(a, b):
+    cu, moi = (p.relative_to(AGENT).as_posix() for p in (a, b))
+    la_ngan = a.is_dir() and not any(k[0] == "_" for k in Path(moi).parts)
     try:
         chuyen_(a, b)
+        if la_ngan:
+            doi_ten_ngan(cu, moi)
     finally:
         for p in a.parents:         # folder cũ rỗng thì bỏ, để không thành ngăn ma
             if p in (AGENT, THA, DU_LIEU) or not trong(p, AGENT) or not p.is_dir() or any(p.iterdir()):
@@ -81,6 +109,11 @@ def chuyen(a, b):
 
 
 def chuyen_(a, b):
+    if la_mot(a, b):
+        tam = a.with_name(a.name + "-dang-doi-ten")
+        a.rename(tam)
+        tam.rename(b)
+        return
     if not b.exists():
         b.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(a), str(b))
@@ -107,10 +140,17 @@ def gop_luat(a, b):
     cu = b.read_text().rstrip().splitlines() if b.exists() else []
     dau = [x for x in dong if x.startswith("# ") or x.lower().startswith("khi nào:")]
     if not cu:
-        cu = [next((x for x in dau if x.startswith("# ")), f"# {b.parent.name}"), *[x for x in dau if not x.startswith("# ")][:1], ""]
+        cu = [*[x for x in dau if x.startswith("# ")][:1], *[x for x in dau if not x.startswith("# ")][:1]] or [""]      # chưa có tên thì để người dùng đặt sau
     luat = ["- " + re.sub(r"^([-*•]|\d+[.)])\s*", "", x) for x in dong if not x.startswith("#") and x not in dau]
-    b.write_text("\n".join([*cu, *([""] if cu[-1].lower().startswith(("khi nào:", "# ")) else []), *(x for x in dict.fromkeys(luat) if x not in cu)]) + "\n")
+    b.parent.mkdir(parents=True, exist_ok=True)
+    b.write_text("\n".join([*cu, *([""] if cu[-1].lower().startswith(("khi nào:", "# ")) else []), *(x for x in dict.fromkeys(luat) if x not in cu)]).lstrip("\n") + "\n")
     cat_ban_cu(a)
+
+
+def co_ten(n):
+    """Ngăn đã có dòng '# Tên' trong LUAT.md."""
+    p = n / "LUAT.md"
+    return p.is_file() and any(d.startswith("# ") for d in p.read_text(errors="replace").splitlines())
 
 
 def viet_ngan(p, ten, khi):
@@ -128,7 +168,9 @@ def buoc(d):
     luat = lambda x: duoc(x) and not any(k[0] == "_" for k in Path(x).parts) and Path(x).name == "LUAT.md" and not {"_skill", "_du-lieu"} & set(Path(x).parts)
     if len(o) == 4 and o[0] == "ngan" and luat(f"{o[1]}/LUAT.md") and o[2] and o[3]:
         p = AGENT / o[1] / "LUAT.md"
-        return f"{'bổ sung' if p.exists() else 'ngăn'} {o[1]}: tên \"{o[2]}\", dùng khi: {o[3]}", lambda: viet_ngan(p, o[2], o[3])
+        co = co_ten(p.parent)
+        return (f"bổ sung cho việc \"{doc_luat(p.parent)[0]}\": dùng khi {o[3]}" if co else f"{'đặt tên cho việc ở ' + o[1] if p.parent.is_dir() else 'tạo việc mới'}, gợi ý \"{o[2]}\"" +
+                (f" (trong {ten_day_du(p.parent.parent) if p.parent.parent.is_dir() else p.parent.parent.name})" if p.parent.parent != AGENT else "") + f", dùng khi {o[3]}. Sẽ hỏi bạn muốn gọi là gì"), lambda: viet_ngan(p, o[2], o[3])
     if len(o) == 3 and o[0] == "chuyen" and duoc(o[1]) and duoc(o[2]):
         a, b, kh = AGENT / o[1], AGENT / o[2], Path(o[2]).parts
         if not a.exists() or a.name in ("LUAT.md", "CLAUDE.md", "muc-luc.md"):
@@ -143,6 +185,8 @@ def buoc(d):
             return f"đưa các luật trong {o[1]} vào {o[2]}", lambda: gop_luat(a, b)
         elif a.is_file() and not {"_du-lieu", "_skill"} & set(kh[:-1]):
             return f"{o[2]} không nằm trong _du-lieu/ hay _skill/", None
+        if a.is_dir() and a.parent == b.parent and (la_mot(a, b) or not b.exists()):
+            return f"đổi tên folder {o[1]}  ->  {o[2]}", lambda: chuyen(a, b)
         if b.exists() and gop(a, b) is None:
             return f"{o[2]} đã có bản khác nội dung, cần bạn tự xem", None
         return f"chuyển {o[1]}  ->  {o[2]}" + (" (gộp vào folder đã có)" if b.is_dir() else " (đã có bản giống hệt, bỏ bản thừa)" if b.exists() else ""), lambda: chuyen(a, b)
@@ -164,8 +208,8 @@ def buoc(d):
             if den and cu not in doc_luat(den.parent)[2]:
                 if not den.exists():
                     den.parent.mkdir(parents=True, exist_ok=True)
-                    den.write_text(f"# {den.parent.name}\n")
-                den.write_text(den.read_text().rstrip() + f"\n- {cu}\n")
+                    den.write_text("")
+                den.write_text((den.read_text().rstrip() + f"\n- {cu}\n").lstrip("\n"))
             p.write_text("\n".join(x for x in p.read_text().splitlines() if x.strip() != f"- {cu}") + "\n")
         return (f"chuyển luật \"{cu}\" từ {o[1]} sang {o[2]}" if den else f"bỏ luật lặp trong {o[1]}: \"{cu}\""), lam
     return f"dòng không hiểu: {d}", None
@@ -211,10 +255,13 @@ def loi_cay():
             loi.append(f"folder {r(n)} đặt sai tên, đúng phải là {dung}")
             dx.append((f"chuyen | {r(n)} | {r(n.parent / dung) if n.parent != AGENT else dung}", "hộc chứa đồ phải có dấu _ và đúng tên thì trợ lý mới nhận ra"))
             continue
+        if n != AGENT and co_ten(n) and (dung := ten_folder(doc_luat(n)[0])) not in ("", n.name):
+            loi.append(f"folder {r(n)} chưa khớp tên việc \"{doc_luat(n)[0]}\"")
+            dx.append((f"chuyen | {r(n)} | {r(n.parent / dung)}", f"tên folder luôn là tên việc \"{doc_luat(n)[0]}\" viết thường, không dấu, nối bằng gạch ngang"))
         for p in sorted(p for p in n.iterdir() if p.is_dir() and p.name[0] == "_" and p.name not in TEN_GIU):
             loi.append(f"folder {r(p)} có dấu _ nhưng không phải hộc nào, trợ lý không thấy đồ bên trong")
             dung = ten_hoc(p.name)
-            dx.append((f"chuyen | {r(p)} | {r(n / (dung or p.name.lstrip('_') or 'viec-moi'))}",
+            dx.append((f"chuyen | {r(p)} | {r(n / (dung or ten_folder(p.name) or 'viec-moi'))}",
                        "tên hộc phải đúng thì trợ lý mới nhận ra" if dung else "folder có dấu _ mà không phải hộc nào thì trợ lý không thấy đồ bên trong, bỏ dấu _ thì nó thành một ngăn việc"))
         for p in roi_ngoai(n):
             if re.fullmatch(r"luat.*\.(md|txt)", khong_dau(p.name).lower()) and not (n / "LUAT.md").exists():
@@ -224,7 +271,9 @@ def loi_cay():
                 loi.append(f"{r(p)} nằm ngoài _du-lieu/")
         ten, khi, _ = doc_luat(n)
         if n != AGENT and not (n / "LUAT.md").is_file():
-            loi.append(f"ngăn {r(n)} chưa có LUAT.md")
+            loi.append(f"ngăn {r(n)} chưa có LUAT.md, cần dòng ngan")
+        elif n != AGENT and not co_ten(n):
+            loi.append(f"ngăn {r(n)} chưa có tên, cần dòng ngan")
         elif n != AGENT and not khi:
             loi.append(f"ngăn {r(n)} chưa ghi 'Khi nào:' nên tiếp tân khó chọn đúng")
         if len(n.relative_to(AGENT).parts) > 3:
