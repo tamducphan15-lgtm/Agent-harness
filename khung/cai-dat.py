@@ -1,5 +1,6 @@
 """Tạo hoặc cập nhật trợ lý ở ~/tro-ly rồi gắn vào Claude Code. Chạy lại bao nhiêu lần cũng được, không đụng dữ liệu."""
 import hashlib, json, os, re, shlex, shutil, subprocess, sys
+from datetime import datetime
 from pathlib import Path
 sys.dont_write_bytecode = True
 
@@ -36,10 +37,38 @@ for goc in ("Agent", "canh-giu"):
         if b.exists() and bam(b.read_text()) not in (moc["mau"].get(x), bam(s)):
             if moc["mau"].get(x) != bam(s):
                 giu.append(x)
+                continue            # chưa ghi mốc mới, để lần cài sau còn hỏi lại
         else:
             b.parent.mkdir(parents=True, exist_ok=True)
             b.write_text(s)
         moc["mau"][x] = bam(s)
+# Tệp người dùng đã sửa mà khung có mẫu mới: hỏi rồi mới chuyển, bản cũ được cất lại
+if giu:
+    print("\nKhung có mẫu mới cho các tệp bạn đã sửa: " + ", ".join(giu))
+    print("Chuyển sang mẫu mới thì trợ lý mới làm theo cách mới. Công cụ và loại việc bạn đã thêm vẫn giữ, bản cũ được cất lại.")
+    tl = os.environ.get("MAU_MOI") or (input("Chuyển sang mẫu mới? (c = có, k = giữ bản của tôi) ") if sys.stdin.isatty() else "k")
+    if tl.strip().lower() == "c":
+        cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
+        for x in giu:
+            b, s = DICH / x, (KHUNG / x).read_text().replace("{TEN}", moc["ten"])
+            (cat / x).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(b, cat / x)
+            if x == "canh-giu/bang-phep":       # giữ mọi dòng người dùng đã thêm
+                khoa = lambda d: tuple(c.strip() for c in d.split("|")[:3:2])
+                dong = lambda t: [d for d in t.splitlines() if d.split("#")[0].strip()]
+                co = {khoa(d) for d in dong(s)}
+                them = [d for d in dong(b.read_text()) if khoa(d) not in co]
+                s += "".join(d + "\n" for d in them)
+            b.write_text(s)
+            moc["mau"][x] = bam((KHUNG / x).read_text().replace("{TEN}", moc["ten"]))
+        tep_moc.write_text(json.dumps(moc, ensure_ascii=False, indent=1))
+        print(f"Đã chuyển. Bản cũ ở {cat}")
+        giu = []
+# Loại việc người dùng đã thêm thì ghi vào luật chung, để trợ lý biết mà mở
+luat = DICH / "Agent" / "CLAUDE.md"
+loai = sorted(p.parent.name for p in (DICH / "Agent" / "viec").glob("*/CLAUDE.md") if p.parent.name not in ("chung", "_mau"))
+if loai and '"<tên>"`: chưa có.' in luat.read_text():
+    luat.write_text(luat.read_text().replace('"<tên>"`: chưa có.', '"<tên>"`: ' + ", ".join(loai) + "."))
 for x in ("ho-so", "cho-duyet", "tri-thuc/the", "tri-thuc/nguon", ".claude"):
     (DICH / "Agent" / x).mkdir(parents=True, exist_ok=True)
 for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/cong-cu").iterdir()]:
@@ -106,4 +135,4 @@ if subprocess.run([sys.executable, "-B", str(CANH / "bo-thu" / "kiem-harness.py"
     sys.exit("LỚP CANH CHƯA ĐẠT. Đừng dùng vội, chụp màn hình này gửi người hỗ trợ.")
 print(f"\nXONG. {'Đã tạo' if moi else 'Đã cập nhật'} trợ lý ở {DICH}. Dữ liệu chỉ nằm trên máy này.")
 if giu:
-    print("Các tệp bạn đã sửa được giữ nguyên, dù khung có mẫu mới: " + ", ".join(giu))
+    print("Các tệp bạn đã sửa được giữ nguyên, dù khung có mẫu mới: " + ", ".join(giu) + ". Cài lại và chọn c nếu muốn chuyển.")

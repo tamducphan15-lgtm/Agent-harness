@@ -38,7 +38,7 @@ Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi 
 
 Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
 
-Nếu bạn từng sửa bảng phép hoặc `CLAUDE.md` ở bản cũ, bộ cài giữ bản của bạn và báo tên tệp. Muốn dùng mẫu mới thì xoá tệp đó rồi cài lại.
+Nếu bạn từng sửa luật hoặc bảng phép, bộ cài sẽ hỏi có chuyển sang mẫu mới không. Nên chọn **c**: công cụ và loại việc bạn đã thêm vẫn giữ, bản cũ được cất trong `canh-giu/ban-cu`.
 
 ## Dữ liệu nằm ở đâu
 
