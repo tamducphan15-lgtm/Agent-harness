@@ -32,6 +32,7 @@ Folder `tro-ly/Agent` là một cây. Nhìn dấu `_` là phân biệt được:
 
 ```
 Agent/
+├─ CLAUDE.md                cách trợ lý vận hành, của khung, bạn không cần sửa
 ├─ LUAT.md                  luật cho mọi việc
 ├─ _tha-vao-day/            thả tài liệu mới vào đây
 ├─ _cho-duyet/              đề xuất chờ bạn duyệt
