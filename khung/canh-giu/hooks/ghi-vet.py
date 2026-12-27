@@ -39,7 +39,7 @@ def main():
         if d.get("agent_type") != "nguoi-soat" or not f:
             return
         with khoa():
-            tep = LOGS / "soat" / f"{re.sub(r'[^\w-]', '', d['agent_id'])}.json"
+            tep = LOGS / "soat" / (re.sub(r"[^\w-]", "", d["agent_id"]) + ".json")
             if sk == "SubagentStart":
                 ghi_json(tep, van_tay(f))
                 return
@@ -94,7 +94,7 @@ def main():
                 x["tinh"].append(ra.split()[1])
                 ghi_json(tep_dem(ma), x)
             # 3. Cộng số lần gọi, thời gian, lỗi lặp
-            cong_dem(ma, f"{cc}:{re.sub(r'\d+', '#', loi)[:200]}" if loi is not None else None)
+            cong_dem(ma, cc + ":" + re.sub(r"\d+", "#", loi)[:200] if loi is not None else None)
             p2 = doc_phien(sid)
             p2["lan_cuoi"] = bay_gio().timestamp()
             ghi_json(tep_phien(sid), p2)

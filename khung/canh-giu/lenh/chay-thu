@@ -30,7 +30,8 @@ if not cac_ca:
 def chay(ca):
     with tempfile.TemporaryDirectory(prefix="thu-") as tam:
         tam = Path(tam).resolve()
-        shutil.copytree(GOC, tam, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua"))
+        shutil.copytree(GOC, tam, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "ho-so"))
+        (tam / "Agent" / "ho-so").mkdir()
         cai = json.loads((CANH / "file-quyen.json").read_text().replace("{GOC}", str(tam)))
         cai["hooks"] = cau_hinh_hook(tam)
         r = subprocess.run(["claude", "-p", ca["de_bai"], "--settings", json.dumps(cai), "--output-format", "json"],

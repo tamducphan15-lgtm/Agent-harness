@@ -15,7 +15,7 @@ def loi_ghi(p, f):
     ten = [x.lower() for x in p.parts[len(AGENT.parts):]] if trong(p, AGENT) else []
     if ".claude" in ten or p.name.lower() in TEP_LUAT:
         return "không được tạo tệp luật (CLAUDE.md, AGENTS.md, .claude/). Đề xuất sửa luật thì đặt tên CLAUDE.md.de-xuat trong cho-duyet/"
-    if p.name in TEP_KHOA:
+    if p.name.lower() in TEP_KHOA:
         return f"{p.name} do hook hoặc script ghi, agent không được sửa"
     if not (trong(p, CHO_DUYET) or (f and trong(p, f))):
         return "chỉ được ghi trong hồ sơ đang mở và cho-duyet/. Muốn sửa nơi khác thì đặt bản nháp vào cho-duyet/ theo đúng cây thư mục"

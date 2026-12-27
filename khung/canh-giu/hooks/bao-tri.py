@@ -1,13 +1,13 @@
-"""SessionStart, SessionEnd. Nạp lại trạng thái, tạo mục lục, sao lưu, cảnh báo. Không tự sửa nội dung."""
-import collections, gzip, json, os, re, shutil, subprocess, sys, time
+"""SessionStart, SessionEnd. Nạp lại trạng thái, tạo mục lục, lưu điểm khôi phục, cảnh báo. Không tự sửa nội dung."""
+import collections, gzip, json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
 
 
 def luu_git(canh_bao):
-    """Báo thay đổi không qua duyệt, rồi lưu git và đẩy bản sao ra ngoài máy."""
+    """Báo thay đổi không qua duyệt, rồi lưu một điểm khôi phục trong git trên máy này. Không đẩy đi đâu."""
     if git("rev-parse", "--git-dir").returncode:
-        return canh_bao.append("chưa có git nên không có điểm khôi phục")
+        return canh_bao.append("chưa có git nên không có điểm khôi phục. Chạy lại bộ cài")
     doi = [d[3:].strip('"') for d in git("-c", "core.quotepath=off", "status", "--porcelain", "-uall").stdout.splitlines()]
     la = [p for p in doi if not p.startswith(("Agent/ho-so/", "Agent/cho-duyet/")) and p != "Agent/tri-thuc/muc-luc.md"]
     if la:
@@ -16,14 +16,6 @@ def luu_git(canh_bao):
         git("add", "-A")
         if (r := git("commit", "-qm", f"Lưu tự động {bay_gio():%Y-%m-%d}")).returncode:
             canh_bao.append("không lưu được git: " + (r.stderr or r.stdout).strip()[:200])
-    if not git("remote").stdout.strip():
-        return canh_bao.append("chưa có nơi sao lưu ngoài máy (git remote)")
-    try:
-        r = git("push", "-q", "origin", "HEAD", timeout=25, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
-        if r.returncode:
-            canh_bao.append("sao lưu ngoài máy lỗi: " + r.stderr.strip()[:200])
-    except subprocess.TimeoutExpired:
-        canh_bao.append("sao lưu ngoài máy quá giờ")
 
 
 def nguong(cb, nay):
@@ -40,7 +32,7 @@ def nguong(cb, nay):
     mau = (CANH / "file-quyen.json").read_text().replace("{GOC}", str(GOC))
     that = AGENT / ".claude" / "settings.local.json"
     if not that.exists() or that.read_text() != mau:
-        cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại ./cai-dat")
+        cb.append("Agent/.claude/settings.local.json khác canh-giu/file-quyen.json. Chạy lại bộ cài")
 
     # Lỗi hoặc số lần gọi hôm qua gấp đôi mức thường của 7 ngày trước đó
     dem = {}
@@ -78,7 +70,7 @@ def hang_quy(cb):
             with open(p, "rb") as a, gzip.open(f"{p}.gz", "wb") as b:
                 shutil.copyfileobj(a, b)
             p.unlink()
-    cb.append("đầu quý: khôi phục thử một bản sao lưu")
+    cb.append(f"đầu quý: chép folder {GOC} sang ổ ngoài. Dữ liệu chỉ nằm trên máy này")
 
 
 def main():

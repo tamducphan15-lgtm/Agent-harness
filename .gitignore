@@ -1,4 +1,8 @@
-agent-logs/
-Agent/.claude/
+# Repo này chỉ chứa khung. Dữ liệu nằm ở ~/tro-ly trên từng máy, không bao giờ vào đây.
+khung/Agent/ho-so/
+khung/Agent/cho-duyet/
+khung/Agent/tri-thuc/
+khung/Agent/.claude/
+khung/agent-logs/
+khung/canh-giu/bo-thu/ket-qua/
 __pycache__/
-canh-giu/bo-thu/ket-qua/

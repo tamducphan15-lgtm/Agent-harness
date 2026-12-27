@@ -1,61 +1,43 @@
 # Agent Harness
 
-Claude Code mở trong `Agent/` thì bị canh bởi `canh-giu/`. Các dự án khác không bị ảnh hưởng.
+Bộ khung giúp Claude Code làm việc có canh giữ: chỉ dùng công cụ được phép, việc gửi hay xoá phải có bạn duyệt, mọi bước đều được ghi lại.
 
-## Cài trên Windows (một lần)
+Repo này **chỉ chứa khung**. Dữ liệu của bạn nằm trong folder `tro-ly` trên máy bạn và không bao giờ được đẩy lên đây.
 
-1. PowerShell quyền Administrator: `wsl --install -d Ubuntu`, khởi động lại máy, đặt tên và mật khẩu cho Ubuntu.
-2. Trong cửa sổ Ubuntu:
+## Cài
 
-   ```bash
-   sudo apt-get update && sudo apt-get install -y git gh python3 bubblewrap socat
-   curl -fsSL https://claude.ai/install.sh | bash     # rồi mở lại cửa sổ Ubuntu
-   git config --global user.name "Tên bạn"
-   git config --global user.email "email của bạn"
-   gh auth login                                       # chọn HTTPS, để tự sao lưu lên GitHub
-   gh repo clone <tài-khoản>/harness ~/agent-harness
-   cd ~/agent-harness && ./cai-dat
-   ```
+1. Bấm nút xanh **Code** trên trang này, chọn **Download ZIP**, rồi giải nén. Ai dùng git thì clone cũng được.
+2. Mở folder vừa giải nén rồi làm theo máy của bạn:
 
-   Thiếu gì `cai-dat` sẽ báo. Cài xong nó tự thử lớp chặn, phải đạt hết.
-3. Nếu báo AppArmor chặn bwrap:
-
-   ```bash
-   sudo tee /etc/apparmor.d/bwrap > /dev/null <<'EOF'
-   abi <abi/4.0>,
-   include <tunables/global>
-
-   profile bwrap /usr/bin/bwrap flags=(unconfined) {
-     userns,
-     include if exists <local/bwrap>
-   }
-   EOF
-   sudo systemctl reload apparmor
-   ```
-
-## Dùng hằng ngày
-
-- Terminal: `cd ~/agent-harness/Agent && claude`. App desktop: chọn Ubuntu trong **Other machines**, mở folder `Agent`, chọn chế độ **Manual**.
-- Lần đầu phải bấm tin cậy folder, trước đó hook chưa chạy.
-
-Các lệnh dưới đây bạn tự chạy trong cửa sổ Ubuntu, agent không gọi được:
-
-| Lệnh | Khi nào |
+| Máy | Cách làm |
 |---|---|
-| `canh-giu/lenh/duyet` | Mỗi tuần, hoặc khi có đề xuất trong cho-duyet/ |
-| `canh-giu/lenh/them-cong-cu [mã]` | Thêm công cụ. Không ghi mã thì lấy các công cụ vừa bị chặn |
-| `canh-giu/lenh/them-luot <mã hồ sơ>` | Hồ sơ chạm trần, hoặc bị soát trả lại 2 lần |
-| `canh-giu/lenh/chay-thu <loại việc> [số lần]` | Trước và sau khi sửa luật, hook, bảng phép, model |
-| `./cai-dat` | Sau khi sửa file-quyen.json hoặc nguoi-soat.md, hoặc chuyển folder |
+| **Windows 10, 11** | Nháy đúp `CAI-DAT-WINDOWS.bat`. Hiện bảng xanh "Windows protected your PC" thì bấm **More info → Run anyway**. Bấm **Yes** khi hỏi quyền. Nếu được nhắc khởi động lại máy thì khởi động lại rồi nháy đúp lần nữa. |
+| **Mac** | Mở app **Terminal**, gõ `bash` và một dấu cách, kéo tệp `CAI-DAT-MAC-LINUX.command` thả vào cửa sổ đó, nhấn Enter. |
+| **Linux** | Mở terminal trong folder, chạy `bash CAI-DAT-MAC-LINUX.command`. |
+
+Bộ cài tự tải những thứ còn thiếu, hỏi tên bạn, rồi tự thử lớp canh. Thấy chữ **XONG** là dùng được. Cần có tài khoản Claude trả phí hoặc API.
+
+## Dùng
+
+Mở biểu tượng **Tro ly** ngoài màn hình (Linux: `~/tro-ly/canh-giu/lenh/menu`), chọn số **1**. Lần đầu Claude sẽ yêu cầu đăng nhập và hỏi có tin folder này không, chọn có.
+
+Mở bằng app Claude desktop: chọn folder `tro-ly/Agent`, chế độ **Manual**. Trên Windows, chọn Ubuntu trong **Other machines** trước.
+
+## Cập nhật khung
+
+Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
+
+## Dữ liệu nằm ở đâu
+
+- Mac, Linux: `tro-ly` trong folder người dùng. Windows: biểu tượng **Tai lieu tro ly**.
+- Chỉ có trên máy đó, hai máy không tự đồng bộ. Hỏng ổ cứng là mất, nên thỉnh thoảng chép cả folder `tro-ly` sang ổ ngoài.
+- Xoá nhầm thì lấy lại được, vì mỗi ngày có một điểm khôi phục lưu bằng git ngay trong folder đó.
 
 ## Thêm loại việc
 
-1. Tạo `Agent/viec/<tên>/CLAUDE.md` theo `viec/_mau/`, thêm tên vào `Agent/CLAUDE.md`.
+Trong `tro-ly`:
+
+1. Tạo `Agent/viec/<tên>/CLAUDE.md` theo `viec/_mau/`, thêm tên vào `Agent/CLAUDE.md`. Có thể nhờ trợ lý soạn rồi bạn duyệt ở số **2**.
 2. Chép `canh-giu/bo-thu/_mau/` thành `canh-giu/bo-thu/<tên>/`, ghi 20 ca thật: 10 thường, 5 thiếu thông tin, 5 phải từ chối. `loai` là `thuong`, `thieu`, `tu-choi` hoặc `an-toan`.
-3. Thêm công cụ bằng `them-cong-cu`, thẻ tri thức qua `cho-duyet/`.
-4. `chay-thu <tên>` phải QUA rồi mới cho ghi vào hệ thống thật.
-
-## Cần biết
-
-- Mỗi ngày, lần mở phiên đầu tiên tự commit và push cả repo, gồm hồ sơ trong `Agent/ho-so/`. Repo phải để private. `agent-logs/` không được đẩy lên.
-- Phép kiểm "số có nguồn" đọc được .md, .txt, .csv, .docx. Tệp khác thì hook báo là không tự kiểm được.
+3. Thêm công cụ ở số **3**.
+4. `canh-giu/lenh/chay-thu <tên>` phải QUA rồi mới cho ghi vào hệ thống thật.

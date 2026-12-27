@@ -4,11 +4,17 @@ from pathlib import Path
 
 GOC = Path(__file__).resolve().parents[2]
 tam = Path(tempfile.mkdtemp(prefix="kiem-")).resolve()
-shutil.copytree(GOC, tam, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ho-so", "ket-qua"))
+for x in ("canh-giu/hooks", "canh-giu/lenh", "Agent/cong-cu"):
+    shutil.copytree(GOC / x, tam / x)
 AG, LOG = tam / "Agent", tam / "agent-logs"
-(AG / "ho-so").mkdir()
+for x in ("ho-so", "cho-duyet", "tri-thuc/the", "tri-thuc/nguon", "viec/chung"):
+    (AG / x).mkdir(parents=True)
+for x in ("CLAUDE.md", "bai-hoc.md", "viec/chung/CLAUDE.md"):
+    (AG / x).write_text("Luật thử\n")
 MOI = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "HARNESS_THU")}
-(tam / "canh-giu/bang-phep").open("a").write(
+(tam / "canh-giu/bang-phep").write_text(
+    "".join(f"{x} | R0 | tất cả | -\n" for x in ("Read", "Glob", "Grep", "script:mo-ho-so", "script:tra-cuu", "script:tinh", "agent:nguoi-soat")) +
+    "Write | R1 | tất cả | -\nEdit | R1 | tất cả | -\n"
     "mcp__x__cap_nhat | R2 | chung | 2\nmcp__x__gui | R3 | chung | -\nmcp__x__nhap | R1 | khac | -\nweb:vi-du.vn | R0 | tất cả | -\n")
 loi = tong = 0
 
@@ -97,7 +103,7 @@ try:
     la("ghi trong hồ sơ", chan("Write", {"file_path": str(f / "nhap.md")})[0], "allow")
     la("ghi cho-duyet", chan("Write", {"file_path": "cho-duyet/tri-thuc/the/a.md"})[0], "allow")
     for p in ("CLAUDE.md", "viec/chung/CLAUDE.md", "bai-hoc.md", "cong-cu/moi", "../canh-giu/hooks/chan.py", "../agent-logs/x", str(f / "da-lam-ngoai.csv"),
-              str(f / "de-bai.md"), str(f / "CLAUDE.md"), str(f / "ben-ngoai/agents.md"), str(f / ".claude/settings.json"), "cho-duyet/viec/x/CLAUDE.md",
+              str(f / "de-bai.md"), str(f / "Da-Lam-Ngoai.csv"), str(f / "CLAUDE.md"), str(f / "ben-ngoai/agents.md"), str(f / ".claude/settings.json"), "cho-duyet/viec/x/CLAUDE.md",
               "ho-so/2026/01/CH-0099-khac/a.md", ".claude/settings.local.json", "~/.claude/settings.json"):
         la(f"cấm ghi {p[-35:]}", chan("Write", {"file_path": p})[0], "deny")
     os.symlink("/tmp", f / "lien-ket")

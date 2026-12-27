@@ -309,8 +309,10 @@ def in_ho_so(ma, loai):
 
 # ---------- khai báo hook ----------
 def cau_hinh_hook(goc):
+    # Đường dẫn đầy đủ, vì app desktop có thể không có PATH của terminal
+    python = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
     def h(ten, matcher=None, **them):
-        x = {"hooks": [{"type": "command", "command": "python3",
+        x = {"hooks": [{"type": "command", "command": python,
                         "args": ["-B", f"{goc}/canh-giu/hooks/{ten}.py"], "timeout": 30, **them}]}
         return [{"matcher": matcher, **x} if matcher else x]
     return {"PreToolUse": h("chan", "*", onFailure="block"),
