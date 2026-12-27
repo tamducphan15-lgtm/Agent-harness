@@ -50,6 +50,17 @@ Agent/                      LUAT.md: luật cho mọi việc
 - Trợ lý không tự sửa luật, skill, dữ liệu. Dặn nó điều cần nhớ lâu, nó đề xuất chỗ đặt, bạn duyệt ở số **2**.
 - Mới dùng thì chưa cần chia ngăn. Để mọi thứ ở gốc, khi nào nhiều thì nói: "Xếp lại thành cây việc giúp mình".
 
+## Dặn mãi mà vẫn quên thì khoá bằng code
+
+Trợ lý sẽ đề xuất, bạn duyệt ở số **2**, hoặc tự thêm một dòng vào `canh-giu/luat-khoa`:
+
+```
+cam     | chúng tôi / công ty chúng tôi | -       | xưng "bên em"
+phai-co | đã gồm VAT                    | báo giá | ghi rõ giá đã gồm VAT
+```
+
+Thư gửi đi mà phạm thì bị chặn, dù trợ lý đang ở ngăn nào. Tệp hoặc đoạn nháp mà phạm thì trợ lý phải sửa, sửa không được thì báo bạn. Cách này chỉ khoá được những điều nhận ra bằng chữ.
+
 ## Làm sao nó biết cần luật nào, skill nào
 
 Chạy khi bạn đã có ngăn việc hoặc skill, mỗi tin nhắn chậm thêm khoảng 2 giây:
