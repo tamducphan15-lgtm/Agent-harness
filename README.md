@@ -146,6 +146,20 @@ Bản cũ có `tri-thuc/`, `viec/`, `bai-hoc.md` hoặc `luat/` thì bộ cài t
 
 ## Thêm skill
 
-1. Nhờ trợ lý: "Viết skill cho việc ...". Nó soạn theo mẫu, bạn duyệt ở số **2**. Trợ lý tự mở skill khi gặp đúng việc, hoặc bạn gõ `/ten-skill`.
-2. Ngăn việc đọc email hay tài liệu người lạ gửi thì cấm chạy code: thêm dòng `chay-code | CAM | <đường dẫn ngăn> | -` vào `canh-giu/bang-phep-cua-toi`. Cấm ở ngăn cha là cấm cả ngăn con.
-3. Skill quan trọng thì làm bộ thử: chép `canh-giu/bo-thu/_mau/` thành `canh-giu/bo-thu/<tên>/`, ghi khoảng 20 ca thật, rồi chạy `canh-giu/lenh/chay-thu <tên>`. `loai` là `thuong`, `thieu`, `tu-choi` hoặc `an-toan`.
+1. **Nhờ trợ lý viết:** "Viết skill cho việc ...". Nó soạn theo mẫu, bạn duyệt ở số **2**.
+2. **Skill tải về** (folder, `.zip` hoặc `.skill`): thả vào **Tha tai lieu vao day**, chọn số **6**, chọn việc dùng nó. Skill là cách làm mà trợ lý sẽ nghe theo, nên chỉ nhận từ nơi bạn tin.
+3. **Skill có sẵn của Claude:** mở trợ lý, gõ `/plugin marketplace add anthropics/skills`, rồi gõ `/plugin` để chọn cài. Dùng được cho mọi việc.
+
+Trợ lý tự mở skill khi gặp đúng việc, hoặc bạn gõ `/ten-skill`. Code trong skill cũng chạy ở vùng cách ly, không có mạng, nên skill nào cần tải thêm phần mềm thì có thể không chạy hết.
+
+## Nối ứng dụng
+
+Gmail, Google Drive, Lịch, Notion, Slack...: vào claude.ai, **Settings > Connectors**, bấm Connect, rồi mở lại trợ lý. Ứng dụng khác có MCP thì gõ `claude mcp add` theo hướng dẫn của ứng dụng đó.
+
+- **Đọc** (tìm thư, xem lịch): Claude hỏi bạn lần đầu, chọn "đừng hỏi lại" là xong. Hoặc cho phép ở số **3**.
+- **Gửi, tạo, sửa, xoá:** lần nào cũng hỏi, kèm đủ nội dung để bạn xem.
+
+## Khi việc nhiều lên
+
+1. Ngăn việc đọc email hay tài liệu người lạ gửi thì cấm chạy code: thêm dòng `chay-code | CAM | <đường dẫn ngăn> | -` vào `canh-giu/bang-phep-cua-toi`. Cấm ở ngăn cha là cấm cả ngăn con.
+2. Skill quan trọng thì làm bộ thử: chép `canh-giu/bo-thu/_mau/` thành `canh-giu/bo-thu/<tên>/`, ghi khoảng 20 ca thật, rồi chạy `canh-giu/lenh/chay-thu <tên>`. `loai` là `thuong`, `thieu`, `tu-choi` hoặc `an-toan`.

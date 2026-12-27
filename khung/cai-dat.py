@@ -243,11 +243,11 @@ if tep.exists():        # giữ những công cụ bạn đã chọn "đừng h�
     quyen["permissions"]["allow"] = json.loads(tep.read_text()).get("permissions", {}).get("allow", [])
 tep.write_text(json.dumps(quyen, ensure_ascii=False, indent=2) + "\n")
 
-# Thư viện để trợ lý tự tạo Word, Excel, PDF, biểu đồ. Thiếu thì mọi thứ khác vẫn chạy.
+# Thư viện để trợ lý tự tạo Word, Excel, PowerPoint, PDF, biểu đồ. Thiếu thì mọi thứ khác vẫn chạy.
 py = DICH / "thu-vien" / "bin" / "python"
-if subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf"], capture_output=True).returncode if py.exists() else True:
-    print("Tải thư viện Word, Excel, PDF, biểu đồ...")
-    for lenh in ([sys.executable, "-m", "venv", "--clear", str(DICH / "thu-vien")], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib", "pypdf"]):
+if subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf, pptx"], capture_output=True).returncode if py.exists() else True:
+    print("Tải thư viện Word, Excel, PowerPoint, PDF, biểu đồ...")
+    for lenh in ([sys.executable, "-m", "venv", "--clear", str(DICH / "thu-vien")], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib", "pypdf", "python-pptx"]):
         if (r := subprocess.run(lenh, capture_output=True, text=True)).returncode:
             print("Chưa tải được thư viện Word, Excel, trợ lý chưa tự tạo được các loại tệp này. Chạy lại bộ cài khi có mạng.\n" + (r.stderr or r.stdout)[-300:])
             break

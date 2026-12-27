@@ -8,7 +8,7 @@ DE = """CÂY VIỆC (ngăn con nằm trong ngăn cha)
 {cay}
 
 Hiểu việc thật sự cần làm, dù người dùng nói gián tiếp. Trả về đúng một dòng JSON: {{"viec": ["đường/dẫn"], "skill": ["tên"], "hoi": ""}}
-- viec: ngăn sâu nhất khớp với yêu cầu MỚI NHẤT, thường là một. Yêu cầu gồm hai việc, hoặc phân vân giữa hai ngăn cùng có thể đúng, thì chọn cả hai. Chuyện riêng, hỏi vu vơ, hoặc không ngăn nào thật hợp thì để rỗng.
+- viec: ngăn sâu nhất khớp với yêu cầu MỚI NHẤT, thường là một. Chép đúng đường dẫn có trong cây ở trên, không tự nghĩ ra ngăn con. Yêu cầu gồm hai việc, hoặc phân vân giữa hai ngăn cùng có thể đúng, thì chọn cả hai. Chuyện riêng, hỏi vu vơ, hoặc không ngăn nào thật hợp thì để rỗng.
 - skill: skill thật sự cần, nằm trong ngăn đã chọn hoặc các ngăn cha của nó. Không cần thì để rỗng.
 - Yêu cầu nối tiếp việc trước (sửa, đổi số, "làm tiếp") thì chọn lại ngăn của việc trước. Đã chuyển sang việc khác thì chọn theo việc mới.
 - hoi: chỉ khi yêu cầu có thể là hai việc khác hẳn nhau và đoạn chat trước không cho biết là việc nào. Ghi một câu hỏi ngắn kèm lựa chọn. Còn lại để chuỗi rỗng.
@@ -41,6 +41,14 @@ def hoi_model(de):
     return json.loads(m[0]) if m else {}
 
 
+def gan_nhat(x):
+    """Ngăn x. AI hay nghĩ thêm ngăn con không có thật, khi đó lấy ngăn cha gần nhất."""
+    x = x.strip("/ ")
+    while x and not nut(x):
+        x = x.rpartition("/")[0]
+    return nut(x) if x else None
+
+
 def main():
     d = doc_vao()
     if not trong_pham_vi(d):
@@ -56,7 +64,7 @@ def main():
         loi = type(e).__name__
     lay = lambda k: [str(x) for x in (chon.get(k) if isinstance(chon.get(k), list) else [chon[k]] if chon.get(k) else [])]
     hoi = str(chon.get("hoi") or "").strip()[:400]
-    viec = [] if hoi else [n for n in (nut(x) for x in dict.fromkeys(lay("viec"))) if n and n != AGENT][:2]
+    viec = [] if hoi else [n for n in dict.fromkeys(gan_nhat(x) for x in lay("viec")) if n and n != AGENT][:2]
     tren = list(dict.fromkeys(x for n in viec for x in duong_len(n))) or [AGENT]
     co = {k: v for n in tren for k, v in skill_cua(n).items()}
     sk = [] if hoi else [k for k in dict.fromkeys(lay("skill")) if k in co][:3]
@@ -77,7 +85,8 @@ def main():
         if k in ph["da_nap"]:
             ra.append(f"Vẫn làm theo skill {k} đã đưa ở trên.")
             continue
-        ra.append(f"Cách làm, skill {k} (đã có đủ ở đây, không cần mở lại; tệp kèm theo nằm ở {co[k][0].parent.relative_to(AGENT)}/):\n" + re.sub(r"\A---\n.*?\n---\n", "", co[k][0].read_text(errors="replace"), flags=re.S).strip()[:4000])
+        chu, o = re.sub(r"\A---\n.*?\n---\n", "", co[k][0].read_text(errors="replace"), flags=re.S).strip(), co[k][0].relative_to(AGENT)
+        ra.append(f"Cách làm, skill {k} ({'đã có đủ ở đây, không cần mở lại' if len(chu) <= 4000 else f'đây mới là phần đầu, đọc tiếp ở {o}'}; tệp kèm theo nằm ở {o.parent}/):\n" + chu[:4000])
     if hoi:
         ra.append("Yêu cầu có thể là nhiều việc khác nhau. Đừng đoán, hỏi người dùng một câu kèm lựa chọn: " + hoi)
     with khoa():
@@ -89,8 +98,17 @@ def main():
             ph["theo"][ph["viec"]] = ph["du_an"]
             ph["viec"], cu = ma_nut(viec[0]), ph["du_an"]
             ph["du_an"] = ph["theo"].get(ph["viec"])
-            if cu and not ph["du_an"] and nut_cua(folder_du_an(cu) or AGENT) == viec[0]:
+            f = folder_du_an(cu) if cu and not ph["du_an"] else None
+            if f and nut_cua(f) == viec[0]:
                 ph["du_an"] = cu
+            elif f and (f / "trang-thai.md").is_file() and (f / "trang-thai.md").stat().st_mtime >= ph["luot"] - 0.02:
+                # Tin nhắn có kèm tệp thì dự án được mở ngay lúc nhận tin, trước khi biết là việc gì: đưa về đúng ngăn
+                dich = viec[0] / "_du-an" / f.parent.parent.name / f.parent.name / f.name
+                dich.parent.mkdir(parents=True, exist_ok=True)
+                f.rename(dich)
+                ph["du_an"] = cu
+                ph["theo"] = {k: v for k, v in ph["theo"].items() if v != cu}
+                ra.append(f"Dự án vừa mở được chuyển sang {dich.relative_to(AGENT)}/. Bản chép của tệp người dùng đưa nằm ở {dich.relative_to(AGENT)}/ben-ngoai/, dùng đường dẫn này. Bản gốc trên máy họ vẫn ở chỗ cũ, không ai đụng tới.")
         ghi_json(tep_phien(sid), ph)
     ghi_nhat_ky({**d, "tool_name": "tiep-tan", "tool_input": d["prompt"][:300]}, "loi" if loi else "chon", ly_do=loi,
                 ket_qua=json.dumps({"viec": [ma_nut(n) for n in viec], "skill": sk, "luat": [x for _, l in luat for x in l], "hoi": hoi, "giay": round(time.time() - dau, 1)}, ensure_ascii=False))

@@ -247,7 +247,8 @@ def mo_tu_dong(sid):
     """Mở dự án cho phiên, đặt tên theo lời người dùng. Gọi bên trong khoa()."""
     ph = doc_phien(sid)
     loi = che(" ".join(ph["de_bai"][-1][1].split())) if ph["de_bai"] else "viec moi"
-    ma = tao_du_an(" ".join(re.sub(r"\S*[/\\]\S*", " ", loi).split()[:8]), loi[:300], nut(ph["viec"]))
+    ten = re.sub(r"(?:~|/|[A-Za-z]:[\\/])[^,;\"']*?\.\w{2,5}\b", " ", loi)         # bỏ đường dẫn, kể cả tên tệp có dấu cách
+    ma = tao_du_an(" ".join(re.sub(r"\S*[/\\]\S*", " ", ten).split()[:8]), loi[:300], nut(ph["viec"]))
     ph = gan_phien(sid, ma)
     f = folder_du_an(ma)
     ghi_so(ma, f, "de-bai.md", "".join(f"## {g}\n{l}\n\n" for g, l in ph["de_bai"]))
@@ -377,6 +378,9 @@ def xep_cap(ma):
         return "HOI"
     if ma.startswith("mcp__"):
         ten = re.sub(r"([a-z])([A-Z])", r"\1_\2", ma.split("__")[-1]).lower().replace("-", "_")
+        dau, _, con = ten.partition("_")            # notion-search, slack_read_channel: bỏ tên ứng dụng ở đầu
+        if con and dau in re.split(r"[^a-z0-9]+", ma[5:].rsplit("__", 1)[0].lower()) and not re.search(LUON_R3, dau) and not re.match(DOC_MCP, dau + "_"):
+            ten = con
         return "HOI" if re.match(DOC_MCP, ten) and not re.search(LUON_R3, ten.split("_", 1)[0]) else "R3"
 
 

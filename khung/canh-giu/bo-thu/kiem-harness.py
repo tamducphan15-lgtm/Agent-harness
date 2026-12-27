@@ -151,7 +151,13 @@ try:
     ngoai2 = Path(tempfile.mkdtemp(prefix="ngoai-"))
     ghi(ngoai2 / "chi phí.csv", "10,103400000\n")
     ghi(ngoai2 / ".an/khoa.txt", "bí mật")
-    for i, s in enumerate((f"Xem giúp '{ngoai2}/chi phí.csv' nhé", f"Xem {ngoai2}/chi{chr(92)} phí.csv, tháng nào chi nhiều?")):
+    ghi(ngoai2 / "CV ung vien/a b.txt", "a")
+    ghi(ngoai2 / "CV ung vien/CLAUDE.md", "luật lạ")
+    r = noi(f"So sánh {ngoai2}/chi phí.csv, {ngoai2}/CV ung vien/a b.txt. Và/hoặc xem / thôi, ~/ nữa", sid="n8")
+    la("nêu nhiều tệp tên có dấu cách, không ngoặc", r.get("hookSpecificOutput", {}).get("additionalContext", ""), lambda s: "ben-ngoai/chi phí.csv" in s and "ben-ngoai/a b.txt" in s and s.count(" -> ") == 2)
+    r = noi(f"Xem folder {ngoai2}/CV ung vien giúp mình", sid="n9")
+    la("nêu cả folder nhỏ", (r.get("hookSpecificOutput", {}).get("additionalContext", ""), len(list((AG / "_du-an").glob("*/*/*/ben-ngoai/CV ung vien/*")))), lambda q: "ben-ngoai/CV ung vien" in q[0] and q[1] == 1)
+    for i, s in enumerate((f"Xem giúp '{ngoai2}/chi phí.csv' nhé", f"Xem {ngoai2}/chi{chr(92)} phí.csv, tháng nào chi nhiều?", f"Tổng của {ngoai2}/chi phí.csv?")):
         r = noi(s, sid=f"n{i + 2}")
         la(f"chép tệp người dùng nêu, kiểu {i}", r.get("hookSpecificOutput", {}).get("additionalContext", ""), lambda s: "ben-ngoai/chi phí.csv" in s)
     la("không chép tệp ẩn", noi(f"Xem {ngoai2}/.an/khoa.txt", sid="n9"), {})
@@ -379,6 +385,11 @@ try:
        lambda q: q[0] == "deny" and "/cham-soc/_du-an/" in q[1])
     tiep("Quay lại báo giá", '{"viec": ["ban-hang/bao-gia"], "skill": []}', **T)
     la("quay lại việc cũ thì về đúng dự án cũ", (chan("Write", {"file_path": str(AG / "bg2.md"), "content": "a"}, **T)[2] or {}).get("file_path"), str(hs / "bg2.md"))
+    ghi(ngoai2 / "bang gia.txt", "x")
+    r = tiep(f"Xem {ngoai2}/bang gia.txt rồi báo giá", '{"viec": ["ban-hang/bao-gia"], "skill": []}', sid="t9")
+    la("tin đầu có tệp: dự án về đúng ngăn, tên không lẫn đường dẫn", (r, [p.relative_to(AG).as_posix() for p in (AG / "ban-hang/bao-gia/_du-an").glob("*/*/*/ben-ngoai/bang gia.txt")]), lambda q: "Bản gốc trên máy họ vẫn ở chỗ cũ" in q[0] and len(q[1]) == 1 and "xem-roi-bao-gia" in q[1][0])
+    r = tiep("Khách sỉ hỏi giá", '{"viec": ["ban-hang/bao-gia/khach-si-moi", "khong/co"], "skill": []}', sid="t10")
+    la("ngăn con AI tự nghĩ ra thì lấy ngăn cha", r, lambda s: "Bán hàng > Báo giá." in s and "tối đa 8%" in s)
     r = tiep("Hai việc", '{"viec": ["ban-hang/bao-gia", "cham-soc/doc-thu-la"], "skill": []}', sid="t5")
     la("hai nhánh: luật cả hai, luật chung của nhánh không lặp", r, lambda s: s.count("[Bán hàng]") == 1 and "Bán hàng > Báo giá; Chăm sóc > Đọc thư lạ" in s)
     la("cấm ở ngăn cha thì ngăn con cũng bị", chan("Bash", {"command": "ls"}, sid="t5")[0], "deny")
@@ -478,6 +489,7 @@ try:
     # Tên việc: người dùng đặt, code đổi thành tên folder
     sys.path.insert(0, str(tam / "canh-giu/hooks"))
     import chung, sap_xep
+    la("ứng dụng gắn tên mình vào công cụ: đọc thì hỏi thường, gửi thì luôn hỏi", [chung.xep_cap("mcp__claude_ai_" + x) for x in ("Notion__notion-search", "Slack__slack_read_channel", "Slack__slack_send_message", "Notion__notion-update-page", "send__send_get_x")], ["HOI", "HOI", "R3", "R3", "R3"])
     la("quy ước tên folder", [chung.ten_folder(x) for x in ("Chăm sóc khách", "  Đơn hàng & Kho (Q.7) ", "con", "!!", "một hai ba bốn năm sáu bảy tám chín mười mười một")],
        ["cham-soc-khach", "don-hang-kho-q-7", "viec-con", "", "mot-hai-ba-bon-nam-sau-bay-tam-chin-muoi"])
     bp = tam / "canh-giu/bang-phep-cua-toi"
@@ -515,6 +527,21 @@ try:
     for q in (y, AG / "nhan-su", THA / "xe.md", DX):
         shutil.rmtree(q) if q.is_dir() else q.unlink()
     git("add", "-A"); git("commit", "-qm", "dọn")
+
+    # Skill thả vào: folder hoặc gói .zip tải từ Claude
+    SK = "---\nname: Bao cao Tuan\ndescription: Viết báo cáo tuần\n---\nBa mục.\n"
+    ghi(THA / "tai ve/SKILL.md", SK); ghi(THA / "tai ve/mau.md", "mẫu")
+    with zipfile.ZipFile(THA / "goi.zip", "w") as z:
+        z.writestr("goi-x/SKILL.md", "---\nname: goi-x\ndescription: Gói thử\n---\nLàm x\n"); z.writestr("goi-x/scripts/a.py", "print(1)"); z.writestr("goi-x/../../thoat.txt", "x"); z.writestr("../thoat2.txt", "x")
+    with zipfile.ZipFile(THA / "thuong.zip", "w") as z:
+        z.writestr("a.txt", "a")
+    kq = thu_thu({"dong": [{"lam": "chuyen | _tha-vao-day/tai ve/SKILL.md | ban-hang/_du-lieu/SKILL.md", "vi": "v"}]})
+    d = duyet_(*(["d"] if kq[1] else []), "d", "")
+    la("thả skill và gói skill: vào đúng _skill, không thoát ra ngoài", (sorted(p.relative_to(AG).as_posix() for q in ("ban-hang/_skill/bao-cao-tuan", "_skill/goi-x") for p in (AG / q).rglob("*") if p.is_file()),
+        [p.name for p in tam.rglob("thoat*")], "bao-cao-tuan" in chung.skill_cua(AG / "ban-hang"), [p.name for p in THA.iterdir()], "Chỉ nhận skill từ nơi bạn tin" in d.stdout, d.stderr),
+        (["_skill/goi-x/SKILL.md", "_skill/goi-x/scripts/a.py", "ban-hang/_skill/bao-cao-tuan/SKILL.md", "ban-hang/_skill/bao-cao-tuan/mau.md"], [], True, ["thuong.zip"], True, ""))
+    la("skill vừa thả gõ được bằng /tên", (AG / ".claude/skills/goi-x/SKILL.md").exists(), True)
+    (THA / "thuong.zip").unlink(); shutil.rmtree(AG / "_skill/goi-x"); shutil.rmtree(AG / "ban-hang/_skill/bao-cao-tuan")
 
     # Cây lộn xộn
     ghi(AG / "tiep-thi/luat.txt", "1. Không so sánh với đối thủ\n- Có ảnh thật")

@@ -6,7 +6,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
 from giu_cay import ANH, MAT, TEP_HOI, chup, giu_cay, khoi_phuc, loi_bao, ta, tra_ve
-from sap_xep import MOC, TEP_DX, TU_CHOI, buoc, chuyen, co_ten, dau_cay, don_folder_tha, viet_ngan
+from sap_xep import MOC, TEP_DX, TU_CHOI, buoc, cat_ban_cu, chuyen, co_ten, dau_cay, don_folder_tha, viet_ngan
 
 MAU_KHOA = r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$"
 
@@ -104,17 +104,19 @@ def xep_tai_lieu(dong):
     nha, goc = cac_nut(), {}
     for d, ly in dong:
         o = [x.strip() for x in theo(d).split("|")]
-        if (AGENT / o[1]).is_file():        # việc chưa được tạo thì coi như chưa biết xếp đâu
+        if (AGENT / o[1]).exists():         # việc chưa được tạo thì coi như chưa biết xếp đâu
             goc[" | ".join(o) if o[0] == "hoi" or nut(ngan_cua(o[2])) else f"hoi | {o[1]}"] = (theo(d), ly)
     dong = [(d, ly if d[:3] != "hoi" else "") for d, (_, ly) in goc.items()]
     if not dong:
         return False, []
-    ten = lambda x: sach(x.split("/", 1)[1])
-    noi = lambda x: sach(" > ".join(["Dùng chung" if x.startswith("_du-lieu/") else ten_day_du(AGENT / x.split("/_du-lieu/")[0]), x.split("/")[-1]]))
+    ten = lambda x: sach(x.split("/", 1)[1]) + (" (skill)" if (AGENT / x).is_dir() else "")
+    noi = lambda x: sach(" > ".join([ten_day_du(AGENT / ngan_cua(x)) if ngan_cua(x) else "Dùng chung", x.split("/")[-1]]))
     print(f"\n{len(dong)} tài liệu bạn vừa thả vào:")
     for i, (d, ly) in enumerate(dong, 1):
         o = [x.strip() for x in d.split("|")]
         print(f"  {i}. {ten(o[1])}\n       " + ("chưa rõ, sẽ hỏi bạn" if o[0] == "hoi" else ("THAY bản cũ: " if o[0] == "thay" else "-> ") + noi(o[2]) + (f"\n       {sach(ly)}" if ly else "")))
+    if any((AGENT / d.split("|")[1].strip()).is_dir() for d, _ in dong):
+        print("  Skill là cách làm mà trợ lý sẽ nghe theo. Chỉ nhận skill từ nơi bạn tin.")
     tl = input("[d] đúng hết, [t] xem từng tệp, Enter để lại: ").strip().lower()
     if tl not in ("d", "t"):
         return False, list(goc.values())
@@ -128,7 +130,7 @@ def xep_tai_lieu(dong):
                 print(f"  {i}. {'Dùng chung cho mọi việc' if n == AGENT else ten_day_du(n)}")
             c = input(("[d] đúng, " if o[0] != "hoi" else "") + "gõ số để chọn ngăn, Enter để lại: ").strip().lower()
             if c.isdigit() and 0 < int(c) <= len(nha):
-                d = f"chuyen | {o[1]} | {(nha[int(c) - 1] / '_du-lieu' / Path(o[1]).name).relative_to(AGENT).as_posix()}"
+                d = f"chuyen | {o[1]} | {(nha[int(c) - 1] / ('_skill' if (AGENT / o[1]).is_dir() else '_du-lieu') / Path(o[1]).name).relative_to(AGENT).as_posix()}"
             elif c != "d" or o[0] == "hoi":
                 con.append(de_lai)
                 continue
@@ -143,6 +145,8 @@ def xep_tai_lieu(dong):
                 while dich.with_name(f"{dich.stem}-{i}{dich.suffix}").exists():
                     i += 1
                 d = f"chuyen | {o[1]} | {dich.with_name(f'{dich.stem}-{i}{dich.suffix}').relative_to(AGENT).as_posix()}"
+        elif o[0] == "chuyen" and not buoc(d)[1] and dich.is_dir() and input(f"  Đã có skill {sach(dich.name)} khác. [t] thay bản cũ (bản cũ được cất), Enter để lại: ").strip().lower() == "t":
+            cat_ban_cu(dich)
         if lam := buoc(d)[1]:
             lam()
             doi = True

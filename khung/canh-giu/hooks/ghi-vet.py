@@ -25,18 +25,36 @@ def chu_ket_qua(kq):
 
 
 def tep_trong_loi(loi):
-    """Các tệp có thật mà người dùng nêu đường dẫn trong lời nhắn: kéo thả, dán đường dẫn, kể cả kiểu Windows."""
-    tim = re.findall(r"\"([^\"\n]+)\"|'([^'\n]+)'|((?:~|/|[A-Za-z]:[\\/])(?:\\ |[^\s\"'<>|])+)", loi)
-    for s in (next(x for x in t if x) for t in tim):
-        s = s.replace("\\ ", " ").rstrip(",;:?!")
+    """Các tệp có thật mà người dùng nêu đường dẫn trong lời nhắn: kéo thả, dán đường dẫn, kiểu Windows, tên có dấu cách không cần ngoặc.
+    Nêu một folder nhỏ thì lấy cả folder."""
+    def that(s):
+        s = s.replace("\\ ", " ")
         if m := re.match(r"([A-Za-z]):[\\/](.*)", s):
             s = f"/mnt/{m[1].lower()}/" + m[2].replace("\\", "/")
-        if not s.startswith(("/", "~")):
+        p = Path(os.path.realpath(os.path.expanduser(s)))
+        if any(x.startswith(".") for x in p.parts) or trong(p, GOC) or trong(GOC, p):
+            return
+        if p.is_file():
+            return p if p.stat().st_size < 200_000_000 else None
+        if p.is_dir() and len(p.parts) > 3:
+            ds = [q for q, _ in zip((q for q in p.rglob("*") if q.is_file()), range(101))]
+            if 0 < len(ds) <= 100 and sum(q.stat().st_size for q in ds) < 200_000_000 and not any(x.startswith(".") for q in ds for x in q.relative_to(p).parts):
+                return p
+
+    i = 0
+    for m in re.finditer(r"(?:(?<=[\s\"'(:,])|^)(?:~/|/|[A-Za-z]:[\\/])", loi):
+        if m.start() < i:
             continue
-        for ten in (s, s.rstrip(".")):
-            p = Path(os.path.realpath(os.path.expanduser(ten)))
-            if p.is_file() and not trong(p, GOC) and p.stat().st_size < 200_000_000 and not any(x.startswith(".") for x in p.parts):
+        dong = loi[m.start():m.start() + 400].split("\n")[0]
+        # Thử từ dài tới ngắn, chỉ cắt ở chỗ có thể hết tên
+        for k in sorted({len(dong), *(x for c in re.finditer(r"[\s\"',;:?!.)<>|]", dong) for x in (c.start(), c.end()))}, reverse=True):
+            try:
+                p = that(dong[:k].strip()) if k > 1 else None
+            except OSError:
+                p = None
+            if p:
                 yield p
+                i = m.start() + k
                 break
 
 
@@ -64,7 +82,7 @@ def loi_nguoi_dung(d, sid):
             dich = f / "ben-ngoai" / p.name
             if ph["chi_doc"] or p.name.lower() in TEP_LUAT or dich.is_symlink():
                 continue
-            shutil.copyfile(p, dich)
+            shutil.copytree(p, dich, dirs_exist_ok=True, ignore=lambda g, ds: [x for x in ds if x.lower() in TEP_LUAT or os.path.islink(os.path.join(g, x))]) if p.is_dir() else shutil.copyfile(p, dich)
             chep.append(f"{p} -> {dich.relative_to(AGENT)}")
     ngu_canh = ["Tệp người dùng nêu đã được chép vào dự án, dùng bản chép này: " + "; ".join(chep)] if chep else []
     if cay:

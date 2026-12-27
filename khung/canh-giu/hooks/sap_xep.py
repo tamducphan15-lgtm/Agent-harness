@@ -25,6 +25,7 @@ TÀI LIỆU MỚI THẢ (trong _tha-vao-day/)
 - Chỉ đề xuất ngăn mới khi rõ ràng là một mảng việc riêng.
 - Là bản mới của tệp đang có: dùng "thay" nếu cùng tên hoặc rõ ràng thay hẳn bản cũ. Khác kỳ (năm 2026 và 2027) thì "chuyen" như thường và ghi canh_bao để người dùng quyết bản cũ còn dùng không.
 - Nội dung là quy trình hay quy định: vẫn xếp vào _du-lieu/, rồi ghi canh_bao gợi ý nhờ trợ lý chuyển thành skill hoặc luật.
+- Folder có tệp SKILL.md là một skill: chỉ cần một dòng cho tệp SKILL.md, chọn ngăn nào hợp nhất, code tự đặt cả folder vào _skill/ của ngăn đó. Đừng ghi canh_bao cho nó.
 - Không đủ thông tin để biết nó là gì thì bỏ qua tệp đó, code sẽ hỏi người dùng. Đừng ghi canh_bao cho nó.
 
 CÂY HIỆN TẠI ("" là gốc)
@@ -377,6 +378,50 @@ def don_folder_tha():
             p.rmdir()
 
 
+def dau_skill(chu):
+    """(name, description) ở đầu SKILL.md, hoặc None."""
+    m = re.match(r"\ufeff?---\s*\n(.*?)\n---", chu, re.S)
+    d = {k.strip(): v.strip().strip("\"'") for k, _, v in (x.partition(":") for x in m[1].splitlines())} if m else {}
+    return (ten_folder(d["name"]), d["description"]) if d.get("description") and ten_folder(d.get("name", "")) else None
+
+
+def mo_goi_skill():
+    """Skill tải từ Claude về là tệp .zip hoặc .skill: mở ra thành folder để xếp vào _skill/. Gói gốc được cất lại."""
+    for p in tep_tha():
+        if p.suffix.lower() not in (".zip", ".skill") or p.stat().st_size > 50_000_000:
+            continue
+        try:
+            with zipfile.ZipFile(p) as z:
+                ds = [i for i in z.infolist() if not i.is_dir()]
+                goc = [i.filename[:-len("SKILL.md")] for i in ds if i.filename.rsplit("/", 1)[-1] == "SKILL.md" and i.filename.count("/") <= 1]
+                if len(goc) != 1 or len(ds) > 500 or sum(i.file_size for i in ds) > 100_000_000 or not (dau := dau_skill(z.read(goc[0] + "SKILL.md").decode("utf-8", "replace"))) or (THA / dau[0]).exists():
+                    continue
+                for i in ds:
+                    t = Path(i.filename[len(goc[0]):]) if i.filename.startswith(goc[0]) else None
+                    if t and not t.is_absolute() and ".." not in t.parts and t.parts[0] != "__MACOSX":
+                        (THA / dau[0] / t).parent.mkdir(parents=True, exist_ok=True)
+                        (THA / dau[0] / t).write_bytes(z.read(i))
+        except (zipfile.BadZipFile, OSError, KeyError, RuntimeError, NotImplementedError):
+            continue
+        cat_ban_cu(p)
+
+
+def cho_skill(noi):
+    """Mỗi skill trong _tha-vao-day/ là một dòng cho cả folder, đặt vào ngăn AI đã chọn cho tệp SKILL.md."""
+    r, nha, ra = (lambda p: p.relative_to(AGENT).as_posix()), {ma_nut(n) for n in cac_nut()}, {}
+    if (THA / "SKILL.md").is_file() and (dau := dau_skill((THA / "SKILL.md").read_text(errors="replace"))) and not (THA / dau[0]).exists():
+        (THA / dau[0]).mkdir()
+        (THA / "SKILL.md").rename(THA / dau[0] / "SKILL.md")
+    for p in sorted(THA.rglob("SKILL.md")):
+        f = p.parent
+        if f == THA or any(f != g and trong(f, g) for g in ra) or not (dau := dau_skill(p.read_text(errors="replace"))):
+            continue
+        dich = noi.get(r(p), ("",))[0].split("|")[-1].strip()
+        n = "/".join(Path(dich).parts[:next((i for i, t in enumerate(Path(dich).parts) if t[0] == "_"), 0)])
+        ra[f] = (f"chuyen | {r(f)} | {n + '/' if n and n in nha else ''}_skill/{dau[0]}", f"Đây là một skill: {' '.join(dau[1].split())[:140]}")
+    return ra
+
+
 def cho_tai_lieu(dx):
     """Tách phần tài liệu mới thả: mỗi tệp đúng một dòng. AI chưa biết xếp đâu thì là 'hoi | tệp' để người dùng chọn."""
     r, noi = (lambda p: p.relative_to(AGENT).as_posix()), {}
@@ -391,11 +436,13 @@ def cho_tai_lieu(dx):
                     noi.setdefault(r(p), (f"chuyen | {r(p)} | {o[2]}/{p.relative_to(a).as_posix()}", vi))
         elif buoc(lam)[1]:
             noi.setdefault(o[1], (" | ".join(o), vi))
-    return [noi.get(r(p), (f"hoi | {r(p)}", "")) for p in tep_tha()[:MOI_LUOT]], con
+    sk = cho_skill(noi)
+    return [*sk.values(), *(noi.get(r(p), (f"hoi | {r(p)}", "")) for p in [p for p in tep_tha() if not any(trong(p, f) for f in sk)][:MOI_LUOT])], con
 
 
 def ra_soat():
     """Rà một lượt, ghi đề xuất. Trả về (số tài liệu chờ xác nhận, số đề xuất khác)."""
+    mo_goi_skill()
     dau, tu_choi, du = dau_cay(), doc_json(TU_CHOI, []), len(tep_tha()) > MOI_LUOT
     loi, dx = loi_cay()
     gon, ai, hong = (lambda s: " ".join(str(s).replace("\n", " ").split())), {}, None

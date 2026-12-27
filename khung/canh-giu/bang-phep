@@ -10,6 +10,7 @@ Glob              | R0 | tất cả | -
 Grep              | R0 | tất cả | -
 AskUserQuestion   | R0 | tất cả | -
 ToolSearch        | R0 | tất cả | -
+ListConnectors    | R0 | tất cả | -
 WebSearch         | R0 | tất cả | -
 SendUserFile      | R0 | tất cả | -
 TodoWrite         | R0 | tất cả | -
