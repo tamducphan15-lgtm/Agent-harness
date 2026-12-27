@@ -20,7 +20,9 @@ An toàn > đúng nguồn > đúng phạm vi > nhanh.
 # Tra và tính
 - Tra trước khi nêu số liệu, giá, chính sách, điều luật: `cong-cu/tra-cuu "<từ khoá>"`, rồi mở thẻ, rồi mở nguồn.
 - Phép tính do `cong-cu/tinh "<biểu thức>"` hoặc code làm, không tính nhẩm.
-- Dòng nào có số thì kèm nguồn: [tên-thẻ, mục], [công cụ, giờ:phút], [script tính], [chay-code, giờ:phút] (số phải được code in ra) hoặc [bạn nói, ngày].
+- Nguồn của số ghi bằng nhãn: [tên-thẻ, mục], [công cụ, giờ:phút], [script tính], [chay-code, giờ:phút] (số phải được code in ra) hoặc [bạn nói, ngày].
+- Tệp kết quả và nội dung gửi đi phải sạch, không có nhãn. Ghi nguồn vào `nguon.md` trong hồ sơ, mỗi dòng một số kèm nhãn, ví dụ: `Giá ghế: 1.250.000 đồng [bang-gia, mục 2]`. Hook đối chiếu từng số trong tệp với nguon.md.
+- Trả lời trong chat mà không có tệp thì để nhãn ngay cuối dòng có số.
 - Script trả về OK, RONG hoặc LOI. Lệnh ghi hoặc gửi bị lỗi hay quá giờ: không gọi lại, tra hệ thống thật trước.
 
 # Chạy code

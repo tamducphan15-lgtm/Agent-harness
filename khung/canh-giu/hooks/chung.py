@@ -201,6 +201,19 @@ def bang_phep():
     return kq
 
 
+def nhan_nguon(s, ca_thieu=False):
+    """Các nhãn nguồn trong đoạn chữ: [thẻ, mục], [công cụ, giờ], [script tính], [bạn nói, ngày]. Bỏ qua ngoặc vuông thường.
+    ca_thieu: lấy cả nhãn viết thiếu mục, giờ hoặc ngày, để tìm nhãn còn sót trong tệp gửi đi."""
+    ma, kq = {m.split(":")[-1] for m, *_ in bang_phep()} | {"chay-code"}, []
+    for n in re.findall(r"\[([^\[\]\n]{1,200})\]", s):
+        dau, _, sau = (x.strip() for x in n.partition(","))
+        loai = khong_dau(dau).lower()
+        if loai == "script tinh" or (loai == "ban noi" and (ca_thieu or re.search(r"\d", sau))) or (dau in ma and (ca_thieu or re.search(r"\d{1,2}:\d\d", sau))) \
+                or ((sau or ca_thieu) and re.fullmatch(r"[\w./-]+", dau) and ".." not in dau and (THE / f"{dau}.md").is_file()):
+            kq.append((n, "tinh" if loai == "script tinh" else "code" if dau == "chay-code" else "khac"))
+    return kq
+
+
 AN_TOAN = re.compile(r"[\w\-./,:=@%+ ]", re.U)
 
 

@@ -1,5 +1,5 @@
 """Thử lớp chặn và các hook trên một bản sao tạm. Không gọi model, không đụng dữ liệu thật."""
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 GOC = Path(__file__).resolve().parents[2]
@@ -75,6 +75,15 @@ def la(ten, that, mong):
 def ghi(p, s):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(s)
+
+
+def word(p, *doan):
+    """Tệp Word tối thiểu. Đoạn là list thì thành một bảng, mỗi phần tử là một hàng."""
+    chu = lambda d: f"<w:p><w:r><w:t>{d}</w:t></w:r></w:p>"
+    bang = lambda ds: "<w:tbl>" + "".join("<w:tr>" + "".join(f"<w:tc>{chu(o)}</w:tc>" for o in h) + "</w:tr>" for h in ds) + "</w:tbl>"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+                   "".join(bang(d) if isinstance(d, list) else chu(d) for d in doan) + "</w:body></w:document>")
 
 
 def dem(ma, **k):
@@ -165,6 +174,7 @@ try:
     soat("**DAT**\nKhông có lỗi.")
     la("R3 đã soát thì hỏi, kèm phiếu", chan("mcp__x__gui", gui), lambda q: q[0] == "ask" and "a@vi-du.vn" in q[1] and "Chào anh" in q[1])
     la("lệnh khác phiếu một chữ", chan("mcp__x__gui", {**gui, "body": "Chào anh."})[0], "deny")
+    la("nội dung gửi còn nhãn nguồn", chan("mcp__x__gui", {**gui, "body": "Giá 5 [script tính]"}), lambda q: q[0] == "deny" and "nhãn nguồn" in q[1])
     la("chế độ không hỏi", chan("mcp__x__gui", gui, permission_mode="bypassPermissions")[0], "deny")
     la("chế độ thử không chạy thật", chan("mcp__x__gui", gui, moi={"HARNESS_THU": "1"}), lambda q: q[0] == "deny" and "CHẾ ĐỘ THỬ" in q[1])
     x = dem("CH-0001")
@@ -204,6 +214,31 @@ try:
     ghi(AG / "tri-thuc/the/bang-gia.md", "mo-ta: giá\nmo-khi: hỏi giá\nnguon: x\nphu-trach: a\nhan-ra: 2020-01-01\n---\n")
     ghi(f / "nhap.md", "# Ngày 27/12/2026\n1. Tổng 3.450.000 đồng [script tính]\nGiá 1.250.000 [bang-gia, mục 2]\nSố lượng 3 [bạn nói, 2026-12-27]\n")
     la("đủ nguồn thì cho dừng", dung(), lambda r: "decision" not in r and "đã qua phép kiểm" in r["systemMessage"])
+    ghi(f / "nhap.md", "Tổng 999 [script tính]\nGiá 5 [the-bia, mục 1]\n")
+    ghi(f / "nhap.md", "Báo giá tháng 12 năm 2026\nTổng 3.450.000 đồng, giá 1.250.000, giao trong 30 ngày\n")
+    la("tệp sạch mà thiếu nguon.md thì trả lại", dung().get("reason", ""), lambda s: "chưa có nguồn trong nguon.md" in s and "dòng 1" not in s)
+    ghi(f / "nguon.md", "# Nguồn\nTổng 3.450.000 [script tính]\nGiá 1.250.000 [bang-gia, mục 2]\nGiao 30 ngày [bạn nói, 2026-12-27]\n")
+    la("tệp sạch có nguon.md thì đạt", dung().get("decision"), None)
+    word(f / "bao-gia.docx", "Giá 1.250.000", "Tổng 3.450.000")
+    la("Word sạch thì đạt", dung().get("decision"), None)
+    word(f / "bao-gia.docx", [("STT", "Hàng", "Giá")] + [(i, "Ghế", "1.250.000") for i in range(1, 9)])
+    la("Word có bảng đánh số thứ tự", dung().get("decision"), None)
+    word(f / "bao-gia.docx", [("STT", "Hàng", "Giá"), (1, "Ghế", "1.250.000"), (2, "Bàn", "88.000")])
+    la("số lạ trong bảng", dung().get("reason", ""), lambda s: "88.000" in s)
+    dem("CH-0001", tra_lai=0)
+    word(f / "bao-gia.docx", "Giá 1.250.000 [bang-", "gia, mục 2]", "Kính gửi [Tên khách]")
+    la("Word còn nhãn thì trả lại", dung().get("reason", ""), lambda s: "còn nhãn nguồn [bang-gia, mục 2]" in s and "Tên khách" not in s)
+    word(f / "bao-gia.docx", "Giá 1.250.000 [bang-gia]")
+    la("Word còn nhãn viết thiếu", dung().get("reason", ""), lambda s: "còn nhãn nguồn [bang-gia]" in s)
+    dem("CH-0001", tra_lai=0)
+    word(f / "bao-gia.docx", "Giá 1.260.000")
+    la("Word có số khác nguon.md", dung().get("reason", ""), lambda s: "1.260.000" in s)
+    os.unlink(f / "bao-gia.docx")
+    ghi(f / "nguon.md", "Tổng 3.450.000 và 777 [script tính]\nGiá 1.250.000 [bang-gia, mục 2]\n")
+    ghi(f / "nhap.md", "Tổng 777\n")
+    la("script tính chỉ bảo chứng đúng số nó tính ra", dung().get("reason", ""), lambda s: "777" in s)
+    os.unlink(f / "nguon.md")
+    dem("CH-0001", tra_lai=0)
     ghi(f / "nhap.md", "Tổng 999 [script tính]\nGiá 5 [the-bia, mục 1]\n")
     la("số bịa, thẻ bịa", dung().get("reason", ""), lambda s: "dòng 1" in s and "dòng 2" in s)
     dung(), dung()

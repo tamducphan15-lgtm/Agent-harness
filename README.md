@@ -33,6 +33,13 @@ Mở bằng app Claude desktop: chọn folder `tro-ly/Agent`, chế độ **Manu
 
 Bật cho loại việc khác: `canh-giu/lenh/them-cong-cu chay-code`. Tắt: xoá dòng `chay-code` trong `canh-giu/bang-phep`.
 
+## Nguồn của con số
+
+Tệp trợ lý làm ra (Word, Excel...) luôn sạch để gửi được ngay. Nguồn của từng con số nằm ở tệp `nguon.md` trong cùng hồ sơ, mở ra là biết số nào lấy từ đâu.
+
+- Trợ lý chỉ được báo "xong" khi mọi con số trong tệp đều có trong `nguon.md`. Hook tự đối chiếu với .docx, .md, .txt, .csv. Với Excel, hook chỉ kiểm được là không còn sót nhãn.
+- Thư gửi đi còn sót nhãn nguồn thì bị chặn.
+
 ## Cập nhật khung
 
 Tải ZIP mới rồi cài lại y như trên. Dữ liệu và những tệp bạn đã sửa được giữ nguyên.
