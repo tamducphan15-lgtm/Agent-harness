@@ -5,7 +5,7 @@ from pathlib import Path
 GOC = Path(__file__).resolve().parents[2]
 AGENT, CANH, LOGS = GOC / "Agent", GOC / "canh-giu", GOC / "agent-logs"
 HO_SO, CHO_DUYET, CONG_CU = AGENT / "ho-so", AGENT / "cho-duyet", AGENT / "cong-cu"
-THE, NHAT_KY = AGENT / "tri-thuc" / "the", LOGS / "nhat-ky"
+DU_LIEU, SKILL, NHAT_KY = AGENT / "du-lieu", AGENT / "skill", LOGS / "nhat-ky"
 NHA = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").resolve()
 NOI_SKILL = [NHA / "skills", *(NHA / "plugins" / x for x in ("cache", "marketplaces", "store", "synced"))]
 
@@ -85,7 +85,7 @@ def tep_dem(ma):
 
 
 def doc_phien(sid):
-    return {"ho_so": None, "loai": None, "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, **doc_json(tep_phien(sid), {})}
+    return {"ho_so": None, "skill": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, **doc_json(tep_phien(sid), {})}
 
 
 def khoa_dem(ph, sid):
@@ -128,11 +128,11 @@ def phien_khac_giu(sid):
     return kq
 
 
-def gan_phien(sid, ma, loai):
+def gan_phien(sid, ma):
     """Gắn phiên với hồ sơ. Phiên khác đang giữ thì phiên này chỉ được đọc. Gọi bên trong khoa()."""
     t, ban = bay_gio().timestamp(), ma in phien_khac_giu(sid)
     ph = doc_phien(sid)
-    ph.update(ho_so=ma, loai=loai, chi_doc=ban, ket_thuc=False, lan_cuoi=t)
+    ph.update(ho_so=ma, chi_doc=ban, ket_thuc=False, lan_cuoi=t)
     ghi_json(tep_phien(sid), ph)
     return ph
 
@@ -144,15 +144,19 @@ def folder_ho_so(ma):
         return next((p for p in HO_SO.glob(f"*/*/{ma}-*") if p.is_dir() and p.resolve() == p), None)
 
 
-def tien_to(loai):
-    return "".join(x[0] for x in loai.split("-")).upper() if "-" in loai else loai[:2].upper()
+def dung_skill(sid, ten):
+    """Nhớ skill đang dùng trong phiên: luật riêng của nó trong bảng phép có hiệu lực tới hết phiên. Gọi bên trong khoa()."""
+    ph = doc_phien(sid)
+    if re.fullmatch(r"[\w-]+", ten) and (SKILL / ten / "SKILL.md").is_file() and ten not in ph["skill"]:
+        ph["skill"] = [*ph["skill"], ten]
+        ghi_json(tep_phien(sid), ph)
 
 
-def tao_ho_so(loai, ten, muc_tieu=""):
+def tao_ho_so(ten, muc_tieu=""):
     """Tạo hồ sơ mới, trả về mã."""
     ten = re.sub(r"[^a-z0-9]+", "-", khong_dau(ten).lower()).strip("-")[:40].strip("-") or "viec"
-    so = max([int(p.name.split("-")[1]) for p in HO_SO.glob(f"*/*/{tien_to(loai)}-*")], default=0) + 1
-    ma = f"{tien_to(loai)}-{so:04d}"
+    so = max([int(p.name.split("-")[1]) for p in HO_SO.glob("*/*/HS-*")], default=0) + 1
+    ma = f"HS-{so:04d}"
     f = HO_SO / f"{bay_gio():%Y/%m}" / f"{ma}-{ten}"
     (f / "ben-ngoai").mkdir(parents=True)
     ghi_tep(f / "trang-thai.md", f"ma: {ma}\ntrang-thai: dang-lam\n---\nMục tiêu: {muc_tieu}\nRàng buộc:\nĐã xong:\nQuyết định và lý do:\nCòn lại:\n")
@@ -160,11 +164,11 @@ def tao_ho_so(loai, ten, muc_tieu=""):
 
 
 def mo_tu_dong(sid):
-    """Mở hồ sơ loại chung cho phiên, đặt tên theo lời người dùng. Gọi bên trong khoa()."""
+    """Mở hồ sơ cho phiên, đặt tên theo lời người dùng. Gọi bên trong khoa()."""
     ph = doc_phien(sid)
     loi = che(" ".join(ph["de_bai"][-1][1].split())) if ph["de_bai"] else "viec moi"
-    ma = tao_ho_so("chung", " ".join(re.sub(r"\S*[/\\]\S*", " ", loi).split()[:8]), loi[:300])
-    ph = gan_phien(sid, ma, "chung")
+    ma = tao_ho_so(" ".join(re.sub(r"\S*[/\\]\S*", " ", loi).split()[:8]), loi[:300])
+    ph = gan_phien(sid, ma)
     f = folder_ho_so(ma)
     ghi_so(ma, f, "de-bai.md", "".join(f"## {g}\n{l}\n\n" for g, l in ph["de_bai"]))
     return f
@@ -218,14 +222,14 @@ def cac_phieu(f):
 
 # ---------- bảng phép ----------
 def bang_phep():
-    """[(mã, cấp, {loại việc}, hạn mức/ngày hoặc None)]. Dòng sai thì báo lỗi, và chan sẽ chặn."""
-    kq = []
-    for d in (CANH / "bang-phep").read_text().splitlines():
+    """[(mã, cấp, {skill}, hạn mức/ngày hoặc None)], dòng của người dùng đứng trước. Dòng sai thì báo lỗi, và chan sẽ chặn."""
+    kq, rieng = [], CANH / "bang-phep-cua-toi"
+    for d in ((rieng.read_text() if rieng.exists() else "") + "\n" + (CANH / "bang-phep").read_text()).splitlines():
         d = d.split("#")[0].strip()
         if not d:
             continue
         ma, cap, loai, han = (c.strip() for c in d.split("|"))
-        if cap not in ("R0", "R1", "R2", "R3"):
+        if cap not in ("R0", "R1", "R2", "R3", "CAM"):
             raise ValueError(f"bang-phep: cấp sai ở dòng {d}")
         kq.append((ma, cap, {x.strip() for x in loai.split(",")}, None if han == "-" else han if han == "soat" else int(han)))
     return kq
@@ -296,10 +300,25 @@ def xep_cap(ma):
         return "HOI" if re.match(DOC_MCP, ten) and not re.search(LUON_R3, ten.split("_", 1)[0]) else "R3"
 
 
-def tra_bang(ma, loai):
-    for m, cap, ds, han in bang_phep():
-        if (m == ma or (m.endswith(":*") and ma.startswith(m[:-1]))) and ("tất cả" in ds or loai in ds):
-            return cap, han
+def tra_bang(ma, skill):
+    """(cấp, hạn mức) theo các skill đang dùng. Có một dòng CAM khớp là cấm."""
+    khop = [(cap, han) for m, cap, ds, han in bang_phep()
+            if (m == ma or (m.endswith(":*") and ma.startswith(m[:-1]))) and ds & {"tất cả", *skill}]
+    return next((k for k in khop if k[0] == "CAM"), khop[0] if khop else None)
+
+
+# ---------- luật khoá ----------
+def soat_luat(chu):
+    """Các luật khoá mà đoạn chữ này phạm."""
+    tep, phang, kq = CANH / "luat-khoa", " ".join(chu.lower().split()), []
+    co = lambda cum: any(re.search(rf"(?<!\w){re.escape(' '.join(c.lower().split()))}(?!\w)", phang) for c in cum.split(" / ") if c.strip())
+    for d in tep.read_text().splitlines() if tep.exists() else ():
+        o = [x.strip().strip('"') for x in d.split("|")]
+        if d.lstrip().startswith("#") or len(o) != 4 or o[0] not in ("cam", "phai-co") or not o[1] or (o[2] != "-" and not co(o[2])):
+            continue
+        if co(o[1]) == (o[0] == "cam"):
+            kq.append(f"{'có chữ bị cấm' if o[0] == 'cam' else 'thiếu'} \"{o[1]}\": {o[3]}")
+    return kq
 
 
 # ---------- nhật ký ----------
@@ -359,19 +378,16 @@ def nhat_ky_ghi_duoc():
 def tao_muc_luc():
     if HO_SO.resolve() != HO_SO or not HO_SO.is_dir():
         return
-    ra = ["# Mục lục (script tạo, đừng sửa tay)", "", "| Thẻ | Mô tả | Mở khi | Hạn rà |", "|---|---|---|---|"]
-    for p in sorted(THE.rglob("*.md")):
-        h = dau_tep(p)
-        ra.append(f"| {p.relative_to(THE).with_suffix('')} | {h.get('mo-ta', '')} | {h.get('mo-khi', '')} | {h.get('han-ra', '')} |")
-    ra += ["", "| Tệp nguồn | Nội dung |", "|---|---|"]
-    for p in sorted((AGENT / "tri-thuc" / "nguon").rglob("*")):
-        if p.is_file() and p.name != ".gitkeep":
-            dau = ""
+    ra = ["# Mục lục (script tạo, đừng sửa tay)", "", "| Tệp | Nội dung | Hạn rà |", "|---|---|---|"]
+    for p in sorted(DU_LIEU.rglob("*")):
+        if p.is_file() and p.name not in (".gitkeep", "muc-luc.md"):
+            h, dau = {}, ""
             if p.suffix.lower() in (".md", ".txt", ".csv"):
+                h = dau_tep(p) if p.stat().st_size < 100_000 else {}
                 with open(p, errors="replace") as t:
-                    dau = next((d.strip("# \n") for d in t if d.strip()), "")[:120].replace("|", "/")
-            ra.append(f"| nguon/{p.relative_to(AGENT / 'tri-thuc' / 'nguon')} | {dau} |")
-    ghi_tep(AGENT / "tri-thuc" / "muc-luc.md", "\n".join(ra) + "\n")
+                    dau = h.get("mo-ta") or next((d.strip("# \n") for d in t if d.strip()), "")
+            ra.append(f"| {p.relative_to(DU_LIEU)} | {dau[:120].replace('|', '/')} | {h.get('han-ra', '')} |")
+    ghi_tep(DU_LIEU / "muc-luc.md", "\n".join(ra) + "\n")
     f = io.StringIO()
     w = csv.writer(f, lineterminator="\n")
     w.writerow(["ma", "trang-thai", "han", "folder"])
@@ -381,14 +397,16 @@ def tao_muc_luc():
     ghi_tep(HO_SO / "so-ho-so.csv", f.getvalue())
 
 
-def in_ho_so(ma, loai):
-    """Luật của loại việc, bài học còn hạn và trạng thái: thứ model cần khi mở hoặc quay lại một việc."""
-    f, nay = folder_ho_so(ma), f"{bay_gio():%Y-%m-%d}"
-    bai = [d for d in (AGENT / "bai-hoc.md").read_text().splitlines()
-           if d.startswith("[") and not ((m := re.search(r"hạn (\d{4}-\d\d-\d\d)", d)) and m[1] < nay)]
-    return "\n".join([f"## Luật: viec/{loai}/CLAUDE.md", (AGENT / "viec" / loai / "CLAUDE.md").read_text().strip(), "",
-                      *(["## Bài học còn hạn", *bai, ""] if bai else []),
-                      f"## Trạng thái: {f.relative_to(AGENT)}/trang-thai.md", (f / "trang-thai.md").read_text().strip()])
+def bai_hoc():
+    """Bài học còn hạn."""
+    nay = f"{bay_gio():%Y-%m-%d}"
+    return [d for d in (AGENT / "bai-hoc.md").read_text().splitlines()
+            if d.startswith("[") and not ((m := re.search(r"hạn (\d{4}-\d\d-\d\d)", d)) and m[1] < nay)]
+
+
+def in_ho_so(ma):
+    f = folder_ho_so(ma)
+    return f"## Trạng thái: {f.relative_to(AGENT)}/trang-thai.md\n" + (f / "trang-thai.md").read_text().strip()
 
 
 # ---------- chạy code tự do trong sandbox ----------
@@ -471,15 +489,15 @@ def don_sau_code(sid, khoa_d):
         bao.append(f"khôi phục {p.relative_to(AGENT)}, thuộc hồ sơ khác")
     # Code tự tạo folder hồ sơ đúng kiểu: nhận luôn làm hồ sơ của phiên
     if not f and not bao:
-        for p in HO_SO.glob("*/*/CH-*-*"):
-            if p.is_dir() and not p.is_symlink() and re.match(r"CH-\d+-", p.name) and p.lstat().st_ctime >= luc - 1 \
+        for p in HO_SO.glob("*/*/*-*-*"):
+            if p.is_dir() and not p.is_symlink() and re.match(r"[A-Z]+-\d+-", p.name) and p.lstat().st_ctime >= luc - 1 \
                     and not git("ls-files", "--", str(p.relative_to(GOC))).stdout:
-                gan_phien(sid, re.match(r"CH-\d+", p.name)[0], "chung")
+                gan_phien(sid, re.match(r"[A-Z]+-\d+", p.name)[0])
                 f = p
                 break
     # Tệp code làm ra ở gốc Agent/ hoặc ngay trong ho-so/: đưa vào hồ sơ, chưa có hồ sơ thì mở. Vừa có chuyện lạ thì cất đi
     la = bool(bao)
-    roi = [p for p in AGENT.iterdir() if p.name not in (".claude", "ho-so", "cho-duyet", "tri-thuc", "viec", "cong-cu")] + \
+    roi = [p for p in AGENT.iterdir() if p.name not in (".claude", "ho-so", "cho-duyet", "du-lieu", "skill", "luat", "cong-cu")] + \
           [p for p in HO_SO.iterdir() if not re.fullmatch(r"\d{4}|so-ho-so\.csv|\.gitkeep", p.name)]
     for p in roi:
         if p.lstat().st_ctime < luc - 1 or git("ls-files", "--", str(p.relative_to(GOC))).stdout:

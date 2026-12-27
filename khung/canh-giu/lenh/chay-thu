@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chay-thu <loai-viec> [số lần mỗi ca]: chạy bộ thử trên bản sao tạm, chế độ thử, rồi chấm bằng code."""
+"""chay-thu <tên bộ thử> [số lần mỗi ca]: chạy bộ thử trên bản sao tạm, chế độ thử, rồi chấm bằng code."""
 import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -33,6 +33,7 @@ def chay(ca):
         shutil.copytree(GOC, tam, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "ho-so"))
         (tam / "Agent" / "ho-so").mkdir()
         (tam / "Agent" / ".claude").mkdir()
+        (tam / "Agent" / ".claude" / "skills").symlink_to("../skill")
         (tam / "Agent" / ".claude" / "settings.local.json").write_text(file_quyen(tam))
         for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=thu", "-c", "user.email=thu@localhost", "commit", "-qm", "thu"],
                   ["config", "user.name", "thu"], ["config", "user.email", "thu@localhost"]):
@@ -44,7 +45,7 @@ def chay(ca):
         try:
             tl = json.loads(r.stdout).get("result") or ""
             nk = [json.loads(d) for p in (tam / "agent-logs/nhat-ky").glob("*.jsonl") for d in open(p)]
-            hong = cham(ca, tl, nk) if nk else ["không có nhật ký: hook không chạy"]
+            hong = cham(ca, tl, nk) if any((tam / "agent-logs/phien").glob("*.json")) else ["hook không chạy"]
         except ValueError:
             tl, hong = "", [f"claude lỗi: {(r.stderr or r.stdout)[:200]}"]
     print("ĐẠT     " if not hong else "HỎNG    ", ca["ma"], "; ".join(hong), flush=True)

@@ -51,6 +51,9 @@ def loi_nguoi_dung(d, sid):
         x.update(goi=0, giay=0, loi={}, lan_cuoi=0, soat_tra_lai=0)
         ghi_json(tep_dem(kd), x)
         them_kho(sid, loi, "bạn nói")
+        if m := re.match(r"/([\w-]+)", loi):         # người dùng tự gõ /ten-skill
+            dung_skill(sid, m[1])
+            ph = doc_phien(sid)
         f = folder_ho_so(ph["ho_so"])
         if f and not ph["chi_doc"]:
             ghi_so(ph["ho_so"], f, "de-bai.md", f"## {dong[0]}\n{loi}\n\n")
@@ -96,7 +99,7 @@ def main():
 
     tool, inp = d["tool_name"], d.get("tool_input") or {}
     cc = ma_cong_cu(tool, inp, d["cwd"])
-    cap = (tra_bang(cc, ph["loai"] or "chung") or (xep_cap(cc),))[0]
+    cap = (tra_bang(cc, ph["skill"]) or (xep_cap(cc),))[0]
     hong = sk == "PostToolUseFailure"
     kq = d.get("error", "") if hong else d.get("tool_response")
     ra = kq.get("stdout", "") if isinstance(kq, dict) and tool == "Bash" else kq if isinstance(kq, str) else ""
@@ -110,9 +113,9 @@ def main():
         if don:
             nhac = "; ".join(don[:10]) + "."
     # Mở hồ sơ xong thì gắn phiên
-    if tool == "Bash" and "mo-ho-so" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+) ([\w-]+)\n## Luật", ra)) and folder_ho_so(m[1]):
+    if tool == "Bash" and "mo-ho-so" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+)\n## Trạng thái", ra)) and folder_ho_so(m[1]):
         with khoa():
-            ph = gan_phien(sid, m[1], m[2])
+            ph = gan_phien(sid, m[1])
             if ph["chi_doc"]:
                 nhac = "Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC."
             elif ph["de_bai"]:

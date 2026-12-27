@@ -9,7 +9,7 @@ def luu_git(canh_bao):
     if git("rev-parse", "--git-dir").returncode:
         return canh_bao.append("chưa có git nên không có điểm khôi phục. Chạy lại bộ cài")
     doi = [d[3:].strip('"') for d in git("status", "--porcelain", "-uall").stdout.splitlines()]
-    la = [p for p in doi if not p.startswith(("Agent/ho-so/", "Agent/cho-duyet/")) and p != "Agent/tri-thuc/muc-luc.md"]
+    la = [p for p in doi if not p.startswith(("Agent/ho-so/", "Agent/cho-duyet/")) and p != "Agent/du-lieu/muc-luc.md"]
     if la:
         canh_bao.append("thay đổi không qua duyệt: " + ", ".join(la[:10]))
     if doi:
@@ -20,13 +20,12 @@ def luu_git(canh_bao):
 
 def nguong(cb, nay):
     n = len((AGENT / "CLAUDE.md").read_text().splitlines())
-    if n > 100: cb.append(f"CLAUDE.md {n} dòng, quá 100")
+    n += len((AGENT / "luat" / "cua-toi.md").read_text().splitlines()) if (AGENT / "luat" / "cua-toi.md").exists() else 0
+    if n > 100: cb.append(f"luật {n} dòng, quá 100: AI dễ bỏ sót. Chuyển bớt thành skill hoặc luật khoá")
     n = sum(d.startswith("[") for d in (AGENT / "bai-hoc.md").read_text().splitlines())
-    if n > 30: cb.append(f"bai-hoc.md {n} mục, quá 30")
+    if n > 30: cb.append(f"bai-hoc.md {n} mục, quá 30: chuyển bớt thành luật hoặc skill")
     cu = [p.name for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep" and time.time() - p.stat().st_mtime > 14 * 86400]
     if cu: cb.append(f"cho-duyet/ có {len(cu)} mục quá 14 ngày")
-    n = sum(1 for _ in THE.rglob("*.md"))
-    if n > 50: cb.append(f"{n} thẻ, quá 50: nên chia the/ theo mảng")
     la = [str(p.relative_to(AGENT)) for p in HO_SO.rglob("*") if p.name.lower() in TEP_LUAT or p.name == ".claude"]
     if la: cb.append("tệp luật lạ trong hồ sơ: " + ", ".join(la[:5]))
     if not sandbox_con_nguyen():
@@ -50,8 +49,8 @@ def nguong(cb, nay):
 
 
 def hang_thang(cb, nay):
-    qua = [p.stem for p in THE.rglob("*.md") if (dau_tep(p).get("han-ra") or "9") < nay]
-    if qua: cb.append("thẻ quá hạn rà: " + ", ".join(sorted(qua)[:10]))
+    qua = [p.stem for p in DU_LIEU.rglob("*.md") if (dau_tep(p).get("han-ra") or "9") < nay]
+    if qua: cb.append("dữ liệu quá hạn rà: " + ", ".join(sorted(qua)[:10]))
     het = sum(1 for d in (AGENT / "bai-hoc.md").read_text().splitlines()
               if d.startswith("[") and (m := re.search(r"hạn (\d{4}-\d\d-\d\d)", d)) and m[1] < nay)
     if het: cb.append(f"{het} bài học hết hạn")
@@ -86,14 +85,16 @@ def main():
     with khoa():
         ph = doc_phien(sid)
         if ph["ho_so"] and folder_ho_so(ph["ho_so"]):
-            ph = gan_phien(sid, ph["ho_so"], ph["loai"])
+            ph = gan_phien(sid, ph["ho_so"])
         else:
             ghi_json(tep_phien(sid), ph)
     ngu_canh = [f"Bây giờ là {bay_gio():%H:%M %Y-%m-%d}."]
+    if bai := bai_hoc():
+        ngu_canh.append("Bài học người dùng đã duyệt, làm theo:\n" + "\n".join(f"- {re.sub(r'^.[^]]*. *', '', d)}" for d in bai))
     if ph["ho_so"] and folder_ho_so(ph["ho_so"]) and nguon in ("compact", "resume"):      # 1
         if ph["chi_doc"]:
             ngu_canh.append("Phiên khác đang giữ hồ sơ này. Phiên này CHỈ ĐƯỢC ĐỌC.")
-        ngu_canh.append(in_ho_so(ph["ho_so"], ph["loai"]))
+        ngu_canh.append(in_ho_so(ph["ho_so"]))
 
     elif nguon in ("startup", "clear") and HO_SO.is_dir():          # để "làm tiếp việc hôm qua" là hiểu ngay
         dang = sorted((p for p in HO_SO.glob("*/*/*/trang-thai.md") if dau_tep(p).get("trang-thai") != "xong"), key=lambda p: -p.stat().st_mtime)[:5]
@@ -113,6 +114,9 @@ def main():
         nguong(cb, nay)                                                                     # 4
         if moc.get("thang") != moi["thang"]: hang_thang(cb, nay)
         if moc and moc.get("quy") != moi["quy"]: hang_quy(cb)
+    cho = sum(1 for p in CHO_DUYET.rglob("*") if p.is_file() and p.name != ".gitkeep") if CHO_DUYET.is_dir() else 0
+    if cho and nguon == "startup":
+        cb.append(f"có {cho} đề xuất chờ bạn duyệt: mở Tro ly, chọn số 2")
     if not nhat_ky_ghi_duoc():
         cb.append("KHÔNG GHI ĐƯỢC NHẬT KÝ, việc R2 và R3 đang bị chặn")
     ra = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n\n".join(ngu_canh)}}

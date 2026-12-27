@@ -1,29 +1,26 @@
 #!/usr/bin/env python3
 """duyet: xem từng đề xuất trong cho-duyet/ rồi chuyển vào chỗ chính thức."""
-import difflib, os, shutil, sys
+import difflib, os, re, shutil, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
 
-O_THE = ("mo-ta", "mo-khi", "nguon", "phu-trach", "han-ra")
-O_VIEC = ("Mục tiêu", "Cần có đầu vào", "Các bước", "Xong khi", "Không được")
+NOI_DONG = {"bai-hoc.md": (AGENT / "bai-hoc.md", r"\["), "luat-khoa": (CANH / "luat-khoa", r"(cam|phai-co)\s*\|[^|]+\|[^|]+\|[^|]+$")}
 
 
 def loi(p, den, chu):
     ten = [x.lower() for x in den.parts]
     if p.is_symlink() or not trong(p.resolve(), CHO_DUYET.resolve()):
         return "là symlink"
-    if ".claude" in ten or den.parts[0] in ("ho-so", "cho-duyet"):
+    if ".claude" in ten or den.parts[0] not in ("du-lieu", "skill", "luat", "cong-cu", "bai-hoc.md", "luat-khoa"):
         return "đích không hợp lệ"
-    if den.parts[0] == "tri-thuc" and den.parts[1:2] == ("the",):
-        thieu = [k for k in O_THE if not dau_tep(p).get(k)]
-    elif den.parts[0] == "viec" and den.name == "CLAUDE.md":
-        thieu = [k for k in O_VIEC if not any(d.startswith(k + ":") for d in chu or [])]
-    else:
-        thieu = []
-    if thieu:
-        return "thiếu dòng " + ", ".join(thieu)
+    if den.parts[0] == "skill" and den.name == "SKILL.md":
+        dau = "\n".join(chu or [])
+        if not re.match(r"---\nname: [\w-]+\ndescription: \S.*\n---\n", dau):
+            return "thiếu phần đầu name và description, xem skill/_mau.md"
+        if dau.split("\n")[1][6:].strip() != den.parent.name:
+            return "name khác tên folder"
 
 
 ds = sorted(p for p in CHO_DUYET.rglob("*") if (p.is_file() or p.is_symlink()) and p.name != ".gitkeep")
@@ -44,6 +41,22 @@ for p in ds:
         tl = input("[x] xoá, Enter để lại: ").strip().lower()
         if tl == "x": p.unlink()
         continue
+    # Bài học và luật khoá: chỉ thêm dòng mới, không thay cả tệp
+    if str(den) in NOI_DONG and chu is not None:
+        dich, kieu = NOI_DONG[str(den)]
+        cu = dich.read_text().splitlines() if dich.exists() else []
+        moi = [d.strip() for d in chu if re.match(kieu, d.strip()) and d.strip() not in cu]
+        if not moi:
+            print("Không có dòng mới đúng mẫu.")
+        for d in moi:
+            print("  +", "".join(c if c.isprintable() else repr(c)[1:-1] for c in d))
+        tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
+        if tl == "d" and moi:
+            dich.write_text("\n".join([*cu, *moi]) + "\n")
+            da.append(str(dich.relative_to(GOC)))
+        if tl in ("d", "x"):
+            p.unlink()
+        continue
     cu = []
     if chu is None:
         print(f"(tệp nhị phân, {p.stat().st_size} byte: mở ra xem trước khi duyệt)")
@@ -59,14 +72,12 @@ for p in ds:
         if den.parts[0] == "cong-cu":
             dich.chmod(0o755)
             print(f"Nhớ thêm vào bảng phép: them-cong-cu script:{den.name}")
-        if den.parts[0] == "viec" and not cu:
-            print("Loại việc mới: nhớ thêm tên vào mục Loại việc của Agent/CLAUDE.md và làm bộ thử trong canh-giu/bo-thu/.")
         p.unlink()
-        da.append(str(den))
+        da.append(f"Agent/{den}")
     elif tl == "x":
         p.unlink()
 if da:
     tao_muc_luc()
-    git("add", "-A", "--", *(f"Agent/{x}" for x in da), "Agent/tri-thuc/muc-luc.md")
+    git("add", "-A", "--", *da, "Agent/du-lieu/muc-luc.md")
     r = git("commit", "-qm", "Duyệt: " + ", ".join(da))
     print("Đã duyệt và lưu git." if not r.returncode else f"Đã duyệt nhưng git lỗi: {r.stderr or r.stdout}")

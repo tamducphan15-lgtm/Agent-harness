@@ -13,7 +13,7 @@ def de_xuat(ma):
     return "R0" if xep_cap(ma) == "HOI" else "R3"
 
 
-co = {(m, l) for m, _, ds, _ in bang_phep() for l in ds}
+co = {(m, l) for m, _, sk, _ in bang_phep() for l in sk}
 ds = sys.argv[1:]
 if not ds:
     thay = set()
@@ -22,10 +22,12 @@ if not ds:
             x = json.loads(d)
             if x["quyet"] == "chan" and (m := re.match(r"(\S+) không có trong bảng phép", x["ly_do"] or "")):
                 thay.add(m[1])
-    ds = sorted(thay)
+            elif x["cap"] == "HOI" and (x["cong_cu"] or "").startswith("mcp__"):       # kết nối chỉ đọc mà bạn phải bấm cho phép
+                thay.add(x["cong_cu"])
+    ds = sorted(thay - {m for m, _ in co})
     if not ds:
-        sys.exit("Không có công cụ nào vừa bị chặn. Dùng: them-cong-cu <mã>, ví dụ mcp__claude_ai_Gmail__search_threads")
-cac_loai = ["tất cả"] + sorted(p.name for p in (AGENT / "viec").iterdir() if p.is_dir() and p.name[0] != "_")
+        sys.exit("Không có công cụ nào vừa bị chặn hay bị hỏi. Dùng: them-cong-cu <mã>, ví dụ mcp__claude_ai_Gmail__search_threads")
+cac_loai = ["tất cả"] + sorted(p.parent.name for p in SKILL.glob("*/SKILL.md"))
 them = []
 for ma in ds:
     if re.search(r"[|#\s]", ma) or ma in ("Bash", "PowerShell", "Monitor"):
@@ -37,24 +39,16 @@ for ma in ds:
     dx = de_xuat(ma)
     cung = dx == "R3" and not ma.startswith("script:") and re.search(LUON_R3, ma.split("__")[-1].lower())
     print(f"\n{ma}: đề xuất {dx}")
-    cap = input(f"Cấp R0-R3 [{dx}], b để bỏ qua: ").strip().upper() or dx
-    if cap not in ("R0", "R1", "R2", "R3"):
+    cap = input(f"Cấp R0-R3, CAM là cấm hẳn [{dx}], b để bỏ qua: ").strip().upper() or dx
+    if cap not in ("R0", "R1", "R2", "R3", "CAM"):
         continue
-    if cung and cap != "R3":
+    if cung and cap not in ("R3", "CAM"):
         print("Gửi, xoá, chia sẻ, đổi quyền, công bố, thanh toán luôn là R3. Giữ R3.")
         cap = "R3"
-    loai = input(f"Loại việc ({', '.join(cac_loai)}): ").strip()
+    loai = input(f"Khi dùng skill nào ({', '.join(cac_loai)}) [tất cả]: ").strip() or "tất cả"
     if loai not in cac_loai:
-        print("Không có loại việc này, bỏ qua.")
+        print("Không có skill này, bỏ qua.")
         continue
-    if ma == "chay-code":
-        cap = "R1"
-        print("Lưu ý: đừng bật chạy code cho loại việc đọc email, web hay tài liệu người lạ gửi.")
-        if input("Vẫn bật? (c/k) ").strip().lower() != "c":
-            continue
-    elif ma.startswith(("mcp__", "web:")) and any(m == "chay-code" and (loai in (l, "tất cả") or l == "tất cả") for m, l in co):
-        print("Lưu ý: loại việc này đang được chạy code tự do. Nếu công cụ này đọc nội dung người lạ gửi (email, web),\n"
-              "nên tạo loại việc riêng không có chay-code.")
     if (ma, loai) in co:
         print("Đã có trong bảng.")
         continue
@@ -68,9 +62,9 @@ for ma in ds:
         han = "soat"
     them.append(f"{ma:<17} | {cap} | {loai} | {han}")
 if them:
-    with open(CANH / "bang-phep", "a") as f:
+    with open(CANH / "bang-phep-cua-toi", "a") as f:
         f.write("\n".join(them) + "\n")
     bang_phep()
-    git("add", "canh-giu/bang-phep")
+    git("add", "canh-giu/bang-phep-cua-toi")
     git("commit", "-qm", "Bảng phép: " + ", ".join(t.split()[0] for t in them))
     print("\nĐã thêm. Giờ thử trong Claude một lệnh được phép và một lệnh phải bị chặn.")

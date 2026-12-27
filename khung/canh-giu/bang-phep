@@ -1,8 +1,9 @@
-# mã | cấp | loại việc | hạn mức
+# mã | cấp | skill nào | hạn mức
+# Tệp này của khung, cập nhật là thay mới. Muốn thêm hoặc đổi thì ghi vào bang-phep-cua-toi.
 # Hạn mức: số lần mỗi ngày cho R2; 'soat' cho R3 cần thêm người soát thứ hai; '-' là không có.
 # Mã: tên công cụ | script:<tên trong cong-cu/> | skill:<tên hoặc *> | web:<tên miền> | agent:<tên> | folder:<đường dẫn được đọc>
 # chay-code: cho agent tự viết và chạy code trong sandbox (không mạng, không thấy tệp cá nhân).
-#   Đừng bật cho loại việc đọc email, web hay tài liệu người lạ gửi.
+#   Skill đọc email hay tài liệu người lạ gửi thì nên cấm, xem bang-phep-cua-toi.
 # Không có trong bảng: trang web và kết nối chỉ đọc thì Claude Code hỏi bạn như bình thường; kết nối gửi, sửa, xoá thì là R3; còn lại bị chặn.
 Read              | R0 | tất cả | -
 Glob              | R0 | tất cả | -
@@ -23,4 +24,4 @@ agent:nguoi-soat  | R0 | tất cả | -
 skill:*           | R1 | tất cả | -
 Write             | R1 | tất cả | -
 Edit              | R1 | tất cả | -
-chay-code         | R1 | chung | -
+chay-code         | R1 | tất cả | -

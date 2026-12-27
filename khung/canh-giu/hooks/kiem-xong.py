@@ -16,6 +16,7 @@ def kiem(sid, ph, f, cuoi):
         except (zipfile.BadZipFile, KeyError):
             vd.append(f"{p.name} hỏng, không mở được")
             continue
+        vd += [f"{p.name} phạm luật: {x}" for x in soat_luat(chu or "")]
         la, nguon[p.name] = soat_so(chu or "", kho, ty_le(), nho)
         if la:
             vd.append(f"{p.name} có số chưa rõ nguồn: {', '.join(la[:12])}")
@@ -26,6 +27,8 @@ def kiem(sid, ph, f, cuoi):
                 kho.setdefault(v, "tệp kết quả")
     if la := soat_so(cuoi, kho, ty_le(), nho)[0]:
         vd.append(f"câu trả lời có số chưa rõ nguồn: {', '.join(la[:12])}")
+    # Đoạn trích trong câu trả lời thường là bản nháp gửi khách
+    vd += [f"đoạn nháp phạm luật: {x}" for x in soat_luat("\n".join(d.lstrip("> ") for d in cuoi.splitlines() if d.lstrip().startswith(">")))]
     # Tệp được nhắc như kết quả mà không có thật
     neu = set(re.findall(r"[\w.()-]+\.(?:docx|xlsx|pptx|pdf)\b", cuoi))
     if neu:
@@ -65,7 +68,7 @@ def main():
             ph["da_nhac"] = True
             ghi_json(tep_phien(sid), ph)
             ra = {"decision": "block", "reason": "Soát tự động trước khi trả lời người dùng:\n- " + "\n- ".join(vd) +
-                  "\nVới mỗi số: mở lại nguồn hoặc tính lại bằng code. Sai thì sửa. Là ước lượng hoặc kiến thức chung thì nói rõ như vậy. "
+                  "\nPhạm luật thì sửa. Với mỗi số: mở lại nguồn hoặc tính lại bằng code, sai thì sửa, là ước lượng hoặc kiến thức chung thì nói rõ như vậy. "
                   "Sau đó viết lại trọn câu trả lời cho người dùng như thể đây là lần đầu, không nhắc tới lần soát này."}
         elif vd:
             ra["systemMessage"] = "Bạn nên tự kiểm: " + "; ".join(vd)

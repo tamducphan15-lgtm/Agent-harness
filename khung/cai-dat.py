@@ -6,74 +6,116 @@ sys.dont_write_bytecode = True
 
 KHUNG = Path(__file__).resolve().parent
 DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly").resolve()
-# Phần của khung: luôn thay bằng bản mới. Mọi tệp khác là mẫu: chỉ thay khi người dùng chưa sửa.
-CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-giu/file-quyen.json", "canh-giu/bo-thu/kiem-harness.py",
-             "canh-giu/bo-thu/_mau", "Agent/viec/_mau", "Agent/cong-cu/mo-ho-so", "Agent/cong-cu/tra-cuu", "Agent/cong-cu/tinh"]
-bam = lambda s: hashlib.sha256(s.encode()).hexdigest()
+# Phần của khung: luôn thay bằng bản mới
+CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-giu/file-quyen.json", "canh-giu/bang-phep",
+             "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau", "canh-giu/bo-thu/chung",
+             "Agent/CLAUDE.md", "Agent/skill/_mau.md", "Agent/cong-cu/mo-ho-so", "Agent/cong-cu/tra-cuu", "Agent/cong-cu/tinh"]
+# Phần của người dùng: chỉ tạo khi chưa có, không bao giờ ghi đè
+CUA_BAN = ["Agent/luat/cua-toi.md", "Agent/bai-hoc.md", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa"]
 
 if str(DICH).startswith("/mnt/") or KHUNG in (DICH, *DICH.parents):
     sys.exit(f"Không đặt trợ lý ở {DICH} được.")
 moi = not (DICH / "Agent").exists()
 tep_moc = DICH / "canh-giu" / ".ban-mau.json"
-moc = json.loads(tep_moc.read_text()) if tep_moc.exists() else {"ten": None, "mau": {}}
+moc = json.loads(tep_moc.read_text()) if tep_moc.exists() else {"ten": None}
 if not moc["ten"]:
     moc["ten"] = os.environ.get("TEN") or input("Tên bạn là gì (trợ lý sẽ gọi bạn như vậy)? ").strip() or "tôi"
 
+
+def chuyen_ban_cu():
+    """Từ bản có tri-thuc/ và viec/ sang skill, luật, dữ liệu. Phần bạn tự thêm được tách ra tệp của bạn, bản cũ được cất lại."""
+    ag, cu = DICH / "Agent", {d.strip() for d in (KHUNG / "mau-cu.txt").read_text().replace("{TEN}", moc["ten"]).splitlines()}
+    cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
+    for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep", "Agent/viec"):
+        if (DICH / x).is_dir():
+            shutil.copytree(DICH / x, cat / x)
+        elif (DICH / x).exists():
+            (cat / x).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(DICH / x, cat / x)
+    bao, phep = [], []
+    if (ag / "tri-thuc").is_dir():
+        (ag / "du-lieu").mkdir(exist_ok=True)
+        for p in (ag / "tri-thuc").iterdir():
+            if p.name != "muc-luc.md" and not (ag / "du-lieu" / p.name).exists():
+                shutil.move(str(p), str(ag / "du-lieu" / p.name))
+        shutil.move(str(ag / "tri-thuc"), str(cat / "tri-thuc-con-lai"))
+        bao.append("tri-thuc -> du-lieu")
+    if (ag / "cho-duyet" / "tri-thuc").is_dir() and not (ag / "cho-duyet" / "du-lieu").exists():
+        (ag / "cho-duyet" / "tri-thuc").rename(ag / "cho-duyet" / "du-lieu")
+    them = []
+    for t in (ag / "CLAUDE.md", ag / "viec" / "chung" / "CLAUDE.md"):
+        them += [d.rstrip() for d in (t.read_text().splitlines() if t.exists() else [])
+                 if d.strip() and d.strip() not in cu and not d.startswith("#") and not re.match(r"- Loại việc:|`chung` là mặc định", d.strip())]
+    for v in sorted((ag / "viec").glob("*/CLAUDE.md")) if (ag / "viec").is_dir() else ():
+        ten, dich = v.parent.name, ag / "skill" / v.parent.name
+        if ten in ("chung", "_mau") or dich.exists():
+            continue
+        chu = v.read_text()
+        m = re.search(r"(?m)^Mục tiêu:\s*(.+)$", chu)
+        dich.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(v.parent, dich)
+        (dich / "CLAUDE.md").unlink()
+        (dich / "SKILL.md").write_text(f"---\nname: {ten}\ndescription: Dùng cho việc {ten.replace('-', ' ')}. {m[1].strip() if m else ''}\n---\n{chu}")
+        phep.append(f"chay-code | CAM | {ten} | -")        # loại việc cũ vốn không được chạy code
+        bao.append(f"viec/{ten} -> skill/{ten}")
+    if (ag / "viec").is_dir():
+        shutil.rmtree(ag / "viec")          # đã có bản cất ở ban-cu
+    tep = DICH / "canh-giu" / "bang-phep"
+    goc = tep.read_text() if tep.exists() else ""
+    gon = lambda d: " | ".join(c.strip() for c in d.split("#")[0].split("|"))
+    co = {gon(d) for d in cu if "|" in d}
+    for d in map(gon, goc.splitlines()):
+        if d.count("|") == 3 and d not in co:
+            o = d.split(" | ")
+            if o[0] == "chay-code" and o[2] != "chung":
+                phep = [p for p in phep if p != f"chay-code | CAM | {o[2]} | -"]
+            phep.append(" | ".join([o[0], o[1], o[2].replace("chung", "tất cả"), o[3]]))
+    if "chay-code:" in goc and not re.search(r"(?m)^chay-code", goc):
+        phep.append("chay-code | CAM | tất cả | -")         # bạn đã tự tắt
+    return bao, them, list(dict.fromkeys(phep)), cat
+
+
+cu = chuyen_ban_cu() if any((DICH / "Agent" / x).is_dir() for x in ("tri-thuc", "viec")) else None
+bam = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep"):      # tệp của khung mà bạn lỡ sửa thẳng vào: cất lại trước khi thay
+    if not cu and (DICH / x).exists() and moc.get(x) not in (None, bam(DICH / x)):
+        cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}" / x
+        cat.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(DICH / x, cat)
+        print(f"Bạn đã sửa {x}, tệp này thuộc về khung nên được thay mới. Bản của bạn cất ở {cat}. "
+              f"Phần muốn giữ hãy chép sang {'Agent/luat/cua-toi.md' if 'CLAUDE' in x else 'canh-giu/bang-phep-cua-toi'}.")
 for x in CUA_KHUNG:
     a, b = KHUNG / x, DICH / x
     b.parent.mkdir(parents=True, exist_ok=True)
     if a.is_dir():
         shutil.rmtree(b, ignore_errors=True)
         shutil.copytree(a, b, ignore=shutil.ignore_patterns("__pycache__"))
+    elif x == "Agent/CLAUDE.md":
+        b.write_text(a.read_text().replace("{TEN}", moc["ten"]))
     else:
         shutil.copyfile(a, b)
-giu = []
-for goc in ("Agent", "canh-giu"):
-    for a in sorted((KHUNG / goc).rglob("*")):
-        x = a.relative_to(KHUNG).as_posix()
-        if not a.is_file() or "__pycache__" in x or any(x == k or x.startswith(k + "/") for k in CUA_KHUNG):
-            continue
-        s, b = a.read_text().replace("{TEN}", moc["ten"]), DICH / x
-        if b.exists() and bam(b.read_text()) not in (moc["mau"].get(x), bam(s)):
-            if moc["mau"].get(x) != bam(s):
-                giu.append(x)
-                continue            # chưa ghi mốc mới, để lần cài sau còn hỏi lại
-        else:
-            b.parent.mkdir(parents=True, exist_ok=True)
-            b.write_text(s)
-        moc["mau"][x] = bam(s)
-# Tệp người dùng đã sửa mà khung có mẫu mới: hỏi rồi mới chuyển, bản cũ được cất lại
-if giu:
-    print("\nKhung có mẫu mới cho các tệp bạn đã sửa: " + ", ".join(giu))
-    print("Chuyển sang mẫu mới thì trợ lý mới làm theo cách mới. Công cụ và loại việc bạn đã thêm vẫn giữ, bản cũ được cất lại.")
-    tl = os.environ.get("MAU_MOI") or (input("Chuyển sang mẫu mới? (c = có, k = giữ bản của tôi) ") if sys.stdin.isatty() else "k")
-    if tl.strip().lower() == "c":
-        cat = DICH / "canh-giu" / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
-        for x in giu:
-            b, s = DICH / x, (KHUNG / x).read_text().replace("{TEN}", moc["ten"])
-            (cat / x).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(b, cat / x)
-            if x == "canh-giu/bang-phep":       # giữ mọi dòng người dùng đã thêm
-                khoa = lambda d: tuple(c.strip() for c in d.split("|")[:3:2])
-                dong = lambda t: [d for d in t.splitlines() if d.split("#")[0].strip()]
-                co = {khoa(d) for d in dong(s)}
-                them = [d for d in dong(b.read_text()) if khoa(d) not in co]
-                s += "".join(d + "\n" for d in them)
-            b.write_text(s)
-            moc["mau"][x] = bam((KHUNG / x).read_text().replace("{TEN}", moc["ten"]))
-        tep_moc.write_text(json.dumps(moc, ensure_ascii=False, indent=1))
-        print(f"Đã chuyển. Bản cũ ở {cat}")
-        giu = []
-# Loại việc người dùng đã thêm thì ghi vào luật chung, để trợ lý biết mà mở
-luat = DICH / "Agent" / "CLAUDE.md"
-loai = sorted(p.parent.name for p in (DICH / "Agent" / "viec").glob("*/CLAUDE.md") if p.parent.name not in ("chung", "_mau"))
-if loai and '"<tên>"`: chưa có.' in luat.read_text():
-    luat.write_text(luat.read_text().replace('"<tên>"`: chưa có.', '"<tên>"`: ' + ", ".join(loai) + "."))
-for x in ("ho-so", "cho-duyet", "tri-thuc/the", "tri-thuc/nguon", ".claude"):
+for x in CUA_BAN:
+    if not (DICH / x).exists():
+        (DICH / x).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(KHUNG / x, DICH / x)
+if cu:
+    bao, them, phep, cat = cu
+    if them:
+        with open(DICH / "Agent/luat/cua-toi.md", "a") as f:
+            f.write("\n".join(["", *them]) + "\n")
+    if phep:
+        with open(DICH / "canh-giu/bang-phep-cua-toi", "a") as f:
+            f.write("\n".join(phep) + "\n")
+    print("Đã chuyển sang cách sắp mới: " + ", ".join(bao) + (f"; {len(them)} dòng luật bạn tự thêm sang luat/cua-toi.md" if them else "") +
+          (f"; {len(phep)} dòng quyền sang bang-phep-cua-toi" if phep else "") + f". Bản cũ cất ở {cat}")
+for x in ("ho-so", "cho-duyet", "du-lieu", ".claude"):
     (DICH / "Agent" / x).mkdir(parents=True, exist_ok=True)
+noi = DICH / "Agent" / ".claude" / "skills"     # Claude Code tự nhận skill qua folder này
+if not noi.exists() and not noi.is_symlink():
+    noi.symlink_to("../skill")
 for p in [*(DICH / "canh-giu/lenh").iterdir(), *(DICH / "Agent/cong-cu").iterdir()]:
     p.chmod(0o755)
-tep_moc.write_text(json.dumps(moc, ensure_ascii=False, indent=1))
+tep_moc.write_text(json.dumps({"ten": moc["ten"], **{x: bam(DICH / x) for x in ("Agent/CLAUDE.md", "canh-giu/bang-phep")}}, ensure_ascii=False))
 (DICH / ".gitignore").write_text("agent-logs/\nthu-vien/\nAgent/.claude/\n__pycache__/\ncanh-giu/bo-thu/ket-qua/\n")
 
 sys.path.insert(0, str(DICH / "canh-giu" / "hooks"))
@@ -134,5 +176,3 @@ print("Đang thử lớp canh...")
 if subprocess.run([sys.executable, "-B", str(CANH / "bo-thu" / "kiem-harness.py")]).returncode:
     sys.exit("LỚP CANH CHƯA ĐẠT. Đừng dùng vội, chụp màn hình này gửi người hỗ trợ.")
 print(f"\nXONG. {'Đã tạo' if moi else 'Đã cập nhật'} trợ lý ở {DICH}. Dữ liệu chỉ nằm trên máy này.")
-if giu:
-    print("Các tệp bạn đã sửa được giữ nguyên, dù khung có mẫu mới: " + ", ".join(giu) + ". Cài lại và chọn c nếu muốn chuyển.")

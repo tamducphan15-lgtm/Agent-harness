@@ -116,10 +116,10 @@ def doc_chu(p):
 
 
 def doc_kho(cac_khoa):
-    """Kho số của việc này: lời người dùng, kết quả công cụ, và mọi tệp chữ trong tri-thuc/."""
-    kho, nho = {}, LOGS / "so" / "tri-thuc.json"
+    """Kho số của việc này: lời người dùng, kết quả công cụ, và mọi tệp chữ trong du-lieu/."""
+    kho, nho = {}, LOGS / "so" / "du-lieu.json"
     cu, moi = doc_json(nho, {}), {}
-    for p in sorted((AGENT / "tri-thuc").rglob("*")):
+    for p in sorted(DU_LIEU.rglob("*")):
         if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000:
             ten, moc = str(p.relative_to(AGENT)), p.stat().st_mtime_ns
             moi[ten] = cu[ten] if ten in cu and cu[ten][0] == moc else [moc, [str(v) for v in moi_so(p.read_text(errors="replace"))]]
@@ -134,9 +134,9 @@ def doc_kho(cac_khoa):
 
 
 def ty_le():
-    """Các tỷ lệ phần trăm trong tri-thuc/ (thuế, chiết khấu), để tính lại được cả khi tệp không ghi ra tỷ lệ."""
+    """Các tỷ lệ phần trăm trong du-lieu/ (thuế, chiết khấu), để tính lại được cả khi tệp không ghi ra tỷ lệ."""
     kq = set()
-    for p in (AGENT / "tri-thuc").rglob("*"):
+    for p in DU_LIEU.rglob("*"):
         if p.is_file() and p.suffix.lower() in (".md", ".txt", ".csv") and p.stat().st_size < 5_000_000:
             for s in re.findall(r"(\d[\d.,]*)\s*%", p.read_text(errors="replace")):
                 kq |= gia_tri(s)
