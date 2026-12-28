@@ -54,8 +54,9 @@ BÂY GIỜ LÀ {gio}
 
 CÂU TRẢ LỜI SẮP HIỆN CHO NGƯỜI CHỦ{giua}
 {tl}
+{tep}
 
-Soát lần lượt:
+Soát cả câu trả lời lẫn tệp, lần lượt:
 1. Con số, ngày, tên, địa chỉ: có khớp nguồn không? Có nguồn mới hơn hoặc đúng trường hợp hơn mà trợ lý bỏ qua không?
 2. Phép tính: tự tính lại từng bước, cả tổng, cả số đếm ("có 3 ca" thì đếm lại).
 3. Có trả lời đúng CÂU VỪA HỎI không, đúng người, đúng món, đúng số lượng? Chuyện trước đó mà không nhắc lại thì không phải lỗi.
@@ -64,17 +65,18 @@ Soát lần lượt:
 
 Chỉ báo điều chắc là sai, và người chủ tin theo thì hỏng việc. KHÔNG báo: cách trình bày, thiếu chi tiết phụ, câu nên thêm, chỗ trợ lý đã nói rõ là chưa chắc hoặc đang hỏi lại, điều bạn chỉ không kiểm được vì thiếu nguồn, con số làm tròn có ghi là khoảng, chỗ nhỏ mà sửa hay không thì người chủ vẫn quyết định y như vậy (đếm số chữ, cách gọi tên, gợi ý phụ ở cuối).
 
-Trả về {{"loi": [{{"trich": "chép nguyên văn chỗ sai trong CÂU TRẢ LỜI", "vi": "sai gì, đúng ra là gì, theo nguồn nào, một câu ngắn"}}]}}. Không có lỗi thì {{"loi": []}}."""
+Trả về {{"loi": [{{"trich": "chép nguyên văn chỗ sai trong CÂU TRẢ LỜI hoặc TỆP", "vi": "sai gì, đúng ra là gì, theo nguồn nào, một câu ngắn"}}]}}. Không có lỗi thì {{"loi": []}}."""
 
 
 GIUA = (" (rất có thể chỉ là câu nói giữa chừng, trợ lý còn đang làm tiếp: việc chưa làm, chưa trả lời, chưa cảnh báo thì KHÔNG phải lỗi, "
         "chỉ báo con số, sự kiện, tên, phép tính đã nói ra mà sai)")
 
 
-def soat_tra_loi(tl, loi, truoc, luat, nguon, du_lieu, so, gio, model="sonnet", giay=20, giua=False):
+def soat_tra_loi(tl, loi, truoc, luat, nguon, du_lieu, so, gio, model="sonnet", giay=20, giua=False, tep="", la=()):
     """[(câu trích, sai gì)] trong câu trả lời sắp hiện. Như soat: AI không trả lời được thì ném lỗi ra ngoài."""
-    kq = goi_ai(VAI_TL, DE_TL.format(tl=tl[:9000], loi=loi[-4000:], truoc=truoc[-4500:] or "(không có)", luat=luat[:7000], nguon=nguon[-14000:], du_lieu=du_lieu[:7000], so=so[:2500], gio=gio, giua=GIUA if giua else ""), model, giay)["loi"]
-    return _loc(kq, tl)
+    kq = goi_ai(VAI_TL, DE_TL.format(tl=tl[:9000], loi=loi[-4000:], truoc=truoc[-4500:] or "(không có)", luat=luat[:7000], nguon=nguon[-14000:], du_lieu=du_lieu[:7000], so=so[:2500], gio=gio, giua=GIUA if giua else "",
+                                         tep=(f"\nTỆP VỪA LÀM, NGƯỜI CHỦ SẼ MỞ RA DÙNG\n{tep[:9000]}\n" if tep else "") + (f"\nCODE KHÔNG TRUY ĐƯỢC NGUỒN CỦA CÁC SỐ SAU, có thể vẫn đúng, hãy tự tra và tính thử: {', '.join(la)}\n" if la else "")), model, giay)["loi"]
+    return _loc(kq, tl + "\n" + tep)
 
 
 def soat(lenh, loi, luat, du_lieu, gio, model="haiku"):

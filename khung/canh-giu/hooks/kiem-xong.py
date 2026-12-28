@@ -31,8 +31,8 @@ def vuot_muc(ph, cuoi):
 
 
 def kiem(sid, ph, f, cuoi):
-    """(các vấn đề, {tệp: {số: nguồn}})."""
-    vd, nguon, kho = [], {}, doc_kho([sid, ph["du_an"]])
+    """(các vấn đề, {tệp: {số: nguồn}}, [số trong tệp mà code không truy được nguồn])."""
+    vd, nguon, ngo, kho = [], {}, [], doc_kho([sid, ph["du_an"]])
     nho = [x for _, l in ph["de_bai"][-3:] for x in moi_so(l)]
     lan = "\n".join(l for _, l in ph["de_bai"][-6:])
     nho += cach_ngay(lan, cuoi)
@@ -48,8 +48,7 @@ def kiem(sid, ph, f, cuoi):
         if p.suffix.lower() in (".xlsx", ".pdf"):
             continue
         la, nguon[p.name] = soat_so(chu or "", kho, ty_le(), nho)
-        if la:
-            vd.append(f"{p.name} có số chưa rõ nguồn: {', '.join(la[:12])}")
+        ngo += [f"{x} ({p.name})" for x in la[:12]]
     vd += [f"đoạn nháp phạm luật: {x}" for x in soat_luat(trich(cuoi))]
     vd += [f"câu trả lời tính sai: {x}" for x in tinh_sai(cuoi)]
     # Tệp được nhắc như kết quả mà không có thật
@@ -61,7 +60,7 @@ def kiem(sid, ph, f, cuoi):
                        [gon(d) for t in sorted(NHAT_KY.glob("*.jsonl"))[-2:] for d in open(t, errors="replace") if f'"phien": "{sid}"' in d and '"cong_cu": "mcp__' in d and '"PostToolUse"' in d])
         if thieu := sorted(n for n in neu if gon(n) not in co):
             vd.append("câu trả lời nhắc tới tệp không có thật: " + ", ".join(thieu))
-    return vd, nguon
+    return vd, nguon, ngo
 
 
 SUA_TOI_DA = 2          # số lần bắt trợ lý viết lại trong một lượt
@@ -81,25 +80,32 @@ def nguon_da_doc(sid):
     return "\n".join(ra[-30:])
 
 
-def soat_chu(sid, ph, cuoi, giua=False):
-    """AI độc lập soát câu trả lời với nguồn: ([lỗi], lời báo khi không soát được). Chỉ khi câu trả lời dựa vào dữ liệu hay có con số."""
-    if os.environ.get("HARNESS_THU") or len(cuoi) < 80 or cuoi.rstrip().endswith(":") or not (cac_so(cuoi) or doc_dem(khoa_dem(ph, sid))["goi"]) or (tra_bang("nguoi-soat", []) or ("",))[0] == "CAM":
+def soat_chu(sid, ph, cuoi, ngo, giua=False):
+    """AI độc lập soát câu trả lời và tệp vừa làm với nguồn: ([lỗi], lời báo khi không soát được). Chuyện phiếm, không số liệu thì bỏ qua.
+    ngo: số code không truy được nguồn. Code chỉ nêu ra, đúng hay sai để AI phán, vì kỳ góp cuối hay số làm tròn thì code không hiểu."""
+    tep = "\n\n".join(f"### {p.name}\n{chu_luu(p)[:6000]}" for p in tep_moi(ph, folder_du_an(ph["du_an"])))
+    khong_ro = ["số chưa rõ nguồn: " + ", ".join(ngo)] if ngo else []
+    if os.environ.get("HARNESS_THU") or (tra_bang("nguoi-soat", []) or ("",))[0] == "CAM":
+        return khong_ro, ""
+    if not tep and (len(cuoi) < 80 or cuoi.rstrip().endswith(":") or not (cac_so(cuoi) or doc_dem(khoa_dem(ph, sid))["goi"])):
         return [], ""
     loi = ph["de_bai"][-1][1] if ph["de_bai"] else ""
     truoc = "\n".join([*(f"Chủ [{g}]: {l}" for g, l in ph["de_bai"][-8:-1]), *([f"Trợ lý trả lời gần nhất: {ph['noi_truoc'][-1800:]}"] if ph.get("noi_truoc") else [])])
     try:
-        kq = soat_tra_loi(cuoi, loi, truoc, moi_luat(), nguon_da_doc(sid), lien_quan(loi[-1500:] + "\n" + cuoi), "\n".join(da_lam_ngoai()) or "(chưa làm gì ra ngoài)", f"{bay_gio():%H:%M %d/%m/%Y}", giay=30, giua=giua)
+        kq = soat_tra_loi(cuoi, loi, truoc, moi_luat(), nguon_da_doc(sid), lien_quan(loi[-1500:] + "\n" + cuoi + "\n" + tep[:3000]), "\n".join(da_lam_ngoai()) or "(chưa làm gì ra ngoài)",
+                          f"{bay_gio():%H:%M %d/%m/%Y}", giay=35, giua=giua, tep=tep, la=ngo)
         return [f"\"{t}\": {v}" for t, v in kq], ""
     except Exception:
-        return [], "⚠ Chưa có người soát lại câu này (AI không trả lời được)."
+        return [], "⚠ Chưa có người soát lại câu này (AI không trả lời được)." + (f" Code thấy {khong_ro[0]}." if ngo else "")
 
 
 def soat_ca_hai(sid, ph, cuoi, giua=False):
-    """Hai việc cần AI, làm cùng lúc: ([lỗi], lời báo khi không soát được)."""
+    """Code kiểm trước, rồi AI đọc: ([lỗi], {tệp: {số: nguồn}}, lời báo khi không soát được)."""
+    vd, nguon, ngo = kiem(sid, ph, folder_du_an(ph["du_an"]), cuoi)
     with ThreadPoolExecutor(2) as nhom:
-        a, b = nhom.submit(vuot_muc, ph, cuoi), nhom.submit(soat_chu, sid, ph, cuoi, giua)
+        a, b = nhom.submit(vuot_muc, ph, cuoi), nhom.submit(soat_chu, sid, ph, cuoi, ngo, giua)
         loi, ghi = b.result()
-        return a.result() + loi, ghi
+        return vd + a.result() + loi, nguon, ghi
 
 
 con_nghi = lambda vd: "⚠ Người soát vẫn còn nghi, bạn nên xem lại: " + "; ".join(vd)
@@ -119,8 +125,7 @@ def main():
     sid, cuoi = d["session_id"], d.get("last_assistant_message") or ""
     if "--rieng" in sys.argv:           # giu-chu hỏi: câu này có được hiện không
         ph = doc_phien(sid)
-        vd, ghi = soat_ca_hai(sid, ph, cuoi, giua=True)
-        vd = kiem(sid, ph, folder_du_an(ph["du_an"]), cuoi)[0] + vd
+        vd, _, ghi = soat_ca_hai(sid, ph, cuoi, giua=True)
         giu = bool(vd) and ph["da_nhac"] < SUA_TOI_DA
         return print(json.dumps({"giu": giu, "vd": vd, "ghi": con_nghi(vd) if vd and not giu else ghi}, ensure_ascii=False))
     bao_giu(sid, cuoi)
@@ -142,17 +147,20 @@ def kiem_luot(d, sid, cuoi):
     treo, ma = LOGS / "giu" / f"{sid}.treo", hashlib.sha256(" ".join(cuoi.split()).encode()).hexdigest()
     da = doc_json(treo, [])             # những câu giu-chu đã tự kiểm trong lượt này
     treo.unlink(missing_ok=True)
-    if cau := next((x for x in da if x["ma"] == ma), None):
-        (LOGS / "giu" / f"{sid}.co").write_text("sau")
-        loi_soat, ghi = cau["vd"], cau["ghi"]
-    else:
-        loi_soat, ghi = soat_ca_hai(sid, doc_phien(sid), cuoi)          # gọi AI thì không giữ khoá, để phiên khác khỏi chờ
-    loi_soat = [*loi_soat, *(f"đoạn nói giữa chừng bị giữ lại, viết lại phần đó cho đúng: {v}" for x in da if x["ma"] != ma and x["giu"] for v in x["vd"])]
-    with khoa():
+    with khoa():                        # code vừa chạy thì dọn trước, để tệp đã nằm đúng chỗ
         ph = doc_phien(sid)
-        kd = khoa_dem(ph, sid)
-        if (c := doc_dem(kd)["code"]) and not c["xong"]:
+        if (c := doc_dem(kd := khoa_dem(ph, sid))["code"]) and not c["xong"]:
             don_sau_code(sid, kd)
+    ph = doc_phien(sid)
+    if ph["chi_doc"]:
+        vd, nguon, ghi = [], {}, ""
+    elif cau := next((x for x in da if x["ma"] == ma), None):
+        (LOGS / "giu" / f"{sid}.co").write_text("sau")
+        vd, nguon, ghi = cau["vd"], kiem(sid, ph, folder_du_an(ph["du_an"]), cuoi)[1], cau["ghi"]
+    else:
+        vd, nguon, ghi = soat_ca_hai(sid, ph, cuoi)          # gọi AI thì không giữ khoá, để phiên khác khỏi chờ
+    vd = [*vd, *(f"đoạn nói giữa chừng bị giữ lại, viết lại phần đó cho đúng: {v}" for x in da if x["ma"] != ma and x["giu"] for v in x["vd"])]
+    with khoa():
         ph = doc_phien(sid)
         f = folder_du_an(ph["du_an"])
         if ph["chi_doc"]:
@@ -166,8 +174,6 @@ def kiem_luot(d, sid, cuoi):
         ghi_json(tep_phien(sid), ph)
         ghi_khong_duyet(sid)
         ph = doc_phien(sid)
-        vd, nguon = kiem(sid, ph, f, cuoi)
-        vd += [x for x in loi_soat if x not in vd]
         # Nguồn của từng số do hook ghi, không lấy từ lời agent
         if f and any(nguon.values()):
             cu = (f / "nguon.md").read_text() if (f / "nguon.md").is_file() and not (f / "nguon.md").is_symlink() else ""

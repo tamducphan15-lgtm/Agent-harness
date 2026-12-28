@@ -255,7 +255,7 @@ try:
     os.rename(LOG / "cat", LOG / "nhat-ky")
 
     # ---------- Tự truy nguồn con số ----------
-    dung = lambda s="Đã xong.", **k: hook("kiem-xong", "Stop", last_assistant_message=s, **k)
+    dung = lambda s="Đã xong.", **k: hook("kiem-xong", "Stop", last_assistant_message=s, **{"moi": {"HARNESS_THU": "1"}, **k})         # không có AI soát thì code tự bắt số lạ
     noi("Báo giá 12 ghế và 5 bàn")
     ghi(tam / "canh-giu/luat-khoa", "cam | chúng tôi | - | xưng bên em\n")
     word(f / "bao-gia.docx", "Kính gửi [Tên khách], ngày 27/12/2026", [("STT", "Hàng", "SL", "Giá", "Tiền"), (1, "Ghế", 12, "1.250.000", "15.000.000"), (2, "Bàn", 5, "3.150.000", "15.750.000")],
@@ -782,6 +782,9 @@ try:
     la("câu sai: không hiện chữ nào, trợ lý bị bắt viết lại, biết là người dùng chưa thấy", (r[0], r[1].get("decision"), "11.500.000" in r[1]["reason"], "Đang viết lại" in r[1]["reason"]), ("", "block", True, True))
     la("viết lại y hệt câu cũ thì vẫn bị giữ", man(TL, "c7")[0], ""); r = man(TL, "c7"); la("sửa hai lần vẫn bị nghi thì hiện ra kèm lời báo, không giấu", (r[0].startswith(TL), "vẫn còn nghi" in r[0], "decision" in r[1]), (True, True, False))
     noi("ừ", sid="c7"); la("câu nói giữa chừng, chưa phải câu trả lời: hiện luôn", man("Để em mở bảng giá xem đã.", "c7", stop=False)[0], "Để em mở bảng giá xem đã.")
+    ac = tam / "ai/claude"; ac0 = ac.read_text(); ac.write_text(ac0.replace("#!/bin/sh\n", f"#!/bin/sh\necho \"$*\" > {tam}/ai/loi_dan\n", 1)); noi("làm báo giá", sid="c9"); q = Path(chan("Write", {"file_path": str(AG / "bg9.md"), "content": "a"}, sid="c9")[2]["file_path"])
+    ghi(q, "Kỳ góp cuối là 1.773.337 đồng, đặt tên lạ"); dat_ai(); r = hook("kiem-xong", "Stop", sid="c9", last_assistant_message="Xong rồi ạ."); ac.write_text(ac0)
+    la("tệp vừa làm được đưa cho AI soát, số code không truy được nguồn thì chỉ nêu ra chứ không tự bắt", (r, "đặt tên lạ" in (ld := (tam / "ai/loi_dan").read_text()), "KHÔNG TRUY ĐƯỢC NGUỒN" in ld and "1.773.337 đồng (bg9.md)" in ld), ({}, True, True)); q.unlink()
     # App dùng SDK: cả tin tới một lần, và Stop chỉ chạy sau khi giu-chu xong
     def man_app(chu, sid):
         x = hook("giu-chu", "MessageDisplay", sid=sid, message_id=f"a{abs(hash(chu)) % 9999}", index=0, final=True, delta=chu).get("hookSpecificOutput", {}).get("displayContent", chu)
