@@ -118,6 +118,7 @@ for x in CUA_KHUNG:
         shutil.copyfile(a, b)
 for x in (DICH / "cong-viec/_cong-cu/nhac-lai", DICH / "canh-giu/nguoi-soat.md"):        # đồ của bản trước, không dùng nữa
     x.unlink(missing_ok=True)
+shutil.rmtree(DICH / "canh-giu/bo-thu/luat", ignore_errors=True)        # máy tự soạn, nay nằm trong sổ theo dõi luật
 for x in CUA_BAN:
     if not (DICH / x).exists():
         (DICH / x).parent.mkdir(parents=True, exist_ok=True)

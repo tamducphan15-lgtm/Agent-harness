@@ -120,19 +120,21 @@ toi-thieu | cọc                        | 30%     | cọc ít nhất 30%
 
 Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp hoặc tệp phạm thì trợ lý phải sửa trước khi đưa bạn. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
 
-## Mỗi lời dặn là một bài kiểm
+## Luật nào cũng thử được
 
-Bạn duyệt một lời dặn mới thì máy tự soạn một bài kiểm, dựng lại đúng tình huống bạn vừa sửa lưng. Mở Tro ly, chọn số **8** để chạy. Trợ lý làm thử trên bản sao, có và không có lời dặn đó, không gửi gì ra ngoài:
+Mỗi dòng trong `LUAT.md` vừa là lời dặn, vừa là tiêu chí để chấm trợ lý. Bạn không phải viết gì thêm. Duyệt luật mới xong, máy tự nghĩ sẵn một tình huống để thử nó, dựng từ đúng chỗ bạn vừa sửa lưng.
+
+Mở Tro ly, chọn số **8** để thử. Trợ lý làm tình huống đó trên bản sao, khi có và khi không có luật, không gửi gì ra ngoài:
 
 | Kết quả | Nghĩa là | Nên làm |
 |---|---|---|
-| Đạt | Có lời dặn thì đúng, bỏ đi thì sai | Giữ |
-| Vẫn sai | Có lời dặn mà vẫn làm sai | Viết lại rõ hơn, hoặc khoá nếu không được sai |
-| Có thể thừa | Ba lần không có lời dặn vẫn làm đúng | Bỏ cho gọn |
+| Đạt | Có luật thì đúng, bỏ đi thì sai | Giữ |
+| Vẫn sai | Có luật mà vẫn làm sai | Viết lại rõ hơn, hoặc khoá nếu không được sai |
+| Có thể thừa | Ba lần không có luật vẫn làm đúng | Đọc tình huống đã thử rồi hãy bỏ. Luật về tiền, cam kết, pháp lý thì nên giữ |
 
-Mỗi bài tốn khoảng 3 lượt hỏi trong hạn mức Claude của bạn, nên chỉ chạy khi bạn chọn. Claude đổi sang phiên bản khác thì trợ lý nhắc bạn kiểm lại.
+Mỗi luật tốn khoảng 3 lượt hỏi trong hạn mức Claude của bạn, nên chỉ chạy khi bạn chọn. Claude đổi sang phiên bản khác thì trợ lý nhắc bạn thử lại.
 
-**Luật có hạn xem lại.** Luật sáu tháng chưa xem, luật ghi hạn đã qua, luật kiểm bị trượt hoặc thừa được gom ở số **8** để bạn giữ, sửa hay bỏ. Luật ghi hạn đã qua, như "khuyến mãi áp dụng đến hết 31/01/2027", thì trợ lý không tự áp dụng nữa mà hỏi bạn.
+**Luật có hạn xem lại.** Luật sáu tháng chưa xem, luật ghi hạn đã qua, luật thử bị sai hoặc thừa được gom ở số **8** để bạn giữ, sửa hay bỏ. Luật ghi hạn đã qua, như "khuyến mãi áp dụng đến hết 31/01/2027", thì trợ lý không tự áp dụng nữa mà hỏi bạn.
 
 ## Làm sao nó biết cần luật nào, skill nào
 

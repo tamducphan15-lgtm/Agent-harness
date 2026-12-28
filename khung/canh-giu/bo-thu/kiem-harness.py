@@ -743,10 +743,10 @@ try:
     la("nhiều ngày không sao lưu được thì báo, kèm lý do", hook("bao-tri", "SessionStart", sid="sl", source="startup").get("systemMessage", ""), lambda s: "5 ngày không sao lưu được" in s and "không thấy folder" in s)
     (tam / "canh-giu/noi-sao-luu").unlink(); (tam / "agent-logs/sao-luu.json").unlink()
 
-    # Luật có hạn rà, và mỗi lời dặn là một bài kiểm
+    # Luật có hạn rà, và luật nào cũng thử được
     import importlib; sys.path.insert(0, str(tam / "canh-giu/hooks"))
     ls1 = (AG / "ban-hang/LUAT.md").read_text(); ghi(AG / "ban-hang/LUAT.md", ls1 + "- Khuyến mãi áp dụng đến hết ngày 01/02/2020: tặng gối\n")
-    ma_ = "import sys, json; sys.path.insert(0, 'canh-giu/hooks'); import bai_kiem as b; "
+    ma_ = "import sys, json; sys.path.insert(0, 'canh-giu/hooks'); import thu_luat as b; "
     py = lambda ma, **k: subprocess.run([sys.executable, "-B", "-c", ma_ + ma], cwd=tam, capture_output=True, text=True, env={**MOI, **k})
     (tam / "agent-logs/luat.json").unlink(missing_ok=True); os.utime(AG / "ban-hang/bao-gia/LUAT.md", (0, time.time() - 400 * 86400))
     r = py("print(json.dumps([[x, ly] for _, x, ly in b.toi_han()], ensure_ascii=False))")
@@ -754,16 +754,17 @@ try:
     bp1 = bp.read_text(); bp.write_text(""); la("luật hết hạn đưa cho trợ lý thì kèm lời nhắc đừng áp dụng", tiep("báo giá", "x", sid="hh1"), lambda s: "tặng gối (HẾT HẠN" in s and "tối đa 8% (HẾT" not in s); bp.write_text(bp1)
     r = menu("ra-luat", "2\n" + "".join({"tặng gối": "x\n", "15 ngày": "d\n"}.get(next((k for k in ("tặng gối", "15 ngày") if k in x), ""), "\n") for x, _ in json.loads(r.stdout)))
     la("xem lại: bỏ được luật, giữ được luật", ("tặng gối" in (AG / "ban-hang/LUAT.md").read_text(), "15 ngày" in (AG / "ban-hang/bao-gia/LUAT.md").read_text(), "15 ngày" in py("print([x for _, x, _ in b.toi_han()])").stdout, r.stderr), (False, True, False, ""))
-    ghi(tam / "ai/tra", json.dumps({"kiem_duoc": True, "de_bai": "Soạn báo giá 5 ghế", "dat_khi": "có 15 ngày", "sai_khi": "không có"}, ensure_ascii=False))
+    ghi(tam / "ai/tra", json.dumps({"kiem_duoc": True, "de_bai": "Soạn báo giá 5 ghế"}, ensure_ascii=False))
     noi("sao thiếu hiệu lực thế", sid="bk1"); ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "- Luôn ghi ngày lập báo giá\n"); chan("Bash", xd, sid="bk1"); vet("Bash", xd, {"stdout": "OK"}, sid="bk1")
-    la("duyệt lời dặn mới thì nhớ đoạn trò chuyện sinh ra nó", (tam / "agent-logs/cho-soan-bai.json").read_text(), lambda s: "thiếu hiệu lực" in s)
-    r = py("b.soan_thieu(); print(len(b.doc_bai()), any('ngày lập' in x['luat'] for x in b.doc_bai().values()))")
-    la("lời dặn mới thành bài kiểm, soạn trước các luật cũ", r.stdout.split()[-1:] + [r.stderr], ["True", ""])
-    la("bài kiểm lưu git nên không bị báo là lớp canh bị đổi", "bo-thu" in git("status", "--porcelain"), False)
-    kq = lambda *ds: py(f"ds = {list(ds)!r}; b.cham = lambda ca, tl: (tl, 'v'); print(b.kiem_mot({{'luat': 'L', 'de_bai': 'D'}}, lambda de, bo: ds.pop(0))[0], len(ds))").stdout.split()
+    la("duyệt luật mới thì nhớ đoạn trò chuyện sinh ra nó", [o.get("canh", "") for o in json.loads((tam / "agent-logs/luat.json").read_text()).values() if "ngày lập" in o["luat"]], lambda q: len(q) == 1 and "thiếu hiệu lực" in q[0])
+    r = py("b.soan_thieu(); print([x for x, *_ in b.cac_bai()])")
+    la("luật mới có tình huống thử, làm trước các luật cũ, không sinh thêm tệp nào", ("ngày lập" in r.stdout, r.stderr, (tam / "canh-giu/bo-thu/luat").exists()), (True, "", False))
+    r = py("b.goi_ai = lambda v, d, *a: (print(d), {'dat': True})[1]; b.cham('Luật X', 'Lời nhờ Y', 'Trả lời Z')")
+    la("chấm thẳng theo câu luật", all(x in r.stdout for x in ("LỜI DẶN: Luật X", "Lời nhờ Y", "Trả lời Z")), True)
+    kq = lambda *ds: py(f"ds = {list(ds)!r}; b.cham = lambda x, de, tl: (tl, 'v'); print(b.kiem_mot('L', 'D', lambda de, bo: ds.pop(0))[0], len(ds))").stdout.split()
     la("có luật đúng, không luật sai là đạt; ba lần không luật vẫn đúng là thừa; sai hai lần là trượt", [kq(True, False), kq(False, True, True, False), kq(True, True, True, True), kq(False, False)], [["dat", "0"], ["dat", "0"], ["thua", "0"], ["truot", "0"]])
     py("b.ghi_luat('Luôn ghi ngày lập báo giá', thu={'ket': 'truot', 'vi': 'v', 'ngay': '2999-01-01'})")
-    la("bài kiểm trượt thì luật đó lên danh sách xem lại", py("print([ly for _, x, ly in b.toi_han() if 'ngày lập' in x])").stdout, lambda s: "viết rõ hơn" in s)
+    la("luật thử bị trượt thì lên danh sách xem lại", py("print([ly for _, x, ly in b.toi_han() if 'ngày lập' in x])").stdout, lambda s: "viết rõ hơn" in s)
     dat_ai(); (AG / "ban-hang/LUAT.md").write_text(ls1)
 
     # Cây nhỏ thì đưa hết luật một lần, không gọi AI

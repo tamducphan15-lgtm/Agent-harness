@@ -2,5 +2,5 @@
 # Tắt tiếp tân (AI nhỏ chọn ngăn việc và skill, thêm khoảng 2 giây mỗi tin nhắn):  tiep-tan | CAM | tất cả | -
 # Tắt thủ thư (AI rà cách sắp xếp cây khi có thay đổi):  thu-thu | CAM | tất cả | -
 # Tắt người soát (AI độc lập đọc lại mỗi lệnh gửi trước khi hỏi bạn, thêm khoảng 3 giây):  nguoi-soat | CAM | tất cả | -
-# Tắt việc tự soạn bài kiểm cho lời dặn mới:  bai-kiem | CAM | tất cả | -
+# Tắt việc tự nghĩ tình huống thử cho luật mới:  thu-luat | CAM | tất cả | -
 # Cấp CAM: cấm hẳn. Cấm ở ngăn cha là cấm cả các ngăn con. Ví dụ ngăn xử lý thư người lạ thì cấm chạy code:  chay-code | CAM | cham-soc/doc-thu | -

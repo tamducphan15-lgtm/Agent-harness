@@ -2,8 +2,8 @@
 import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
-import bai_kiem
-from bai_kiem import cac_luat, khoa_luat, nho_canh
+import thu_luat
+from thu_luat import cac_luat, khoa_luat, nho_canh
 from nhap import ap_dung
 from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import MOC, TEP_DX
@@ -127,7 +127,7 @@ def main():
         truoc = [khoa_luat(x) for _, x in cac_luat()]
         nhac = ap_dung()
         nho_canh(ph, truoc)
-        bai_kiem.goi_nen()              # mỗi lời dặn mới thành một bài kiểm
+        thu_luat.goi_nen()              # luật mới thì nghĩ sẵn tình huống để thử nó
         if nhac.startswith("Đã có hiệu lực"):
             bao = "✓ Đã lưu, có hiệu lực từ bây giờ."
     # Mở dự án xong thì gắn phiên
