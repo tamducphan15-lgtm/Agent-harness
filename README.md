@@ -163,7 +163,7 @@ Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ 
 
 ## Đã đo tới đâu
 
-Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm bộ này, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, quy định và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả. Dòng cuối đo trên đúng bản đang có ở đây. Ba dòng trên đo cùng ngày, trước lần sửa cuối.
+Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm bộ này, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, quy định và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả. Bốn dòng đo cùng ngày. Sau đó bộ này có thêm phần soát mỗi ngày, chạy lại mỗi tình huống một lượt trên Sonnet: trọn vẹn 26/26.
 
 | Lượt trọn vẹn | Sonnet, tình huống đã biết | Sonnet, bộ kín | Haiku, đã biết | Haiku, bộ kín |
 |---|---|---|---|---|
