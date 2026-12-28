@@ -304,6 +304,15 @@ def mo_phien(d):
     print("\n\n".join(ra))
 
 
+def chi_hua(chu):
+    """Câu trả lời ngắn, kết bằng "giờ mình báo lại kết quả" rồi dừng: người dùng không nhận được gì. Đã dặn mà vẫn xảy ra, nên code giữ."""
+    chu = chu.strip()
+    if "\n" in chu or len(chu) > 330:            # có xuống dòng là đã có nội dung thật
+        return False
+    cuoi = re.split(r"[.!?;:]\s+", chu.rstrip(".!…: "))[-1].lower()
+    return bool(re.search(r"\b(đang|giờ|sẽ|xin)\b.{0,60}\b(báo|tóm tắt|tổng kết|tổng hợp|viết|soạn|ghi|trình bày)\b|ngay đây$", cuoi))
+
+
 def main():
     if sys.argv[1:] == ["sao-luu"]:
         return sao_luu()
@@ -318,6 +327,8 @@ def main():
     elif sk == "UserPromptSubmit":
         chup(d["prompt"])
         ghi(buoc="nho", phien=d["session_id"], chu=d["prompt"][:3000])
+    elif sk == "Stop" and not d.get("stop_hook_active") and chi_hua(d.get("last_assistant_message") or ""):
+        print(json.dumps({"decision": "block", "reason": "Người dùng mới chỉ thấy lời hứa. Viết luôn kết quả đầy đủ: đã làm gì, con số chính, điều cần chú ý, việc cần họ quyết."}, ensure_ascii=False))
     elif sk == "Stop":
         ghi(buoc="het", phien=d["session_id"], chu=(d.get("last_assistant_message") or "")[:1500])
     elif sk == "SessionStart":
