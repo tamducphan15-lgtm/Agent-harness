@@ -90,6 +90,9 @@ def main():
             ph["ket_thuc"] = True
             ghi_json(tep_phien(sid), ph)
             ghi_khong_duyet(sid)
+        for p in (LOGS / "giu").glob("*"):
+            if p.stem == sid or time.time() - p.stat().st_mtime > 2 * 86400:
+                p.unlink(missing_ok=True)
         sao_luu.goi_nen()           # để bản hôm nay có cả việc vừa làm
         return
 

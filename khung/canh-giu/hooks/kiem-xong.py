@@ -83,11 +83,12 @@ def nguon_da_doc(sid):
 
 def soat_chu(sid, ph, cuoi):
     """AI độc lập soát câu trả lời với nguồn: ([lỗi], lời báo khi không soát được). Chỉ khi câu trả lời dựa vào dữ liệu hay có con số."""
-    if os.environ.get("HARNESS_THU") or len(cuoi) < 80 or not (cac_so(cuoi) or doc_dem(khoa_dem(ph, sid))["goi"]) or (tra_bang("nguoi-soat", []) or ("",))[0] == "CAM":
+    if os.environ.get("HARNESS_THU") or len(cuoi) < 80 or cuoi.rstrip().endswith(":") or not (cac_so(cuoi) or doc_dem(khoa_dem(ph, sid))["goi"]) or (tra_bang("nguoi-soat", []) or ("",))[0] == "CAM":
         return [], ""
-    loi = "\n".join(f"[{g}] {l}" for g, l in ph["de_bai"][-8:])
+    loi = ph["de_bai"][-1][1] if ph["de_bai"] else ""
+    truoc = "\n".join([*(f"Chủ [{g}]: {l}" for g, l in ph["de_bai"][-8:-1]), *([f"Trợ lý trả lời gần nhất: {ph['noi_truoc'][-1800:]}"] if ph.get("noi_truoc") else [])])
     try:
-        kq = soat_tra_loi(cuoi, loi, moi_luat(), nguon_da_doc(sid), lien_quan(loi[-1500:] + "\n" + cuoi), "\n".join(da_lam_ngoai()) or "(chưa làm gì ra ngoài)", f"{bay_gio():%H:%M %d/%m/%Y}", giay=30)
+        kq = soat_tra_loi(cuoi, loi, truoc, moi_luat(), nguon_da_doc(sid), lien_quan(loi[-1500:] + "\n" + cuoi), "\n".join(da_lam_ngoai()) or "(chưa làm gì ra ngoài)", f"{bay_gio():%H:%M %d/%m/%Y}", giay=30)
         return [f"\"{t}\": {v}" for t, v in kq], ""
     except Exception:
         return [], "⚠ Chưa có người soát lại câu này (AI không trả lời được)."
@@ -130,7 +131,10 @@ def main():
         if ra:
             print(json.dumps(ra, ensure_ascii=False))
     finally:            # hook có hỏng thì câu trả lời vẫn phải hiện ra
-        bao_giu(sid, cuoi, giu=giu, ghi=ghi)
+        if (p := LOGS / "giu" / f"{sid}.co").exists() and p.read_text() == "sau":
+            (LOGS / "giu" / f"{sid}.json").unlink(missing_ok=True)          # chữ đã hiện từ trước, không ai chờ kết quả này
+        else:
+            bao_giu(sid, cuoi, giu=giu, ghi=ghi)
 
 
 def kiem_luot(d, sid, cuoi):
@@ -158,7 +162,7 @@ def kiem_luot(d, sid, cuoi):
             ghi_nhat_ky(d, "dat", ket_qua=cuoi)
             return {}
         ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
-        ph["noi_truoc"], ph["dang_do"] = che(cuoi)[-3000:], None
+        ph["dang_do"] = None
         ghi_json(tep_phien(sid), ph)
         ghi_khong_duyet(sid)
         ph = doc_phien(sid)
@@ -183,6 +187,9 @@ def kiem_luot(d, sid, cuoi):
                   f"Bản vừa rồi có chỗ cần sửa, trợ lý đang sửa lại:{ds}\n(Trợ lý: tra hoặc tính lại rồi viết lại trọn bản đúng. Câu đầu nói ngắn gọn đã sửa gì, để người dùng biết bỏ bản trên.)"}
         elif vd:            # sửa mãi chưa xong thì phải nói ra, không được lặng lẽ cho qua
             ra["ghi" if giu_duoc else "systemMessage"] = con_nghi(vd)
+        if not ra.get("decision"):
+            ph["noi_truoc"] = che(cuoi)[-3000:]          # chỉ nhớ câu người dùng đã thấy
+            ghi_json(tep_phien(sid), ph)
     if not ra.get("decision"):
         nhan_du_an(f)
         goi_neu_can()               # người dùng vừa thả thêm tệp giữa phiên thì cũng rà
