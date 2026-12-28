@@ -246,6 +246,8 @@ def main():
             ghi_nhat_ky(d, "chan", cap, ly_do=ly)
         except OSError:
             pass            # không ghi được nhật ký thì vẫn chặn
+    if q == "ask":          # ghi ngay lúc hỏi: người dùng bấm Không thì không còn hook nào chạy sau đó nữa
+        ghi_nhat_ky(d, "hoi", cap, ly_do="; ".join(x for x in ly.splitlines() if x.startswith("⚠")) or None)
     if q is None:
         return              # để Claude Code tự hỏi người dùng
     ra = {"hookEventName": "PreToolUse", "permissionDecision": q}

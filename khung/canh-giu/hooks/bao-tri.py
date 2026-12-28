@@ -36,7 +36,7 @@ def nguong(cb, nay):
         c = collections.Counter()
         for d in open(p):
             x = json.loads(d)
-            c["gọi"] += 1
+            c["gọi"] += x["quyet"] != "hoi"
             c["lỗi"] += x["quyet"] == "chan" or x["su_kien"] == "PostToolUseFailure"
         dem[p.stem] = c
     *truoc, cuoi = dem.values() or [None]

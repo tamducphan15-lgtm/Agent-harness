@@ -658,6 +658,8 @@ try:
     shutil.rmtree(AG / "_cho-duyet/_cong-cu", ignore_errors=True)
     the = lambda inp, c="mcp__y__send_mail", **k: chan(c, inp, sid="nl", **k)
     la("thẻ gửi: người nhận trước, nội dung nguyên văn, không phải JSON", the({"body": "Dạ em chào chị\nHẹn mai ạ", "to": "a@b.vn", "subject": "Chào"})[1], lambda s: s.index("Gửi tới: a@b.vn") < s.index("Tiêu đề: Chào") < s.index("Dạ em chào chị\nHẹn mai ạ") and "{" not in s)
+    nk_ = [json.loads(d) for p in (tam / "agent-logs/nhat-ky").glob("*.jsonl") for d in open(p)]
+    la("đã đưa thẻ hỏi thì có vết, kể cả khi người dùng bấm Không", any(x["quyet"] == "hoi" and x["cong_cu"] == "mcp__y__send_mail" and "Hẹn mai" in x["tham_so"] for x in nk_), True)
     la("địa chỉ lạ ở tham số tên khác vẫn bị cảnh báo", the({"fileId": "f1", "emailAddress": "la@la.com", "role": "reader"}, "mcp__y__share_file")[1], lambda s: "địa chỉ không có trong" in s and "la@la.com" in s)
     la("địa chỉ nằm trong lời thư thì không tính là người nhận", "địa chỉ không có" in the({"to": "", "body": "Mail của em: la@la.com"})[1], False)
     la("gửi nháp theo mã mà không biết trong đó có gì thì nói thẳng", the({"draftId": "r-999"}, "mcp__y__send_draft")[1], lambda s: "KHÔNG THẤY người nhận" in s)

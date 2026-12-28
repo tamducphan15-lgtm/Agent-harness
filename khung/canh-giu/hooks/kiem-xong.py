@@ -55,7 +55,7 @@ def kiem(sid, ph, f, cuoi):
         # Tên có dấu cách, có dấu hay không cũng là một. Tệp thấy trong hộp thư, trong lời người dùng cũng là có thật
         gon = lambda s: re.sub(r"[\s_-]+", "-", khong_dau(s).lower())
         co = "\n".join([gon(p.name) for p in AGENT.rglob("*") if p.is_file()] + [gon(l) for _, l in ph["de_bai"]] +
-                       [gon(d) for t in sorted(NHAT_KY.glob("*.jsonl"))[-2:] for d in open(t, errors="replace") if f'"phien": "{sid}"' in d and '"cong_cu": "mcp__' in d])
+                       [gon(d) for t in sorted(NHAT_KY.glob("*.jsonl"))[-2:] for d in open(t, errors="replace") if f'"phien": "{sid}"' in d and '"cong_cu": "mcp__' in d and '"PostToolUse"' in d])
         if thieu := sorted(n for n in neu if gon(n) not in co):
             vd.append("câu trả lời nhắc tới tệp không có thật: " + ", ".join(thieu))
     return vd, nguon

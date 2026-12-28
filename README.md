@@ -87,7 +87,7 @@ Bạn không cần biết tài liệu nên nằm ở ngăn nào:
 
 **Nạp ngay lúc chat cũng được:** kéo tệp vào và nói "nạp vào giúp mình". Trợ lý chọn chỗ, chưa chắc thì hỏi, rồi bạn bấm đồng ý ngay trong chat. Nghi trùng với tài liệu đang có thì chọn ở số **2**. Không nói "nạp" thì tệp chỉ dùng cho việc đang làm.
 
-**Nghi trùng hoặc lỗi thời thì hỏi bạn.** Code so nội dung các tài liệu Word, Excel, PowerPoint, PDF, văn bản. Giống nhau từ khoảng 60%, trùng tên gốc, ghi hạn đã qua, hoặc chỉ nhắc tới năm cũ là đưa ra hỏi: cất tệp nào, giữ tệp nào. Tệp cất đi nằm ở `canh-giu/ban-cu`. Trong lúc chưa trả lời, trợ lý dùng tới tệp đó thì phải nói rõ với bạn. Đã bảo giữ thì không hỏi lại, riêng tệp cũ thì một năm sau hỏi lại.
+**Nghi trùng hoặc lỗi thời thì hỏi bạn.** Giống hệt nhau, hoặc ghi hạn đã qua thì code hỏi thẳng: cất tệp nào, giữ tệp nào. Chỉ na ná, hoặc chỉ nhắc tới năm cũ thì AI đọc trước, thấy đáng mới hỏi. Báo cáo từng tháng là một bộ nên không bị hỏi. Tệp cất đi nằm ở `canh-giu/ban-cu`. Trong lúc chưa trả lời, trợ lý dùng tới tệp đó thì phải nói rõ với bạn. Đã bảo giữ thì không hỏi lại, riêng tệp cũ thì một năm sau hỏi lại.
 
 ## Lỡ tay sửa folder thì sao
 
