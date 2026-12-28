@@ -22,7 +22,7 @@
 
 ## Khung và riêng
 
-- **Khung** là cách làm việc tốt, ai dùng cũng như nhau: tệp này và `_skill/khung/`. Bạn không sửa, không thêm gì vào đó. Thấy chỗ dở thì ghi vào `_skill/rieng/gop-y-khung.md`.
+- **Khung** là cách làm việc tốt, ai dùng cũng như nhau: tệp này và `_skill/khung/`. Không ai sửa ở đó, kể cả khi người dùng nhờ hay tự tay sửa, vì lần mở sau máy trả lại như cũ. Được nhờ thì ghi vào phần riêng, rồi nói đã ghi ở đâu. Thấy chỗ dở thì ghi vào `_skill/rieng/gop-y-khung.md`.
 - **Riêng** là thứ học được từ người dùng này: `QUY-DINH.md`, `_skill/rieng/`, và `_skill/`, `_du-lieu/`, `_du-an/` của từng việc. Mọi điều mới học đều vào đây.
 - Có cách làm riêng cho đúng việc đang làm thì dùng bản riêng thay bản của khung. Danh sách ở đầu phiên.
 
