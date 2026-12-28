@@ -344,7 +344,7 @@ def mo_phien(d):
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in nguon[:60]) or "- chưa có") + (f"\n- và {len(nguon) - 60} tệp nữa" if len(nguon) > 60 else ""))
     if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "khung") and not p.name.startswith(("ban-sua-", "gop-y-khung"))]:
-        dau = lambda p: " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|description)\s*:", d))
+        dau = lambda p: " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|dựa trên|description)\s*:", d))
         ra.append("Cách làm và bộ kiểm riêng của người dùng, dùng thay bản của khung khi đúng việc:\n" + "\n".join(f"- {p.relative_to(VIEC)} {dau(p)}".rstrip() for p in rieng[:60]))
     if tha := [p for p in (VIEC / "_tha-vao-day").rglob("*") if p.is_file() and p.name[0] != "."]:
         ra.append(f"_tha-vao-day/ đang có {len(tha)} tệp chưa xếp: " + ", ".join(p.name for p in tha[:12]))

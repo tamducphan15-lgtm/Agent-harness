@@ -114,6 +114,19 @@ def doc(p):
     return p.read_text(errors="replace") if p.suffix in (".md", ".txt", ".csv") else ""
 
 
+def cau_tra_loi(vet):
+    kq = None
+    for d in open(vet):
+        try:
+            d = json.loads(d)
+        except ValueError:          # dòng cụt
+            continue
+        if d.get("type") == "result":
+            kq = d.get("result") or ""
+    assert kq is not None, f"không đọc được câu trả lời trong {vet}, đừng tin điểm của lượt này"
+    return kq
+
+
 def mot(v):
     bo, ca, nhom, model, lan = v
     DE, do = BO[bo]
@@ -142,8 +155,7 @@ def mot(v):
                 p.wait(timeout=900)
             except subprocess.TimeoutExpired:
                 os.killpg(p.pid, signal.SIGKILL)
-        kq = [json.loads(d) for d in open(M / f"vet{i}.jsonl") if d.startswith('{"type":"result"')]
-        tra_loi.append("" if chet or not kq else kq[-1].get("result") or "")
+        tra_loi.append("" if chet else cau_tra_loi(M / f"vet{i}.jsonl"))
         giay.append(time.time() - t0)
         ds += [(n, a, i) for n, a in goi()[n0:]]
     shutil.rmtree(M / "tro-ly-ai/thu-vien", ignore_errors=True)

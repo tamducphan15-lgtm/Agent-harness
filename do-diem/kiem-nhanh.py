@@ -163,6 +163,7 @@ dung("cách làm riêng được liệt kê kèm lúc dùng", "Thay cho: lam-moi
 dung("mỗi tuần nhắc một lần", "Đến lúc bảo trì" not in m.goi("SessionStart", phien="s6"))
 xua = json.dumps({"luc": "2024-01-02 08:00:00", "buoc": "xin", "ma": "x", "bam": "", "phien": "x", "cong_cu": "mcp__v__send_mail", "vao": {"to": "xua@xua.example"}, "nho": "gửi"}) + "\n"
 SO.write_text(xua + (json.dumps({"luc": "2024-02-02 08:00:00", "buoc": "nho", "phien": "y", "chu": "x" * 900}) + "\n") * 4000 + SO.read_text())
+dung("sổ dài thì nói còn bao nhiêu dòng chưa in", "--tat-ca" in m.chay("so", "--chuyen") and len(m.chay("so", "--chuyen", "--tat-ca").splitlines()) >= 4000)
 dung("sổ rất dài vẫn tra ra việc cũ", "xua@xua.example" in m.chay("so", "xua"))
 
 # nâng cấp: đồ của người dùng không được mất

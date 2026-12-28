@@ -2,9 +2,9 @@
 
 **Bạn chịu trách nhiệm để phần riêng gọn, đúng, và khôn lên. Không đụng vào khung.** Rà rồi trình. Người dùng chọn xong mới sửa.
 
-1. **Gom.** Danh sách máy nhắc ở đầu phiên, `../canh-giu/so --chuyen` từ lần bảo trì trước (dòng cuối của `_skill/rieng/bao-tri.tsv`, chưa có thì 30 ngày), mọi `QUY-DINH.md`, `_skill/rieng/`, `_skill/` của từng việc, `_tha-vao-day/`. Nhiều thì chia cho agent phụ, mỗi agent một mảng, chỉ đọc.
+1. **Gom.** Danh sách máy nhắc ở đầu phiên, `../canh-giu/so --chuyen --tat-ca` từ lần bảo trì trước (dòng cuối của `_skill/rieng/bao-tri.tsv`, chưa có thì 30 ngày), mọi `QUY-DINH.md`, `_skill/rieng/`, `_skill/` của từng việc, `_tha-vao-day/`. Nhiều thì chia cho agent phụ, mỗi agent một mảng, chỉ đọc.
 2. **Dọn thứ cũ.**
-   - Quy định trùng, trái nhau, hết hạn, hoặc đã có khoá giữ rồi: theo kỹ năng **bo-chu-thua**.
+   - Quy định: gom các dòng nói cùng một chuyện lại cạnh nhau, rồi hỏi từng nhóm có trùng, có trái nhau không. Thêm dòng hết hạn, dòng đã có khoá giữ. Theo kỹ năng **bo-chu-thua**.
    - Nguồn lâu không cập nhật: hỏi còn đúng không, đừng tự kết luận là cũ.
    - Bộ kiểm cũ hơn nguồn hay quy định: theo kỹ năng **giu-cach-kiem**.
    - Folder bừa: ghi lại, làm bằng `don-dep` nếu họ chọn.
