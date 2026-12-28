@@ -1,4 +1,4 @@
-"""Bốn việc giao cho code, vì lời dặn không bảo đảm được: cổng gửi ra ngoài, sổ việc đã gửi, luật có khoá, bản chụp folder.
+"""Bốn việc giao cho code, vì lời dặn không bảo đảm được: cổng gửi ra ngoài, sổ việc đã gửi, quy định có khoá, bản chụp folder.
 Claude Code gọi tệp này ở từng sự kiện. Mọi thứ suy ra từ một sổ chỉ thêm dòng (so.jsonl), không có tệp trạng thái nào khác."""
 import contextlib, datetime as dt, fcntl, hashlib, html, json, os, re, subprocess, sys, unicodedata, zipfile
 from pathlib import Path
@@ -68,7 +68,7 @@ def khong_dau(s):
     return "".join(c for c in unicodedata.normalize("NFD", s.lower().replace("đ", "d")) if unicodedata.category(c) != "Mn")
 
 
-# ---------- luật có khoá: nằm ngay trong LUAT.md, một chỗ cho cả người, AI và code đọc ----------
+# ---------- quy định có khoá: nằm ngay trong QUY-DINH.md, một chỗ cho cả người, AI và code đọc ----------
 KIEU_CU = str.maketrans(dict(zip("áàảãạéèẻẽẹýỳỷỹỵ", ["óa", "òa", "ỏa", "õa", "ọa", "óe", "òe", "ỏe", "õe", "ọe", "úy", "ùy", "ủy", "ũy", "ụy"])))
 
 
@@ -81,7 +81,7 @@ def phang(s):
 
 
 def cac_khoa(chu):
-    """[(luật, kiểu, [cụm bị cấm] hoặc (khi có, phải có))]. Mẫu: [khoá: cấm "a", "b"] hoặc [khoá: có "a" thì phải có "b"] (thêm cách viết khác: , "c")."""
+    """[(quy định, kiểu, [cụm bị cấm] hoặc (khi có, phải có))]. Mẫu: [khoá: cấm "a", "b"] hoặc [khoá: có "a" thì phải có "b"] (thêm cách viết khác: , "c")."""
     ra = []
     for d in chu.splitlines():
         for k in re.findall(r"(?i)\[kh(?:oá|óa):\s*(.+?)\]", unicodedata.normalize("NFC", d)):
@@ -97,14 +97,14 @@ def khoa_hong(chu):
     return [d.strip()[:150] for d in chu.splitlines() if re.search(r"\[khoa\b", khong_dau(d)) and not cac_khoa(d)]
 
 
-def tep_luat():
-    return [p for p in sorted(VIEC.rglob("LUAT.md"), key=lambda p: (len(p.parts), p)) if ".claude" not in p.parts]
+def tep_quy_dinh():
+    return [p for p in sorted(VIEC.rglob("QUY-DINH.md"), key=lambda p: (len(p.parts), p)) if ".claude" not in p.parts]
 
 
 def pham(chu):
     chu = phang(chu)
     co = lambda c: re.search(rf"(?<!\w){re.escape(phang(c))}(?!\w)", chu)
-    return [luat for p in tep_luat() for luat, kieu, cum in cac_khoa(p.read_text(errors="replace"))
+    return [dong for p in tep_quy_dinh() for dong, kieu, cum in cac_khoa(p.read_text(errors="replace"))
             if (any(map(co, cum)) if kieu == "cấm" else co(cum[0]) and not any(map(co, cum[1:])))]
 
 
@@ -175,8 +175,8 @@ def nguoi_nhan(vao):
 
 
 def trong_nha(chu=None):
-    """Chỉ dòng ở LUAT.md gốc mới tính."""
-    chu = (VIEC / "LUAT.md").read_text(errors="replace") if chu is None and (VIEC / "LUAT.md").is_file() else chu or ""
+    """Chỉ dòng ở QUY-DINH.md gốc mới tính."""
+    chu = (VIEC / "QUY-DINH.md").read_text(errors="replace") if chu is None and (VIEC / "QUY-DINH.md").is_file() else chu or ""
     return set().union(*(dia_chi(d) for d in chu.splitlines() if d.lstrip("- *").lower().startswith("người trong nhà")), set())
 
 
@@ -227,13 +227,13 @@ def chu_trong(x):
 
 def truoc_lenh(d):
     ten, vao = d["tool_name"], d.get("tool_input") or {}
-    if ten in ("Write", "Edit") and Path(vao.get("file_path", "")).name == "LUAT.md":          # gỡ khoá là việc của người
+    if ten in ("Write", "Edit") and Path(vao.get("file_path", "")).name == "QUY-DINH.md":          # gỡ khoá là việc của người
         p = Path(d["cwd"], vao["file_path"])
         cu = p.read_text(errors="replace") if p.is_file() else ""
         moi = vao["content"] if ten == "Write" else cu.replace(vao["old_string"], vao["new_string"], -1 if vao.get("replace_all") else 1)
         tuyet = lambda chu: [" ".join(d.strip("-* ").split()) for d in chu.splitlines() if "tuyệt đối" in d.lower()]
-        noi = [f"Gỡ hoặc đổi luật đang giữ chặt: {d}" for d in dict.fromkeys([*(k[0] for k in cac_khoa(cu) if k[1:] not in [m[1:] for m in cac_khoa(moi)]), *(d for d in tuyet(cu) if d not in tuyet(moi))])]
-        if p.resolve() == VIEC / "LUAT.md" and (them := trong_nha(moi) - trong_nha(cu)):
+        noi = [f"Gỡ hoặc đổi quy định đang giữ chặt: {d}" for d in dict.fromkeys([*(k[0] for k in cac_khoa(cu) if k[1:] not in [m[1:] for m in cac_khoa(moi)]), *(d for d in tuyet(cu) if d not in tuyet(moi))])]
+        if p.resolve() == VIEC / "QUY-DINH.md" and (them := trong_nha(moi) - trong_nha(cu)):
             noi.append("Thư cho các địa chỉ này từ nay gửi luôn, không hỏi bạn: " + ", ".join(sorted(them)))
         return ("ask", "\n".join(noi)) if noi else (None, "")
     if ten == "Bash":           # quyen.json bắt mọi lệnh chạy trong vùng cách ly: không mạng, không thấy tệp riêng, không ghi được vào phần canh
@@ -245,7 +245,7 @@ def truoc_lenh(d):
     if d.get("agent_id"):
         return "deny", "agent phụ không được gửi hay ghi gì ra ngoài. Trả kết quả về cho phiên chính"
     if loi := pham(chu_trong(vao)):
-        return "deny", "phạm luật có khoá: " + "; ".join(loi) + ". Viết lại cho đúng luật rồi gọi lại ngay"
+        return "deny", "phạm quy định có khoá: " + "; ".join(loi) + ". Viết lại cho đúng quy định rồi gọi lại ngay"
     ma = hashlib.sha256(json.dumps([ten, vao], sort_keys=True).encode()).hexdigest()
     ds = doc_so()
     hom_kia = f"{dt.datetime.now() - dt.timedelta(days=2):%Y-%m-%d %H:%M:%S}"
@@ -257,8 +257,8 @@ def truoc_lenh(d):
         return "allow", ""
     the = ["Việc này ra khỏi máy bạn và không rút lại được."] + [f"{e}: {tu_dau(e, ds)}" for e in sorted(nhan)[:6]]
     the += [f"LƯU Ý, hai ngày qua đã có: {gon(x, 420)}" for x in [x for x in viec_da_lam()[:-1] if x[:16] > hom_kia[:16] and any(e in x.lower() for e in nhan)][-3:]]
-    chat = [gon(re.sub(r"\[kh.{1,3}:.*?\]", "", d.strip("-* ")), 160) for p in tep_luat() for d in p.read_text(errors="replace").splitlines() if "tuyệt đối" in d.lower()]
-    return "ask", "\n".join(the + (["Luật tuyệt đối của bạn: " + " / ".join(chat[:4])] if chat else []))
+    chat = [gon(re.sub(r"\[kh.{1,3}:.*?\]", "", d.strip("-* ")), 160) for p in tep_quy_dinh() for d in p.read_text(errors="replace").splitlines() if "tuyệt đối" in d.lower()]
+    return "ask", "\n".join(the + (["Quy định tuyệt đối của bạn: " + " / ".join(chat[:4])] if chat else []))
 
 
 def sau_lenh(d, loi):
@@ -278,10 +278,10 @@ def mo_phien(d):
     ds, ra = doc_so(), [f"Bây giờ là {dt.datetime.now():%H:%M ngày %d/%m/%Y}."]
     viec = []
     for p in sorted(p for p in VIEC.rglob("*") if p.is_dir() and not any(x[0] in "._" or x == "luu-tru" for x in p.relative_to(VIEC).parts)):
-        chu = (p / "LUAT.md").read_text(errors="replace") if (p / "LUAT.md").is_file() else ""
+        chu = (p / "QUY-DINH.md").read_text(errors="replace") if (p / "QUY-DINH.md").is_file() else ""
         if chu or p.parent == VIEC:
-            viec.append(f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in [next((d.strip("# ") for d in chu.splitlines() if d.strip()), "chưa có LUAT.md"), next((d.strip() for d in chu.splitlines() if d.lower().startswith("khi nào")), "")] if x))
-    ra.append("Các việc (vào việc nào thì đọc LUAT.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào, mọi thứ ở gốc"))
+            viec.append(f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in [next((d.strip("# ") for d in chu.splitlines() if d.strip()), "chưa có QUY-DINH.md"), next((d.strip() for d in chu.splitlines() if d.lower().startswith("khi nào")), "")] if x))
+    ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào, mọi thứ ở gốc"))
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in nguon[:60]) or "- chưa có") + (f"\n- và {len(nguon) - 60} tệp nữa" if len(nguon) > 60 else ""))
     if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] not in {("_skill", x) for x in ("quy-trinh", "ky-nang", "nguyen-ly", "agent-phu.md")}]:
@@ -299,7 +299,7 @@ def mo_phien(d):
     ghi(buoc="mo", phien=d["session_id"])
     if x := loi_sao_luu():
         ra.append(x)
-    if hong := [k for p in tep_luat() for k in khoa_hong(p.read_text(errors="replace"))]:
+    if hong := [k for p in tep_quy_dinh() for k in khoa_hong(p.read_text(errors="replace"))]:
         ra.append("Dòng khoá viết sai mẫu nên KHÔNG chặn được gì, báo người dùng và sửa: " + "; ".join(hong))
     print("\n\n".join(ra))
 

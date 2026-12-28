@@ -1,6 +1,6 @@
 # Nhiều bản
 
-Cùng một đề, vài agent phụ làm độc lập, rồi chọn một và ghép chỗ hay của bản kia. Dùng khi làm một lần dễ kẹt vào ý đầu tiên.
+Cùng một đề, vài agent phụ làm độc lập, rồi chọn một và ghép chỗ hay của bản kia. Dùng khi làm một lần dễ kẹt vào ý đầu tiên, theo nguyên lý `thu-vai-phuong-an`.
 
 1. Viết đề. Viết riêng ba tới sáu tiêu chí chọn, không đưa tiêu chí cho người làm.
 2. Giao ba agent phụ, mỗi agent một chỗ ghi. Yêu cầu kèm vài dòng: đã cân nhắc hướng nào, bỏ hướng nào.

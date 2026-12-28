@@ -16,7 +16,7 @@
     "autoAllowBashIfSandboxed": true,
     "filesystem": {
       "denyWrite": [
-        "{GOC}/canh-giu", "{GOC}/thu-vien", "{GOC}/cong-viec/.claude", "{GOC}/cong-viec/CLAUDE.md", "{GOC}/cong-viec/LUAT.md",
+        "{GOC}/canh-giu", "{GOC}/thu-vien", "{GOC}/cong-viec/.claude", "{GOC}/cong-viec/CLAUDE.md", "{GOC}/cong-viec/QUY-DINH.md",
         "{GOC}/cong-viec/_skill/agent-phu.md", "{GOC}/cong-viec/_skill/quy-trinh", "{GOC}/cong-viec/_skill/ky-nang", "{GOC}/cong-viec/_skill/nguyen-ly"
       ],
       "denyRead": ["~/", "/mnt", "/media", "/Volumes"],

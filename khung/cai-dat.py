@@ -1,4 +1,4 @@
-"""Tạo hoặc cập nhật trợ lý ở ~/tro-ly-ai. Chạy lại bao nhiêu lần cũng được. Tài liệu và luật của người dùng không bao giờ bị ghi đè."""
+"""Tạo hoặc cập nhật trợ lý ở ~/tro-ly-ai. Chạy lại bao nhiêu lần cũng được. Tài liệu và quy định của người dùng không bao giờ bị ghi đè."""
 import csv, json, os, re, shlex, shutil, subprocess, sys
 from datetime import datetime
 from pathlib import Path
@@ -88,7 +88,21 @@ def nang_tu_ban_1():
                 else:
                     dong.append({**goc, "buoc": "het" if o[2] == "KHONG DUYET" else "mo"})
                 g.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in dong)
-    print(f"Đã nâng từ bản 1. Tài liệu và luật giữ nguyên chỗ cũ. Đồ của khung cũ cất ở {CAT}." + (f" {len(luat)} luật khoá đã chuyển vào LUAT.md, xem lại giúp: khoá theo số nay chỉ còn là lời dặn." if luat else ""))
+    print(f"Đã nâng từ bản 1. Tài liệu và quy định giữ nguyên chỗ cũ. Đồ của khung cũ cất ở {CAT}." + (f" {len(luat)} quy định có khoá đã chuyển vào QUY-DINH.md, xem lại giúp: khoá theo số nay chỉ còn là lời dặn." if luat else ""))
+
+
+def doi_ten_quy_dinh():
+    """Trước đây tệp này tên là LUAT.md. Đổi tên, nội dung giữ nguyên. Lỡ có cả hai thì gộp, không bỏ dòng nào."""
+    for cu in sorted(p for p in VIEC.rglob("LUAT.md") if p.is_file()):
+        moi, chu = cu.with_name("QUY-DINH.md"), cu.read_text()
+        chu = chu.replace("# Luật của bạn\n\nMỗi dòng một luật, dùng cho mọi việc. Luật riêng của một việc thì để trong `LUAT.md` ở folder của việc đó.",
+                          "# Quy định của bạn\n\nMỗi dòng một quy định, dùng cho mọi việc. Quy định riêng của một việc thì để trong `QUY-DINH.md` ở folder của việc đó.")
+        chu = chu.replace("# Luật chung\nMỗi dòng một luật, áp dụng cho mọi việc.", "# Quy định của bạn\nMỗi dòng một quy định, áp dụng cho mọi việc.")
+        if moi.exists():
+            co = set(moi.read_text().splitlines())
+            chu = moi.read_text().rstrip() + "\n" + "".join(d + "\n" for d in chu.splitlines() if d.strip() and d not in co)
+        moi.write_text(chu)
+        cu.unlink()
 
 
 moi = not VIEC.exists()
@@ -96,6 +110,8 @@ if (CANH / "hooks").is_dir():
     if not VIEC.is_dir():
         sys.exit(f"Bản đang cài quá cũ. Đổi tên folder {DICH} rồi cài lại, sau đó thả tài liệu cũ vào folder _tha-vao-day.")
     nang_tu_ban_1()
+if not moi:
+    doi_ten_quy_dinh()
 for p in (CANH, VIEC / "_tha-vao-day", VIEC / ".claude", VIEC / "_skill"):
     p.mkdir(parents=True, exist_ok=True)
 
@@ -131,8 +147,8 @@ for x in ("quy-trinh", "ky-nang", "nguyen-ly"):             # thay trọn folder
     shutil.rmtree(VIEC / "_skill" / x, ignore_errors=True)
     shutil.copytree(KHUNG / "cong-viec" / "_skill" / x, VIEC / "_skill" / x)
 # Đồ của người dùng: chỉ tạo khi chưa có
-if not (VIEC / "LUAT.md").exists():
-    shutil.copy(KHUNG / "cong-viec" / "LUAT.md", VIEC / "LUAT.md")
+if not (VIEC / "QUY-DINH.md").exists():
+    shutil.copy(KHUNG / "cong-viec" / "QUY-DINH.md", VIEC / "QUY-DINH.md")
 
 py = DICH / "thu-vien" / "bin" / "python"
 if not py.exists() or subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf, pptx"], capture_output=True).returncode:

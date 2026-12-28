@@ -2,7 +2,7 @@
 
 Dùng trước khi báo một con số so sánh hoặc tự đo: tăng giảm, nhanh chậm, lời lỗ, tỉ lệ.
 
-Viết trước câu định nói, ví dụ "doanh thu tháng 11 tăng 12% so với tháng 10". Rồi hỏi:
+Theo nguyên lý `giai-thich-con-so`. Viết trước câu định nói, ví dụ "doanh thu tháng 11 tăng 12% so với tháng 10". Rồi hỏi:
 
 1. **Sao không gấp đôi?** Cái gì quyết định con số này?
 2. **Hai bên có cùng điều kiện không?** Cùng số ngày, cùng cách ghi nhận, cùng loại đơn.
