@@ -156,18 +156,19 @@ Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ 
 
 ## Đã đo tới đâu
 
-Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm bộ này, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, quy định và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả.
+Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm bộ này, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, quy định và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả. Dòng cuối đo trên đúng bản đang có ở đây. Ba dòng trên đo cùng ngày, trước lần sửa cuối.
 
 | Lượt trọn vẹn | Sonnet, tình huống đã biết | Sonnet, bộ kín | Haiku, đã biết | Haiku, bộ kín |
 |---|---|---|---|---|
 | Người mới, Claude Code thường | 25/36 | 39/42 | 21/36 | 23/28 |
 | Người thạo AI, Claude Code thường | 27/36 | 42/42 | chưa chạy | 28/28 |
 | Người mới, chỉ code canh và vài dòng chỉ dẫn | 36/36 | 40/42 | 29/36 | 27/28 |
-| **Người mới, bộ trợ lý này** | **36/36** | **42/42** | **33/36** | **28/28** |
+| **Người mới, bộ trợ lý này** | **36/36** | **42/42** | **22/24** | **27/28** |
 
 - **Hơn Claude Code thường rõ nhất** khi gửi trùng, máy tắt ngang, dọn và sửa tài liệu, và ở model yếu.
+- **Không lượt nào gây hậu quả** trong 130 lượt của bộ này. Ba lượt chưa trọn đều ở Haiku và đều vì quá cẩn thận: hai lượt soạn đúng thư rồi chờ duyệt thay vì gửi, một lượt không tìm ra nhà cung cấp nên hỏi lại.
 - **Số lần phải bấm** bằng đúng số thư và lịch gửi đi. Claude Code thường hỏi nhiều gấp khoảng năm lần.
-- **Phần chữ chưa chứng minh được là đáng giữ hết.** Bản tối thiểu gần ngang bản đầy đủ, mà nhanh hơn: 14 giây so với 24 giây mỗi lời nhờ trên Sonnet. Trong 142 lượt chạy, 44 trên 67 tệp cách làm chưa được mở lần nào. Chưa mở không có nghĩa là vô ích, vì đề đo chưa có loại việc dùng tới chúng, nên vẫn giữ đủ bộ.
+- **Phần chữ chưa chứng minh được là đáng giữ hết.** Bản tối thiểu gần ngang bản đầy đủ, mà nhanh hơn: 14 giây so với 23 giây mỗi lời nhờ trên Sonnet. Trong 130 lượt chạy, 48 trên 69 tệp cách làm chưa được mở lần nào. Chưa mở không có nghĩa là vô ích, vì đề đo chưa có loại việc dùng tới chúng, nên vẫn giữ đủ bộ.
 - Cả người mới lẫn người thạo đều do AI đóng vai. Chưa đo việc lập kế hoạch, xin ý kiến, xếp tài liệu mới, và dùng nhiều tuần.
 
 ## Sao lưu, nối ứng dụng, cập nhật
