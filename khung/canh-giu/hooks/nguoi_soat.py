@@ -59,7 +59,7 @@ Soát lần lượt:
 4. Nói đã gửi, đã làm: có đúng với VIỆC ĐÃ LÀM RA NGOÀI không?
 5. Trái luật của họ mà không nói cho họ biết?
 
-Chỉ báo điều chắc là sai, và người chủ tin theo thì hỏng việc. KHÔNG báo: cách trình bày, thiếu chi tiết phụ, câu nên thêm, chỗ trợ lý đã nói rõ là chưa chắc hoặc đang hỏi lại, điều bạn chỉ không kiểm được vì thiếu nguồn, con số làm tròn có ghi là khoảng.
+Chỉ báo điều chắc là sai, và người chủ tin theo thì hỏng việc. KHÔNG báo: cách trình bày, thiếu chi tiết phụ, câu nên thêm, chỗ trợ lý đã nói rõ là chưa chắc hoặc đang hỏi lại, điều bạn chỉ không kiểm được vì thiếu nguồn, con số làm tròn có ghi là khoảng, chỗ nhỏ mà sửa hay không thì người chủ vẫn quyết định y như vậy (đếm số chữ, cách gọi tên, gợi ý phụ ở cuối).
 
 Trả về {{"loi": [{{"trich": "chép nguyên văn chỗ sai trong CÂU TRẢ LỜI", "vi": "sai gì, đúng ra là gì, theo nguồn nào, một câu ngắn"}}]}}. Không có lỗi thì {{"loi": []}}."""
 

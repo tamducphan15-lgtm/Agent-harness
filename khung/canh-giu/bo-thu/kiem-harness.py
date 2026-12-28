@@ -782,6 +782,16 @@ try:
     la("câu sai: không hiện chữ nào, trợ lý bị bắt viết lại, biết là người dùng chưa thấy", (r[0], r[1].get("decision"), "11.500.000" in r[1]["reason"], "Đang viết lại" in r[1]["reason"]), ("", "block", True, True))
     la("viết lại y hệt câu cũ thì vẫn bị giữ", man(TL, "c7")[0], ""); r = man(TL, "c7"); la("sửa hai lần vẫn bị nghi thì hiện ra kèm lời báo, không giấu", (r[0].startswith(TL), "vẫn còn nghi" in r[0], "decision" in r[1]), (True, True, False))
     noi("ừ", sid="c7"); la("câu nói giữa chừng, chưa phải câu trả lời: hiện luôn", man("Để em mở bảng giá xem đã.", "c7", stop=False)[0], "Để em mở bảng giá xem đã.")
+    # App dùng SDK: cả tin tới một lần, và Stop chỉ chạy sau khi giu-chu xong
+    def man_app(chu, sid):
+        x = hook("giu-chu", "MessageDisplay", sid=sid, message_id=f"a{abs(hash(chu)) % 9999}", index=0, final=True, delta=chu).get("hookSpecificOutput", {}).get("displayContent", chu)
+        return x, hook("kiem-xong", "Stop", sid=sid, last_assistant_message=chu)
+    noi("tính trong app", sid="c8"); dat_ai(loi=[{"trich": "tổng tiền của đơn này là 12.500.000 đồng", "vi": "đúng ra là 11.500.000"}]); n0 = so_goi(); r = man_app(TL, "c8")
+    la("app kiểu SDK: câu sai cũng không hiện, và chỉ soát một lần", (r[0], r[1].get("decision"), so_goi() - n0), ("", "block", 1))
+    dat_ai(); la("app kiểu SDK: câu đúng thì hiện", man_app(TL + " Dạ.", "c8"), (TL + " Dạ.", {}))
+    noi("tiếp", sid="c8"); dat_ai(loi=[{"trich": "12.500.000 đồng", "vi": "sai"}]); hook("giu-chu", "MessageDisplay", sid="c8", message_id="gc", index=0, final=True, delta=TL); dat_ai()
+    la("đoạn giữa chừng bị giữ thì câu cuối phải viết lại cả phần đó, không để mất", hook("kiem-xong", "Stop", sid="c8", last_assistant_message="Xong rồi ạ.").get("reason", ""), lambda s: "giữa chừng bị giữ lại" in s)
+    la("phép tính có ngoặc và dấu trừ kiểu − không bị bắt oan", subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, 'canh-giu/hooks'); import so; print(so.tinh_sai('(22.000.000đ − 9.000.000đ) × 8% = 1.040.000đ'), so.tinh_sai('9.000.000đ × 8% = 1.040.000đ'))"], cwd=tam, capture_output=True, text=True).stdout, lambda s: s.startswith("[] [") and "1.040.000" in s)
     n0 = so_goi(); man("Chào anh, em đây ạ.", "c7"); la("chuyện phiếm không số liệu thì không tốn lượt AI", so_goi() - n0, 0)
     (tam / "ai/claude").rename(tam / "ai/claude-that"); (tam / "ai/claude").write_text("#!/bin/sh\nexit 1\n"); (tam / "ai/claude").chmod(0o755); noi("tính lại", sid="c7")
     r = man(TL, "c7"); la("AI không trả lời được: vẫn hiện, nói rõ là chưa có người soát", (r[0].startswith(TL), "Chưa có người soát" in r[0]), (True, True)); (tam / "ai/claude-that").rename(tam / "ai/claude"); dat_ai()

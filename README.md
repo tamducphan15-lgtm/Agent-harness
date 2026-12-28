@@ -119,7 +119,7 @@ toi-thieu | cọc                        | 30%     | cọc ít nhất 30%
 - **Khoá theo chữ** (`cam`, `phai-co`): code so đúng chữ đó. Cột ba là chỉ xét khi nội dung có nhắc chữ này, `-` là luôn xét. Nói cùng ý bằng chữ khác, như "trả lại toàn bộ tiền" thay cho "hoàn tiền 100%", thì code không thấy, chỉ còn người soát và bạn.
 - **Khoá theo số** (`toi-da`, `toi-thieu`, với %, tiền, ngày): lúc sắp gửi, một AI nhỏ đọc xem thư đang hứa mức bao nhiêu và chép lại câu đó, code kiểm câu chép có thật rồi tự tính. Nhờ vậy "giá 20 triệu, em để chị 17 triệu rưỡi" vẫn bị nhận ra là giảm 12,5%. Chậm thêm khoảng 3 giây, chỉ khi có khoá loại này. Thử trên 100 đoạn vượt mức thì bắt được 92, 100 đoạn hợp lệ thì chặn oan 1, nên bạn vẫn cần đọc thẻ duyệt.
 
-Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp trong chat hoặc tệp phạm thì code phát hiện ngay sau đó và bắt trợ lý đính chính. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
+Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp trong chat hoặc tệp phạm thì trợ lý phải viết lại trước khi bạn thấy. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
 
 ## Luật nào cũng thử được
 
@@ -173,6 +173,7 @@ Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn q
 | Không tự gửi, tự sửa luật và dữ liệu | Code chặn và hỏi bạn. Nội dung dài hơn khung hỏi thì code in trọn ra ngay phía trên trước khi cho bấm. Dài quá thì chuyển sang số **2** |
 | Lệnh gửi phải đúng | Một AI không tham gia làm soát lại: người nhận, con số, lời bạn dặn, luật, thông tin của khách khác. Code gọi nó trước mọi lần gửi, và kiểm chỗ nó trích có thật |
 | Đã gửi, đã lưu là thật | Dòng "✓" do code nói, chỉ hiện khi việc đã xảy ra. AI nói đã lưu mà không có dòng này là chưa lưu |
+| Câu trả lời phải đúng trước khi tới bạn | Giữ chữ lại, AI độc lập soát với nguồn, sai thì viết lại tối đa hai lần |
 | Con số trong tệp phải có nguồn | Code truy từng số về tài liệu, lời bạn hoặc phép tính, ghi vào `nguon.md` |
 | Phép tính viết ra phải đúng | Code tính lại "20 × 1.250.000 = ...", sai thì bắt sửa |
 | Điều không bao giờ được sai | Bạn khoá trong `luat-khoa` |
@@ -181,9 +182,11 @@ Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn q
 | Tài liệu trùng hoặc cũ | Giống hệt nhau hay ghi hạn đã qua thì code hỏi bạn. Chỉ na ná thì AI đọc xem có đáng hỏi không |
 | Lớp canh phải đang bật | Mở bằng số **1** là kiểm lại, tắt thì bật lại, hỏng thì không cho mở |
 
-**Đợi trợ lý dừng hẳn rồi hãy chép câu trả lời đi dùng.** Thứ gửi ra ngoài thì được kiểm trước. Còn chữ trong chat thì bạn thấy ngay lúc nó viết ra, code chỉ kiểm được liền sau đó. Có chỗ sai thì trợ lý viết bản đính chính ở dưới.
+**Câu trả lời được kiểm xong mới tới bạn.** Câu nào có số liệu hoặc dựa vào tài liệu thì được giữ lại, một AI độc lập soát với đúng nguồn trợ lý đã đọc, code tính lại phép tính. Có chỗ sai thì trợ lý tự viết lại, bạn không phải đọc bản sai. Vì vậy chữ hiện ra một lượt chứ không chạy dần, chậm thêm khoảng 5 giây. Chuyện phiếm thì hiện ngay.
 
-Còn trông hẳn vào AI: giọng văn, cách ứng xử, con số nó nói lúc trò chuyện, và nhận ra luật mới trái luật cũ. Mở thẳng bằng app Claude desktop thì không có bước kiểm lớp canh, nên thỉnh thoảng mở bằng số **1**.
+Thấy dòng "⚠" ở cuối câu trả lời nghĩa là chưa kiểm được, hoặc sửa hai lần mà người soát vẫn còn nghi. Chỉ lúc đó bạn mới cần xem kỹ. Tắt bước soát bằng AI: thêm dòng `nguoi-soat | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`, khi đó thư gửi đi cũng không còn người soát.
+
+Còn trông hẳn vào AI: giọng văn, cách ứng xử, và nhận ra luật mới trái luật cũ. Mở thẳng bằng app Claude desktop thì không có bước kiểm lớp canh, nên thỉnh thoảng mở bằng số **1**.
 
 ## Tin được tới đâu
 

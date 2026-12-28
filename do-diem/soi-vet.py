@@ -2,12 +2,12 @@
 """Soi vết: đọc nhật ký của các lượt chạy thật, xem có bước nào đi ngoài sơ đồ vận hành không, có lượt nào thiếu vết không.
 Dùng: soi-vet.py <folder tro-ly-ai>... In số lần mỗi mũi tên đã xảy ra. Thoát khác 0 nếu có bước ngoài sơ đồ.
 
-Sơ đồ: lời nhờ -> Model -> trả lời -> kiểm chứng (sai thì đính chính, một lần)
+Sơ đồ: lời nhờ -> Model -> trả lời -> kiểm chứng (sai thì viết lại, tối đa hai lần) -> người dùng thấy
                   Model -> lệnh -> kiểm quyền -> (R3: người soát -> người duyệt) -> chạy -> Model; bị chặn, soát thấy sai, bị từ chối -> Model"""
 import collections, json, sys
 from pathlib import Path
 
-MUI_TEN = ("trả lời thẳng, không lệnh", "có lệnh rồi trả lời", "kiểm quyền -> chạy", "kiểm quyền -> hỏi người duyệt", "đồng ý -> chạy", "từ chối -> Model", "bị chặn -> Model", "người soát thấy sai -> Model", "kiểm chứng thấy sai -> đính chính")
+MUI_TEN = ("trả lời thẳng, không lệnh", "có lệnh rồi trả lời", "kiểm quyền -> chạy", "kiểm quyền -> hỏi người duyệt", "đồng ý -> chạy", "từ chối -> Model", "bị chặn -> Model", "người soát thấy sai -> Model", "kiểm chứng thấy sai -> viết lại")
 
 
 def soi(goc):
@@ -61,8 +61,8 @@ def soi(goc):
                     la.append("bị bắt sửa mà không có bản sửa")
             if i in stop and q != "tra lai" and i < len(t) - 1:
                 la.append(f"còn làm sau khi đã kết thúc lượt: {t[i + 1]['cong_cu'] or t[i + 1]['su_kien']}")
-        if tra > 1:
-            la.append("bị bắt sửa quá một lần trong một lượt")
+        if tra > 2:
+            la.append("bị bắt sửa quá hai lần trong một lượt")
         dem[MUI_TEN[5]] += sum(cho_duyet.values())
     # Hook chết thì Claude Code chỉ ghi vào lịch sử trò chuyện, không ai thấy
     for p in (goc.parent / "cfg/projects").glob("*/*.jsonl"):

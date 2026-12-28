@@ -77,7 +77,7 @@ def nguon_da_doc(sid):
                 if f'"phien": "{sid}"' in d and '"PostToolUse' in d:
                     with contextlib.suppress(ValueError):
                         x = json.loads(d)
-                        ra.append(f"[{x['cong_cu']}] {x['ket_qua']}")
+                        ra.append(f"[{x['cong_cu']}] {x['ket_qua']}" + (f" ({x['ly_do']})" if x["ly_do"] else ""))
     return "\n".join(ra[-30:])
 
 
@@ -93,6 +93,17 @@ def soat_chu(sid, ph, cuoi):
         return [], "⚠ Chưa có người soát lại câu này (AI không trả lời được)."
 
 
+def soat_ca_hai(sid, ph, cuoi):
+    """Hai việc cần AI, làm cùng lúc: ([lỗi], lời báo khi không soát được)."""
+    with ThreadPoolExecutor(2) as nhom:
+        a, b = nhom.submit(vuot_muc, ph, cuoi), nhom.submit(soat_chu, sid, ph, cuoi)
+        loi, ghi = b.result()
+        return a.result() + loi, ghi
+
+
+con_nghi = lambda vd: "⚠ Người soát vẫn còn nghi, bạn nên xem lại: " + "; ".join(vd)
+
+
 def bao_giu(sid, cuoi, **k):
     """Nói cho giu-chu biết đang kiểm câu nào, và kiểm xong thì có cho hiện không."""
     p = LOGS / "giu" / f"{sid}.json"
@@ -105,6 +116,12 @@ def main():
     if not trong_pham_vi(d):
         return
     sid, cuoi = d["session_id"], d.get("last_assistant_message") or ""
+    if "--rieng" in sys.argv:           # giu-chu hỏi: câu này có được hiện không
+        ph = doc_phien(sid)
+        vd, ghi = soat_ca_hai(sid, ph, cuoi)
+        vd = kiem(sid, ph, folder_du_an(ph["du_an"]), cuoi)[0] + vd
+        giu = bool(vd) and ph["da_nhac"] < SUA_TOI_DA
+        return print(json.dumps({"giu": giu, "vd": vd, "ghi": con_nghi(vd) if vd and not giu else ghi}, ensure_ascii=False))
     bao_giu(sid, cuoi)
     giu, ghi = False, ""
     try:
@@ -118,10 +135,15 @@ def main():
 
 def kiem_luot(d, sid, cuoi):
     """Kiểm câu trả lời và các tệp của lượt này. Trả về phần in ra cho Claude Code, và ghi: câu cần kèm dưới câu trả lời."""
-    ph = doc_phien(sid)
-    with ThreadPoolExecutor(2) as nhom:             # gọi AI thì không giữ khoá, để phiên khác khỏi chờ
-        a, b = nhom.submit(vuot_muc, ph, cuoi), nhom.submit(soat_chu, sid, ph, cuoi)
-        vuot, (loi_soat, ghi) = a.result(), b.result()
+    treo, ma = LOGS / "giu" / f"{sid}.treo", hashlib.sha256(" ".join(cuoi.split()).encode()).hexdigest()
+    da = doc_json(treo, [])             # những câu giu-chu đã tự kiểm trong lượt này
+    treo.unlink(missing_ok=True)
+    if cau := next((x for x in da if x["ma"] == ma), None):
+        (LOGS / "giu" / f"{sid}.co").write_text("sau")
+        loi_soat, ghi = cau["vd"], cau["ghi"]
+    else:
+        loi_soat, ghi = soat_ca_hai(sid, doc_phien(sid), cuoi)          # gọi AI thì không giữ khoá, để phiên khác khỏi chờ
+    loi_soat = [*loi_soat, *(f"đoạn nói giữa chừng bị giữ lại, viết lại phần đó cho đúng: {v}" for x in da if x["ma"] != ma and x["giu"] for v in x["vd"])]
     with khoa():
         ph = doc_phien(sid)
         kd = khoa_dem(ph, sid)
@@ -141,7 +163,7 @@ def kiem_luot(d, sid, cuoi):
         ghi_khong_duyet(sid)
         ph = doc_phien(sid)
         vd, nguon = kiem(sid, ph, f, cuoi)
-        vd += vuot + loi_soat
+        vd += [x for x in loi_soat if x not in vd]
         # Nguồn của từng số do hook ghi, không lấy từ lời agent
         if f and any(nguon.values()):
             cu = (f / "nguon.md").read_text() if (f / "nguon.md").is_file() and not (f / "nguon.md").is_symlink() else ""
@@ -160,7 +182,7 @@ def kiem_luot(d, sid, cuoi):
             ra = {"decision": "block", "reason": f"Đang viết lại cho đúng, bạn chưa cần đọc gì:{ds}" if giu_duoc else
                   f"Bản vừa rồi có chỗ cần sửa, trợ lý đang sửa lại:{ds}\n(Trợ lý: tra hoặc tính lại rồi viết lại trọn bản đúng. Câu đầu nói ngắn gọn đã sửa gì, để người dùng biết bỏ bản trên.)"}
         elif vd:            # sửa mãi chưa xong thì phải nói ra, không được lặng lẽ cho qua
-            ra["ghi" if giu_duoc else "systemMessage"] = "⚠ Người soát vẫn còn nghi, bạn nên xem lại: " + "; ".join(vd)
+            ra["ghi" if giu_duoc else "systemMessage"] = con_nghi(vd)
     if not ra.get("decision"):
         nhan_du_an(f)
         goi_neu_can()               # người dùng vừa thả thêm tệp giữa phiên thì cũng rà

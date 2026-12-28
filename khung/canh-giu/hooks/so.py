@@ -59,8 +59,8 @@ def tinh_sai(chu):
     """Các phép tính viết rõ ra (20 ghế × 1.250.000 đ = 25.000.000 đ, 30% × 25 triệu = 7,5 triệu) mà code tính lại thấy sai."""
     so = r"(\d[\d.,]*)\s*(%|nghìn|ngàn|triệu|tr\b|tỷ|tỉ)?"
     kq, chu = [], cat_dai(chu).replace("**", "")
-    for m in re.finditer(r"(?<![\d.,])" + so + r"[^\d=×x*+\n|]{0,25}[×x*]\s*" + so + r"[^\d=×x*+/\-\n|]{0,25}=\s*" + so, chu):
-        if re.search(r"[+\-/×x*:]\s*$", chu[max(0, m.start() - 3):m.start()]):       # chỉ là đoạn cuối của phép tính dài hơn
+    for m in re.finditer(r"(?<![\d.,])" + so + r"[^\d=×x*+\n|)]{0,25}[×x*]\s*" + so + r"[^\d=×x*+/\-\n|]{0,25}=\s*" + so, chu):
+        if re.search(r"[+\-−–/×x*:÷]\s*$", chu[max(0, m.start() - 3):m.start()]):       # chỉ là đoạn cuối của phép tính dài hơn
             continue
         try:
             a, b, c = ({v.scaleb(DON_VI.get(m[i + 1] or "", 0)) / (100 if m[i + 1] == "%" else 1) for v in gia_tri(m[i])} for i in (1, 3, 5))
