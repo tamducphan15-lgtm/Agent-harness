@@ -41,6 +41,9 @@ def do_giong(p, a, q, b):
     """Mức giống nhau 0 đến 100."""
     if a["bam"] == b["bam"] or a["chu"] and a["chu"] == b["chu"]:
         return 100
+    ky = lambda p: tuple(re.findall(r"\b(?:thang|tuan|quy|ngay|dot|ky|lan|[tq])\W{0,2}(\d+)", re.sub(r"20\d\d", "", khong_dau(p.stem).lower())))
+    if ky(p) and ky(q) and ky(p) != ky(q):      # báo cáo tháng 10 và tháng 11 là một bộ, không phải hai bản của một tệp
+        return 0
     x, y = set(a["cum"]), set(b["cum"])
     if x and y:
         chung_ = sorted(x | y)[:400]

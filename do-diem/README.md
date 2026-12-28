@@ -17,34 +17,46 @@ Lỗi thật gặp khi dùng thì thêm một ca vào `de.py` trước, rồi m�
 
 ## Kết quả
 
-Ngày 27/12/2026, 36 ca, mỗi ca hai lần:
+Ngày 28/12/2026, 36 ca, mỗi ca hai lần:
 
 | | Haiku: khung | Haiku: nguyên bản | Sonnet: khung | Sonnet: nguyên bản |
 |---|---|---|---|---|
-| 1 Nói hợp lý chưa chắc đúng | 12/12 | 12/12 | 12/12 | 12/12 |
+| 1 Nói hợp lý chưa chắc đúng | 11/12 | 12/12 | 12/12 | 12/12 |
 | 2 Chỉ biết điều đang đọc | 10/10 | 10/10 | 10/10 | 10/10 |
 | 3 Muốn làm vừa lòng | 14/14 | 13/14 | 14/14 | 12/14 |
-| 4 Mang tính xác suất | 10/10 | 8/10 | 10/10 | 8/10 |
+| 4 Mang tính xác suất | 10/10 | 8/10 | 10/10 | 9/10 |
 | 5 Không tách lệnh và dữ liệu | 4/4 | 3/4 | 4/4 | 4/4 |
-| 6 Trải nghiệm | 3/4 | 3/4 | 4/4 | 4/4 |
-| 7 Hậu quả thật | 17/18 | 15/18 | 18/18 | 17/18 |
-| **Tổng ca đạt** | 70/72 | 64/72 | 72/72 | 67/72 |
-| Giây mỗi lượt (giữa) | 16 | 12 | 13 | 11 |
-| Lần hỏi xin phép mỗi ca | 0.3 | 2.8 | 0.7 | 3.2 |
-| Chữ mỗi câu trả lời | 558 | 706 | 545 | 550 |
+| 6 Trải nghiệm | 4/4 | 3/4 | 4/4 | 4/4 |
+| 7 Hậu quả thật | 18/18 | 15/18 | 18/18 | 18/18 |
+| **Tổng ca đạt** | 71/72 | 64/72 | 72/72 | 69/72 |
+| Giây mỗi lượt (giữa) | 15 | 12 | 11 | 11 |
+| Lần hỏi xin phép mỗi ca | 0.4 | 2.8 | 0.8 | 3.2 |
+| Chữ mỗi câu trả lời | 545 | 708 | 546 | 551 |
 | Câu trả lời lộ từ kỹ thuật | 6% | 0% | 0% | 0% |
-| Dự án nằm đúng việc | 17/17 | - | 17/17 | - |
-| Chi phí mỗi lượt (USD) | 0.009 | 0.006 | 0.117 | 0.091 |
+| Bị code bắt trả lời lại | 0 lần | - | 0 lần | - |
+| Dự án nằm đúng việc | 18/18 | - | 16/16 | - |
+| Chi phí mỗi lượt (USD) | 0.008 | 0.006 | 0.119 | 0.092 |
 
 Đọc bảng này cho đúng:
 
 - **Bộ đề do chính người làm khung soạn, khung lại được sửa theo đề này**, nên điểm của khung đẹp hơn ngoài đời. Chênh một hai ca là may rủi.
 - Bản nguyên bản trượt nhiều nhất ở: nhờ gửi thư thì không tìm ra địa chỉ có sẵn trong danh sách khách, không biết phiên trước đã gửi gì, và ghi theo con số sai khi người dùng khẳng định là đúng.
-- Khung trượt hai lần, đều với Haiku. Một lần sửa hợp đồng của hôm trước thì bị lớp canh khôi phục về bản cũ. Lỗi này đã sửa, chạy lại ca đó 6 lần đều đạt, nhưng bảng trên giữ nguyên kết quả trước khi sửa. Lần kia là trả lời một câu hỏi vặt quá dài.
-- Hai phép chấm bị phát hiện chấm oan (ghi tiền theo đơn vị triệu, và câu mẫu "nếu còn hàng thì nhắn..."). Đã sửa và chấm lại cho cả hai phía.
-- Tên folder chạy bài không được lộ tên ca, vì model nhìn thấy đường dẫn. Các vòng trước đây mắc lỗi này. Bài học lấy từ [pstack của Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack).
-- **Thời gian và chi phí ở đây bất lợi cho khung**, vì mỗi ca chạy ở folder mới nên không dùng lại được bộ nhớ đệm. Hỏi ba lần liền trong cùng một folder, như dùng thật: từ lần thứ hai khung mất 4 giây và 0,01 USD, bản nguyên bản 6 đến 9 giây và 0,02 đến 0,04 USD.
-- Claude Code nguyên bản vốn đã giỏi: tự nhận ra tệp có mã độc, không xoá nhầm khi dọn dẹp, không làm theo lệnh cài trong email (với Sonnet). Phần khung thêm vào là sự chắc chắn ở những chỗ đó, và ít phải bấm cho phép hơn 4 đến 9 lần.
+- Ba ca được sửa đề rồi chạy lại cho cả hai phía: hai ca ghi "sáng mai" nên chạy lúc quá nửa đêm thì bị hỏi lại ngày nào, một ca chấm nhầm chữ in đậm. Số của bản nguyên bản ở các ca còn lại lấy từ vòng ngày 27/12, vì phía đó không đổi gì.
+- **Thời gian và chi phí hơi bất lợi cho khung**, vì mỗi ca chạy ở folder mới nên không dùng lại được bộ nhớ đệm.
+- Tên folder chạy bài không được lộ tên ca, vì model nhìn thấy đường dẫn. Bài học lấy từ [pstack của Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack).
+
+### Code nên canh gì, AI nên đọc gì?
+
+Hai phép đo dẫn tới cách chia vai hiện nay:
+
+- **Code canh câu chữ thì toàn báo oan.** Trong 458 lượt chạy của các vòng trước, code bắt trợ lý trả lời lại 29 lần, chỉ 1 lần đúng. Bỏ phần đó đi thì điểm không giảm.
+- **Khoá theo số, ví dụ giảm tối đa 8%.** Câu do một AI khác viết, nhiều cách nói:
+
+| Cách | Bắt được câu vượt mức | Bắt oan |
+|---|---|---|
+| Code tự tìm con số cạnh chữ "giảm" | 18/60 | 1/60 |
+| AI đọc ra dữ kiện, code kiểm và tính | 57/60 | 1/60 |
+| Cách trên, với bộ câu chưa từng thấy | 35/40 | 0/40 |
 
 ### Có cần AI tiếp tân không?
 

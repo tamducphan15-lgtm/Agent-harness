@@ -3,7 +3,6 @@ import collections, gzip, json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
 from giu_cay import giu_cay, loi_bao, nhac
-from nhac_lai import hay_sai
 from sap_xep import goi_neu_can
 
 
@@ -104,9 +103,6 @@ def main():
         if ngoai := da_lam_ngoai(toi_da=8):
             ngu_canh.append("Đã làm ra bên ngoài gần đây, theo sổ của lớp canh (tra thêm: _cong-cu/da-lam \"<từ khoá>\"). Người dùng hỏi đã gửi chưa, gửi gì thì trả lời theo sổ này, đừng chỉ tìm trong hộp thư:\n" + "\n".join("- " + x for x in ngoai))
 
-    if nguon in ("startup", "clear") and (hs := hay_sai()):
-        ngu_canh.append("Người dùng từng phải sửa lưng bạn, đừng lặp lại:\n" + "\n".join("- " + x for x in hs))
-
     nay = f"{bay_gio():%Y-%m-%d}"
     with khoa():
         moc = doc_json(LOGS / "bao-tri.json", {})
@@ -128,6 +124,8 @@ def main():
     goi_neu_can()           # thủ thư rà cây, chạy nền
     if cu := [p.name for p in tep_tha() if time.time() - p.lstat().st_ctime > 86400]:
         cb.append(f"{len(cu)} tài liệu trong _tha-vao-day/ quá một ngày chưa xếp: {', '.join(cu[:3])}. Mở Tro ly, chọn số 6")
+    if hong := khoa_hong((CANH / "luat-khoa").read_text(errors="replace").splitlines() if (CANH / "luat-khoa").is_file() else []):
+        cb.append("dòng khoá viết sai mẫu nên KHÔNG CÓ TÁC DỤNG, sửa trong canh-giu/luat-khoa: " + "; ".join(hong[:5]))
     if not nhat_ky_ghi_duoc():
         cb.append("KHÔNG GHI ĐƯỢC NHẬT KÝ, việc R2 và R3 đang bị chặn")
     ra = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n\n".join(ngu_canh)}}

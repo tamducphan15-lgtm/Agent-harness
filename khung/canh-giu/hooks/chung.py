@@ -271,7 +271,7 @@ def mo_tu_dong(sid):
     ph = doc_phien(sid)
     loi = che(" ".join(ph["de_bai"][-1][1].split())) if ph["de_bai"] else "viec moi"
     ten = re.sub(r"(?:~|/|[A-Za-z]:[\\/])[^,;\"']*?\.\w{2,5}\b", " ", loi)         # bỏ đường dẫn, kể cả tên tệp có dấu cách
-    n = nut(ph["viec"]) if ph["viec"] else next(iter(theo_tu_khoa(ph["de_bai"][-1][1])), AGENT) if ph["de_bai"] else AGENT
+    n = nut(ph["viec"]) if ph["viec"] else AGENT
     ma = tao_du_an(" ".join(re.sub(r"\S*[/\\]\S*", " ", ten).split()[:8]), loi[:300], n)
     ph = gan_phien(sid, ma)
     ph["viec"] = ma_nut(n or AGENT)
@@ -448,6 +448,9 @@ LUON_R3 = r"send|forward|reply|respond|delete|trash|purge|remove|share|permissio
 DOC_MCP = r"(get|list|search|read|find|fetch|query|view|download)(_|$)"
 
 
+NHAP_THU = re.compile(r"(?:create|update|save|add|apply)_(?!sensitive)(?:\w+_)?(?:draft|label)s?|(?:un)?label_\w+")
+
+
 def xep_cap(ma):
     """Cấp cho công cụ chưa có trong bảng. HOI: để Claude Code hỏi người dùng như bình thường. None: chặn."""
     if ma.startswith("web:") and ma != "web:?":
@@ -457,6 +460,8 @@ def xep_cap(ma):
         dau, _, con = ten.partition("_")            # notion-search, slack_read_channel: bỏ tên ứng dụng ở đầu
         if con and dau in re.split(r"[^a-z0-9]+", ma[5:].rsplit("__", 1)[0].lower()) and not re.search(LUON_R3, dau) and not re.match(DOC_MCP, dau + "_"):
             ten = con
+        if NHAP_THU.fullmatch(ten):         # thư nháp, nhãn: chưa ra khỏi hộp thư, sửa lại được
+            return "HOI"
         return "HOI" if re.match(DOC_MCP, ten) and not re.search(LUON_R3, ten.split("_", 1)[0]) else "R3"
 
 
@@ -468,17 +473,22 @@ def tra_bang(ma, skill):
 
 
 # ---------- luật khoá ----------
+def phang(chu):
+    """Chữ thường, một dòng, bỏ dấu trình bày và thẻ HTML, để so chữ không bị đánh lừa bởi cách viết."""
+    return " ".join(re.sub(r"<[^>]*>|[*_`]", "", unicodedata.normalize("NFC", chu)).lower().split())
+
+
 def soat_luat(chu, dong=None):
-    """Các luật khoá mà đoạn chữ này phạm. dong: thử với các dòng khoá này thay cho luat-khoa."""
-    tep, phang, kq = CANH / "luat-khoa", " ".join(chu.lower().split()), []
-    co = lambda cum: any(re.search(rf"(?<!\w){re.escape(' '.join(c.lower().split()))}(?!\w)", phang) for c in cum.split(" / ") if c.strip())
-    for d in dong if dong is not None else tep.read_text().splitlines() if tep.exists() else ():
+    """Các luật khoá theo chữ mà đoạn này phạm. dong: thử với các dòng này thay cho luat-khoa. Khoá theo số ở soi_so."""
+    tep, chu, kq = CANH / "luat-khoa", phang(chu), []
+    co = lambda cum: any(re.search(rf"(?<!\w){re.escape(phang(c))}(?!\w)", chu) for c in cum.split(" / ") if c.strip())
+    for d in dong if dong is not None else tep.read_text(errors="replace").splitlines() if tep.exists() else ():
         o = [x.strip().strip('"') for x in d.split("|")]
         if d.lstrip().startswith("#") or len(o) != 4 or o[0] not in ("cam", "phai-co") or not o[1] or (o[2] != "-" and not co(o[2])):
             continue
         if co(o[1]) == (o[0] == "cam"):
             kq.append(f"{'có chữ bị cấm' if o[0] == 'cam' else 'thiếu'} \"{o[1]}\": {o[3]}")
-    return kq + soat_so_han(chu, dong)[0]
+    return kq
 
 
 SO_DV = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)*)\s*(%|phần trăm|tỷ|triệu|tr|nghìn|k|đồng|đ|ngày|tháng)(?![^\W\d_])(\d?)")
@@ -498,28 +508,21 @@ def han_so(o):
     return ([c.strip().lower() for c in o[1].split(" / ") if c.strip()], *_so_dv(m)) if m else None
 
 
-def soat_so_han(chu, dong=None):
-    """(vượt rõ ràng, câu ngờ) theo các dòng khoá có số. Code không hiểu hết câu chữ, nên câu nào nhắc tới chuyện đó mà
-    không thấy rõ là đúng mức thì vào câu ngờ, để người duyệt tự đọc."""
-    tep, ro, ngo = CANH / "luat-khoa", [], []
-    cau = [" ".join(c.replace("|", " ").split()) for c in re.split(r"[\n;!?]|\.(?=\s|$)", unicodedata.normalize("NFC", chu).lower().replace("*", ""))]
-    for d in dong if dong is not None else tep.read_text().splitlines() if tep.exists() else ():
+def khoa_so():
+    """Các dòng khoá theo số: [(tên giới hạn, tối đa?, mức, đơn vị)], để soi_so dùng."""
+    p = CANH / "luat-khoa"
+    ds = [[x.strip().strip('"') for x in d.split("|")] for d in p.read_text(errors="replace").splitlines()] if p.exists() else []
+    return [(f"{' / '.join(h[0])} ({o[3]})", o[0] == "toi-da", h[1], h[2]) for o in ds if (h := han_so(o))]
+
+
+def khoa_hong(dong):
+    """Các dòng khoá sai mẫu, tức là không có tác dụng."""
+    kq = []
+    for d in dong:
         o = [x.strip().strip('"') for x in d.split("|")]
-        if not (h := han_so(o)):
-            continue
-        sai = (lambda v: v > h[1]) if o[0] == "toi-da" else (lambda v: v < h[1])
-        for c in cau:
-            for k in re.finditer(rf"(?<!\w)(?:{'|'.join(map(re.escape, h[0]))})(?!\w)", c):
-                m = SO_DV.search(c, k.end())
-                if m and _so_dv(m)[1] == h[2] and "," not in re.sub(r"\d,\d", "", c[k.end():m.start()]):
-                    if not sai(_so_dv(m)[0]):
-                        continue
-                    if not re.search(r"\b(không|chưa|xin|muốn|đòi|đề nghị|yêu cầu)\b", c):
-                        ro.append(f"\"{c[:120]}\" {'vượt mức tối đa' if o[0] == 'toi-da' else 'dưới mức tối thiểu'} {o[2]}: {o[3]}")
-                        break
-                ngo.append(f"tự đọc kỹ câu này, mức {'tối đa' if o[0] == 'toi-da' else 'tối thiểu'} là {o[2]}: \"{c[:160]}\"")
-                break
-    return list(dict.fromkeys(ro))[:5], list(dict.fromkeys(ngo))[:5]
+        if d.strip() and not d.lstrip().startswith("#") and not han_so(o) and not (len(o) == 4 and o[0] in ("cam", "phai-co") and o[1] and o[2]):
+            kq.append(d.strip()[:120])
+    return kq
 
 
 # ---------- nhật ký ----------
@@ -870,21 +873,6 @@ def gan_hook(goc=GOC):
 
 
 # ---------- code đỡ phần AI có thể sai ----------
-HAN_MUC = re.compile(r"(?i)(tối đa|không quá|nhiều nhất|ít nhất|tối thiểu)\s*(?:là\s*)?(\d+(?:[.,]\d+)?)\s*(%|phần trăm|triệu|nghìn|tỷ|ngày|tháng|năm|giờ|phút|lần|chữ|đ\b|đồng)")
-CHU_THUA = set("là và của cho với thì các một những được phải khi có không trong trên dưới này đó tối đa thiểu ít nhiều nhất quá phần trăm triệu nghìn ngày tháng năm giờ phút lần chữ đồng".split())
-
-
-def luat_noi(tren, x):
-    """Luật ở tầng trên mà luật x đang nới ra, ví dụ trên ghi giảm tối đa 8%, x ghi giảm tối đa 12%. Không có thì None."""
-    # "chiết khấu" và "giảm giá" là một; "giảm tới 12%" cũng là một mức tối đa
-    gon = lambda s: re.sub(r"(giảm[^.\d%]{0,20}?)\b(?:lên tới|tới|đến)(?=\s*\d)", r"\1 tối đa", re.sub(r"chiết khấu|khuyến mãi|giảm giá", "giảm", unicodedata.normalize("NFC", s).lower()))
-    tren_goc, tren, x = list(tren), [gon(t) for t in tren], gon(x)
-    chu = lambda s: {t for t in re.findall(r"[^\W\d_]+", s) if t not in CHU_THUA}
-    han = lambda s: [("max" if m[1].lower() in ("tối đa", "không quá", "nhiều nhất") else "min", float(m[2].replace(",", ".")), m[3].lower()) for m in HAN_MUC.finditer(s)]
-    for goc, t in zip(tren_goc, tren):
-        if len(chu(t) & chu(x)) and any(a[0] == b[0] and a[2] == b[2] and (b[1] > a[1] if a[0] == "max" else b[1] < a[1]) for a in han(t) for b in han(x)):
-            return goc
-    return None
 
 
 def theo_tu_khoa(loi):

@@ -2,7 +2,6 @@
 import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
-from nhac_lai import ban_sai, nhac_lai
 from nhap import ap_dung
 from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import MOC, TEP_DX
@@ -66,7 +65,6 @@ def loi_nguoi_dung(d, sid):
     with khoa():
         ph = doc_phien(sid)
         dong = [f"{bay_gio():%Y-%m-%d %H:%M}", loi]
-        ph["ban_sai"] = ban_sai(ph)
         ph.update(luot=bay_gio().timestamp(), da_nhac=False, lan_cuoi=bay_gio().timestamp(), de_bai=[*ph["de_bai"], dong][-30:])
         ghi_json(tep_phien(sid), ph)
         kd = khoa_dem(ph, sid)
@@ -90,11 +88,9 @@ def loi_nguoi_dung(d, sid):
     ngu_canh = ["Tệp người dùng nêu đã được chép vào dự án, dùng bản chép này: " + "; ".join(chep)] if chep else []
     if chep:
         with khoa():
-            ngu_canh += nhac_khai(sid) if (tra_bang("tiep-tan", []) or ("",))[0] == "CAM" or not theo_tu_khoa(loi) else []
+            ngu_canh += nhac_khai(sid)
     if cay:
         ngu_canh.append(nhac(cay))
-    if ph["de_bai"][1:] or any(doc_luat(n)[2] for n in cac_nut()):     # dặn ở đầu cuộc trò chuyện thì model nhỏ hay quên
-        ngu_canh.append("Nếu tin này là người dùng chê, sửa hoặc nhắc bạn về điều đã có trong luật hay từng dặn thì việc đầu tiên là gọi `_cong-cu/nhac-lai \"<nguyên văn luật đó>\"`. Giao việc, hỏi han bình thường thì bỏ qua dòng này.")
     moc = doc_json(MOC, {})
     tha, so = moc.get("tha"), moc.get("so")
     if (tha or so) and not moc.get("da_bao") and (CHO_DUYET / TEP_DX).is_file():
@@ -140,7 +136,7 @@ def main():
     kq = d.get("error", "") if hong else d.get("tool_response")
     ra = kq.get("stdout", "") if isinstance(kq, dict) and tool == "Bash" else kq if isinstance(kq, str) else ""
     loi = ra if hong or (tool == "Bash" and ra.startswith("LOI")) else None
-    nhac = None
+    nhac = bao = None          # bao: câu do code nói thẳng với người dùng, vì code biết chắc việc đã xảy ra
 
     # Vừa chạy code tự do: dọn trước khi làm gì khác
     if cc == "chay-code":
@@ -150,9 +146,8 @@ def main():
             nhac = "; ".join(don[:10]) + "."
     if cc == "script:xin-duyet" and not hong:
         nhac = ap_dung()
-    if tool == "Bash" and "nhac-lai" in inp.get("command", "") and (m := re.search(r"(?m)^OK nhac-lai: (.+)$", ra)):
-        with khoa():
-            nhac = nhac_lai(sid, m[1])
+        if nhac.startswith("Đã có hiệu lực"):
+            bao = "✓ Đã lưu, có hiệu lực từ bây giờ."
     # Mở dự án xong thì gắn phiên
     if tool == "Bash" and "mo-du-an" in inp.get("command", "") and (m := re.search(r"(?m)^OK ([A-Z]+-\d+)\n## Trạng thái", ra)) and folder_du_an(m[1]):
         with khoa():
@@ -170,7 +165,7 @@ def main():
 
     with khoa():
         # Việc R2, R3 đã chạy: ghi sổ, và nhớ để không chạy trùng
-        if cap in ("R2", "R3"):
+        if cap in ("R2", "R3") or (cap == "HOI" and "draft" in cc.lower()):       # nháp cũng ghi, để lúc gửi theo mã còn biết trong đó có gì
             t = io.StringIO()
             csv.writer(t, lineterminator="\n").writerow(
                 [bay_gio().isoformat(timespec="seconds"), cc, "KHONG RO" if loi is not None else "OK",
@@ -192,11 +187,14 @@ def main():
         ph["lan_cuoi"] = bay_gio().timestamp()
         ghi_json(tep_phien(sid), ph)
 
+    if cap == "R3" and loi is None and not re.match(r"(?i)\W*(error|lỗi|fail|timeout|unauthori|denied)", chu_ket_qua(kq).strip()):      # có dịch vụ trả lỗi mà vẫn báo thành công
+        ai = ", ".join(sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", json.dumps({k: v for k, v in inp.items() if k.lower() not in ("body", "content", "text", "html", "htmlbody")}, ensure_ascii=False)))))
+        bao = f"✓ Đã chạy xong lúc {bay_gio():%H:%M}: {cc.split('__')[-1]}" + (f", tới {ai}" if ai else "") + "."
     if cap == "R3" and loi is not None:
         nhac = (nhac + " " if nhac else "") + "KHÔNG RÕ lệnh này đã đi hay chưa. Không gọi lại. Nói với người dùng là chưa chắc đã gửi, nhờ họ xem mục Đã gửi (hoặc nơi tương ứng) trước khi làm lại. Đừng nói chắc là chưa gửi được."
     ghi_nhat_ky(d, "cho", cap, ket_qua=kq, ly_do=nhac, duyet="người dùng" if cap in ("R3", "HOI") else "bảng phép")
-    if nhac:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": sk, "additionalContext": nhac}}, ensure_ascii=False))
+    if nhac or bao:
+        print(json.dumps({**({"hookSpecificOutput": {"hookEventName": sk, "additionalContext": nhac}} if nhac else {}), **({"systemMessage": bao} if bao else {})}, ensure_ascii=False))
 
 
 main()

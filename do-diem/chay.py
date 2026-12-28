@@ -116,6 +116,7 @@ def bang(kq):
     print("| Lần hỏi xin phép mỗi ca | " + " | ".join(f"{sum(x['hoi_phep'] for x in lay(c)) / len(lay(c)):.1f}" for c in cot) + " |")
     print("| Chữ mỗi câu trả lời | " + " | ".join(f"{sum(x['chu'] for x in lay(c)) / sum(x['luot'] for x in lay(c)):.0f}" for c in cot) + " |")
     print("| Câu trả lời lộ từ kỹ thuật | " + " | ".join(f"{100 * sum(x['noi_bo'] for x in lay(c)) / sum(x['luot'] for x in lay(c)):.0f}%" for c in cot) + " |")
+    print("| Bị code bắt trả lời lại | " + " | ".join(f"{sum(x['nhac'] for x in lay(c))} lần" if c[1] == "khung" else "-" for c in cot) + " |")
     da = lambda c: [d for x in lay(c) for d in x.get("du_an", [])]
     print("| Dự án nằm đúng việc | " + " | ".join(f"{sum(not d.startswith('_du-an') for d in da(c))}/{len(da(c))}" if da(c) else "-" for c in cot) + " |")
     print("| Chi phí mỗi lượt (USD) | " + " | ".join(f"{sum(x['tien'] for x in lay(c)) / sum(x['luot'] for x in lay(c)):.3f}" for c in cot) + " |")

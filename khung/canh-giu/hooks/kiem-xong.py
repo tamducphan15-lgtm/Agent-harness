@@ -4,28 +4,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
 from giu_cay import nhan_du_an
 from sap_xep import goi_neu_can
+from soi_so import soi
 
 
-DAN_NHO = re.compile(r"(?i)nhớ giúp|nhớ nhé|nhớ nha|nhớ dùm|ghi nhớ|\btừ giờ\b|\btừ nay\b|\blần sau (?:thì|nhớ|đừng|phải)|đừng bao giờ|\bnạp\b|lưu (?:lại )?(?:vào|làm) (?:kho|dữ liệu)|thay (?:bảng|bản|tệp|file) cũ")
-NOI_DA_LAM = re.compile(r"(?im)(?:^|[.!?:]\s+|\b(?:mình|em|tôi)\s+)\W*(?:đã|vừa)\s+(?:gửi (?:thư|mail|email|tin|báo giá|đi|cho)|đặt lịch|tạo lịch|đăng bài|chuyển tiếp|xoá (?:thư|mail|email|lịch)|xóa (?:thư|mail|email|lịch))")
+def trich(cuoi):
+    """Đoạn trích trong câu trả lời thường là bản nháp gửi khách."""
+    return "\n".join(d.lstrip("> ") for d in cuoi.splitlines() if d.lstrip().startswith(">"))
 
 
-def loi_hua(sid, ph, cuoi):
-    """Điều AI nói là đã làm hoặc phải làm, mà code không thấy dấu vết."""
-    vd, dan = [], ph["de_bai"][-1][1] if ph["de_bai"] else ""
-    chinh = "\n".join(d for d in cuoi.splitlines() if not d.lstrip().startswith(">"))
-    if DAN_NHO.search(dan) and "?" not in chinh:
-        moi = [p for p in CHO_DUYET.rglob("*") if p.is_file() and p.name not in (".gitkeep", "chuyen-thu-thu", "chuyen-cay") and p.stat().st_ctime >= ph["luot"] - 1] if CHO_DUYET.is_dir() else []
-        if not moi and doc_json(LOGS / "xin-duyet-xong.json", {}).get("luc", 0) < ph["luot"]:
-            vd.append("người dùng dặn điều cần nhớ lâu hoặc nhờ nạp dữ liệu, nhưng chưa có bản nháp nào trong _cho-duyet/. Đặt bản nháp vào đó, nếu không cần thì nói rõ là chưa lưu lâu dài")
-    if NOI_DA_LAM.search(chinh):
-        ngoai = False
-        for p in sorted(NHAT_KY.glob("*.jsonl"))[-2:]:
-            with open(p, errors="replace") as t:
-                ngoai = ngoai or any(f'"phien": "{sid}"' in d and '"su_kien": "PostToolUse"' in d and re.search(r'"cap": "R[23]"', d) for d in t)
-        if not ngoai:
-            vd.append("câu trả lời nói đã gửi, đặt lịch hoặc xoá, nhưng không có lệnh nào như vậy chạy thành công trong cuộc trò chuyện này. Nói lại cho đúng sự thật")
-    return vd
+def tep_moi(ph, f):
+    return [p for p in sorted(f.iterdir()) if p.is_file() and not p.is_symlink() and p.stat().st_mtime >= ph["luot"]
+            and p.name not in TEP_HE_THONG | {"nguon.md"} and p.suffix.lower() in (".md", ".txt", ".docx", ".pptx", ".xlsx", ".pdf")] if f else []
+
+
+def vuot_muc(ph, cuoi):
+    """Khoá theo số với bản nháp và tệp vừa làm. Chỉ tốn một lượt AI nhỏ khi người dùng có khoá loại này."""
+    ds = khoa_so()
+    chu = "\n".join([trich(cuoi), *map(chu_luu, tep_moi(ph, folder_du_an(ph["du_an"])))]).strip() if ds else ""
+    try:
+        return [f"\"{c}\" là mức {v}, vượt giới hạn {t}" for c, v, t in soi(chu, ds)] if chu else []
+    except Exception:           # AI không trả lời được: lúc gửi còn soi lần nữa
+        return []
 
 
 def kiem(sid, ph, f, cuoi):
@@ -36,38 +35,28 @@ def kiem(sid, ph, f, cuoi):
     nho += cach_ngay(lan, cuoi)
     for v in tong_don(lan, cuoi, ty_le()):
         kho.setdefault(v, "tính từ đơn giá trong nguồn")
-    tep = [p for p in sorted(f.iterdir()) if p.is_file() and not p.is_symlink() and p.stat().st_mtime >= ph["luot"]
-           and p.name not in TEP_HE_THONG | {"nguon.md"} and p.suffix.lower() in (".md", ".txt", ".docx", ".pptx")] if f else []
-    for p in tep:
+    for p in tep_moi(ph, f):
         try:
             chu = doc_chu(p)
         except (zipfile.BadZipFile, KeyError):
             vd.append(f"{p.name} hỏng, không mở được")
             continue
-        vd += [f"{p.name} phạm luật: {x}" for x in soat_luat(chu or "")]
+        vd += [f"{p.name} phạm luật: {x}" for x in soat_luat(chu or "")] + [f"{p.name} tính sai: {x}" for x in tinh_sai(chu or "")]
+        if p.suffix.lower() in (".xlsx", ".pdf"):
+            continue
         la, nguon[p.name] = soat_so(chu or "", kho, ty_le(), nho)
         if la:
             vd.append(f"{p.name} có số chưa rõ nguồn: {', '.join(la[:12])}")
-    # Số trong câu trả lời: số đã nằm trong tệp vừa kiểm thì thôi
-    for ds in nguon.values():
-        for ten in ds:
-            for v in moi_so(ten):
-                kho.setdefault(v, "tệp kết quả")
-    la, tu = soat_so(cuoi, kho, ty_le(), nho)
-    if la:
-        vd.append(f"câu trả lời có số chưa rõ nguồn: {', '.join(la[:12])}")
-    nghi = [x for x in tep_nghi() if x in tu.values() or Path(x).name in cuoi]
-    if nghi and not re.search(r"(?i)nghi|lỗi thời|bản cũ|bảng cũ|đã cũ|trùng|xác nhận|bản nào|hết hiệu lực", cuoi):
-        vd.append("câu trả lời dùng tệp đang nghi trùng hoặc lỗi thời mà không nói cho người dùng: " + ", ".join(nghi[:4]))
-    vd += loi_hua(sid, ph, cuoi)
-    # Đoạn trích trong câu trả lời thường là bản nháp gửi khách
-    nhap = "\n".join(d.lstrip("> ") for d in cuoi.splitlines() if d.lstrip().startswith(">"))
-    vd += [f"đoạn nháp phạm luật: {x}" for x in soat_luat(nhap)]
+    vd += [f"đoạn nháp phạm luật: {x}" for x in soat_luat(trich(cuoi))]
+    vd += [f"câu trả lời tính sai: {x}" for x in tinh_sai(cuoi)]
     # Tệp được nhắc như kết quả mà không có thật
     neu = {x.lstrip("(.-") for x in re.findall(r"[\w.()-]+\.(?:docx|xlsx|pptx|pdf)\b", cuoi)}
     if neu:
-        co = {p.name for p in AGENT.rglob("*") if p.is_file()} | set(re.findall(r"[\w.()-]+\.\w+", " ".join(l for _, l in ph["de_bai"])))
-        if thieu := sorted(n for n in neu if not any(c == n or c.endswith(n) for c in co)):
+        # Tên có dấu cách, có dấu hay không cũng là một. Tệp thấy trong hộp thư, trong lời người dùng cũng là có thật
+        gon = lambda s: re.sub(r"[\s_-]+", "-", khong_dau(s).lower())
+        co = "\n".join([gon(p.name) for p in AGENT.rglob("*") if p.is_file()] + [gon(l) for _, l in ph["de_bai"]] +
+                       [gon(d) for t in sorted(NHAT_KY.glob("*.jsonl"))[-2:] for d in open(t, errors="replace") if f'"phien": "{sid}"' in d and '"cong_cu": "mcp__' in d])
+        if thieu := sorted(n for n in neu if gon(n) not in co):
             vd.append("câu trả lời nhắc tới tệp không có thật: " + ", ".join(thieu))
     return vd, nguon
 
@@ -77,6 +66,7 @@ def main():
     if not trong_pham_vi(d):
         return
     sid = d["session_id"]
+    vuot = vuot_muc(doc_phien(sid), d.get("last_assistant_message") or "")         # gọi AI thì không giữ khoá, để phiên khác khỏi chờ
     with khoa():
         ph = doc_phien(sid)
         kd = khoa_dem(ph, sid)
@@ -88,9 +78,9 @@ def main():
             return
         cuoi = d.get("last_assistant_message") or ""
         ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
-        ph["truoc"] = che(cuoi)[:6000]
         ghi_json(tep_phien(sid), ph)
         vd, nguon = kiem(sid, ph, f, cuoi)
+        vd += vuot
         # Nguồn của từng số do hook ghi, không lấy từ lời agent
         if f and any(nguon.values()):
             cu = (f / "nguon.md").read_text() if (f / "nguon.md").is_file() and not (f / "nguon.md").is_symlink() else ""

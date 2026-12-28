@@ -111,15 +111,14 @@ Trợ lý đề nghị khoá khi gặp loại này, bạn bấm đồng ý ngay 
 ```
 cam       | hoàn tiền 100% / bao đậu   | -       | không hứa những điều này
 phai-co   | đã gồm VAT                 | báo giá | ghi rõ giá đã gồm VAT
-toi-da    | giảm giá / chiết khấu      | 8%      | giảm tối đa 8%
-toi-thieu | cọc / đặt cọc              | 30%     | cọc ít nhất 30%
+toi-da    | giảm giá                   | 8%      | giảm tối đa 8%
+toi-thieu | cọc                        | 30%     | cọc ít nhất 30%
 ```
 
-Thư phạm thì không gửi được, dù trợ lý đang làm việc nào. Tệp hoặc đoạn nháp phạm thì trợ lý phải sửa, sửa không được thì báo bạn.
+- **Khoá theo chữ** (`cam`, `phai-co`): code so đúng chữ đó.
+- **Khoá theo số** (`toi-da`, `toi-thieu`, với %, tiền, ngày): lúc sắp gửi, một AI nhỏ đọc xem thư đang hứa mức bao nhiêu và chép lại câu đó, code kiểm câu chép có thật rồi tự tính. Nhờ vậy "giá 20 triệu, em để chị 17 triệu rưỡi" vẫn bị nhận ra là giảm 12,5%. Chậm thêm khoảng 3 giây, chỉ khi có khoá loại này. Thử trên 40 đoạn vượt mức thì bắt được 35, 40 đoạn hợp lệ thì không chặn oan đoạn nào, nên bạn vẫn cần đọc thẻ duyệt.
 
-Với giới hạn bằng số, câu nào nhắc tới chuyện đó mà code không chắc là đúng mức thì hiện ra để bạn tự đọc lúc duyệt gửi. Câu né hẳn chữ đã khai, như "em để chị 17 triệu" thay cho "giảm 15%", thì code không thấy.
-
-Điều bạn phải nhắc từ hai lần, trợ lý ghi sổ và đọc lại đầu mỗi cuộc trò chuyện để khỏi lặp lại.
+Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp hoặc tệp phạm thì trợ lý phải sửa trước khi đưa bạn. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
 
 ## Làm sao nó biết cần luật nào, skill nào
 
@@ -132,7 +131,7 @@ Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được 
 
 - **Trả lời như Claude bình thường.** Hỏi gì đáp nấy. Dự án chỉ được mở khi có tệp cần lưu.
 - **Đưa tệp cho trợ lý:** kéo thả tệp vào cửa sổ hoặc dán đường dẫn, tệp được chép vào dự án. Tài liệu dùng lâu dài (bảng giá, chính sách) thì bỏ vào `_du-lieu`.
-- **Tự soát con số.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi trả lời. Nguồn của từng số trong tệp Word nằm ở `nguon.md` cùng dự án.
+- **Tự soát con số trong tệp.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi đưa bạn. Nguồn của từng số nằm ở `nguon.md` cùng dự án.
 - **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng.
 - **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên cấm chạy code với skill đọc email hay tài liệu người lạ gửi.
 - **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua". Hỏi "gửi thư cho chị Hạnh chưa" thì nó tra sổ đã gửi.
@@ -140,24 +139,31 @@ Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được 
 
 Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi bạn như bình thường, chọn "đừng hỏi lại" là xong. Kết nối gửi hoặc xoá thì luôn hỏi.
 
-## Điều gì do code giữ
+## AI làm gì, code làm gì, bạn làm gì
 
-Nguyên tắc nào sai là hỏng việc thì không chỉ trông vào AI:
+Code chắc chắn nhưng cứng nhắc. AI linh hoạt nhưng có lúc bịa và quá tự tin. Nên mỗi bên một phần:
 
-| Nguyên tắc | Code đỡ thế nào |
+| Ai | Lo việc gì |
 |---|---|
-| Lấy đúng luật của việc | Code đưa đủ luật mọi việc. Cây rất lớn thì AI chọn, code thêm việc có tên hoặc từ khoá nằm trong lời bạn |
-| Dự án nằm đúng việc | Trợ lý nói việc bằng chỗ đặt tệp, code kiểm việc đó có thật. Chưa rõ thì code nhắc trợ lý khai, không âm thầm bỏ vào chỗ dùng chung |
-| Luật dưới không được nới luật trên | So hạn mức có số (tối đa, tối thiểu), báo lúc duyệt và lúc làm |
-| Dặn nhớ, nhờ nạp thì phải ghi | Chưa có bản nháp thì trợ lý bị bắt làm lại hoặc nói rõ là chưa lưu |
-| Điều không bao giờ được sai | Bạn khoá trong `luat-khoa`, code chặn lúc gửi |
-| Nói đã gửi thì phải gửi thật | Đối chiếu với nhật ký |
-| Con số phải có nguồn | Truy từng số về tài liệu, lời bạn hoặc phép tính |
+| **AI** | Hiểu bạn nhờ gì, việc nào, áp luật nào; phân tích, viết, xếp tài liệu; thấy hai tài liệu hay hai luật trái nhau |
+| **Code** | Tính, tra, đối chiếu số; ghi sổ đã gửi gì cho ai; chặn quyền, vùng cách ly, khôi phục tệp |
+| **Bạn** | Quyết việc không hoàn tác được: gửi, xoá, sửa luật và dữ liệu |
+
+Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn quyết**. Code không đoán ý câu văn, AI không tự xác nhận là mình đã làm xong.
+
+| Nguyên tắc | Giữ bằng cách nào |
+|---|---|
+| Không tự gửi, tự sửa luật và dữ liệu | Code chặn và hỏi bạn. Thẻ hỏi hiện đủ người nhận, nội dung, không cắt bớt. Dài quá thì chuyển sang số **2** |
+| Đã gửi, đã lưu là thật | Dòng "✓" do code nói, chỉ hiện khi việc đã xảy ra. AI nói đã lưu mà không có dòng này là chưa lưu |
+| Con số trong tệp phải có nguồn | Code truy từng số về tài liệu, lời bạn hoặc phép tính, ghi vào `nguon.md` |
+| Phép tính viết ra phải đúng | Code tính lại "20 × 1.250.000 = ...", sai thì bắt sửa |
+| Điều không bao giờ được sai | Bạn khoá trong `luat-khoa` |
+| Dự án nằm đúng việc | AI nói đây là việc nào, code kiểm việc đó có thật |
 | Làm tiếp việc cũ thì không mất phần vừa sửa | Quên mở lại dự án thì code mở giúp |
-| Không tự sửa luật, dữ liệu, không tự gửi | Chặn, vùng cách ly, và hỏi bạn |
+| Tài liệu trùng hoặc cũ | Giống hệt nhau hay ghi hạn đã qua thì code hỏi bạn. Chỉ na ná thì AI đọc xem có đáng hỏi không |
 | Lớp canh phải đang bật | Mở bằng số **1** là kiểm lại, tắt thì bật lại, hỏng thì không cho mở |
 
-Còn trông vào AI: làm đúng những luật không quy ra số hay từ khoá được (giọng văn, cách ứng xử), và nhận ra hai tài liệu cùng ý nhưng viết khác hẳn nhau. Điều nào sai một lần là không chịu được thì đưa vào `luat-khoa`. Mở thẳng bằng app Claude desktop thì không có bước kiểm lớp canh, nên thỉnh thoảng mở bằng số **1**.
+Còn trông hẳn vào AI: giọng văn, cách ứng xử, con số nó nói lúc trò chuyện, và nhận ra luật mới trái luật cũ. Mở thẳng bằng app Claude desktop thì không có bước kiểm lớp canh, nên thỉnh thoảng mở bằng số **1**.
 
 ## Cập nhật khung
 

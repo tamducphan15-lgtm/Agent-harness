@@ -26,6 +26,8 @@ def loi(p, den, chu):
         if not (AGENT / den).exists() and not (chu and chu[0].startswith("# ") and any(d.lower().startswith("khi nào:") for d in chu)):
             return "ngăn mới cần dòng đầu '# Tên' và dòng 'Khi nào: ...'"
         return
+    if "_cong-cu" in ten[:-1] and den.name in ("mo-du-an", "tra-cuu", "tinh", "xin-duyet", "da-lam"):
+        return "script này của khung, không thay được"
     if not {"_du-lieu", "_skill", "_cong-cu"} & set(ten[:-1]):
         return "đích không hợp lệ"
     if "_skill" in ten[:-1] and den.name == "SKILL.md":
@@ -118,14 +120,6 @@ def chon_ngan(them=""):
     if c == "m":
         return co_ngan(f"viec-moi-{len(DOI)}", "Việc mới")
     return ma_nut(nha[int(c) - 1]) if c.isdigit() and 0 < int(c) <= len(nha) else "d" if c == "d" and them else None
-
-
-def nhac_noi(n, luat):
-    """Báo luật mới nới hơn luật tầng trên."""
-    tren = [y for m in duong_len(n)[:-1] for y in doc_luat(m)[2]]
-    for x in luat:
-        if t := luat_noi(tren, x):
-            print(f"  ⚠ \"{sach(x)}\" NỚI HƠN luật tầng trên \"{sach(t)}\". Duyệt thì trợ lý vẫn theo tầng trên. Muốn đổi thật thì sửa ở tầng trên.")
 
 
 def cat_di(p):
@@ -420,8 +414,6 @@ for p in ds:
             print("Luật đang có ở tầng trên (lớn hơn, đừng để trái):")
             for t, x in tren[:15]:
                 print(f"    [{t}] {x}")
-        if den.name == "LUAT.md":
-            nhac_noi(dich.parent, [d[2:] for d in moi])
         for d in moi:
             print("  +", "".join(c if c.isprintable() else repr(c)[1:-1] for c in d))
         tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
@@ -442,8 +434,6 @@ for p in ds:
         for d in difflib.unified_diff(cu, chu, "đang dùng", "đề xuất", lineterm=""):
             print("".join(c if c.isprintable() or c == "\t" else repr(c)[1:-1] for c in d))
     la_du_lieu = "_du-lieu" in den.parts
-    if den.name == "LUAT.md" and chu:
-        nhac_noi(AGENT / ngan_cua(str(den)), [d.strip()[2:] for d in chu if d.strip().startswith("- ")])
     if la_du_lieu and not dich.exists():
         tl = input(f"  Sẽ lưu ở: {noi(str(den))}\n[d] duyệt, [s] lưu chỗ khác, [x] bỏ, Enter để lại: ").strip().lower()
         if tl == "s":

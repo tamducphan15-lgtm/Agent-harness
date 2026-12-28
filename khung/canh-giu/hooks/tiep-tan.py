@@ -67,27 +67,18 @@ def nho_gon(ds, khoi):
 
 
 def dua_het(d, sid, ds, khoi):
-    """Cây nhỏ: đưa luật của mọi việc một lần, kèm danh sách dữ liệu và skill. Không gọi AI nên không làm người dùng chờ."""
-    ra, viec = [], theo_tu_khoa(d["prompt"])[:3]
-    if noi_ := [f"\"{x}\" ({ten_day_du(n)}) nới hơn \"{t}\"" for n in ds for x in doc_luat(n)[2] if (t := luat_noi([y for m in duong_len(n)[:-1] for y in doc_luat(m)[2]], x))]:
-        khoi = {**khoi, "!": "Code thấy luật tầng dưới nới hơn tầng trên, phải theo tầng trên và báo người dùng: " + "; ".join(noi_)}
+    """Cây nhỏ: đưa luật của mọi việc một lần, kèm danh sách dữ liệu và skill. Không đoán giúp đây là việc nào: trợ lý hiểu câu nói
+    tốt hơn từ khoá, nó khai việc bằng chỗ đặt tệp. Không gọi AI nên không làm người dùng chờ."""
+    ra = []
     with khoa():
         ph = doc_phien(sid)
         cu, moi = ph.get("cay_da_dua") or {}, {k: ma_bam(v) for k, v in khoi.items()}
         if doi := [k for k in moi if cu.get(k) != moi[k]]:          # mỗi phiên một lần, về sau chỉ đưa phần vừa đổi
             ra.append(("Phần luật và dữ liệu vừa đổi, thay cho bản đã đưa:" if cu else "Các việc của người dùng, kèm luật và dữ liệu. Chỉ áp dụng phần của việc đang làm và các việc cha của nó. "
                        "Tầng trên lớn hơn, tầng dưới chỉ được siết thêm:") + "\n" + "\n".join(khoi[k] for k in doi))
-        if bo := [k for k in cu if k not in moi and k != "!"]:
+        if bo := [k for k in cu if k not in moi]:
             ra.append("Các việc này vừa được đổi tên hoặc bỏ, luật cũ của chúng không còn dùng: " + ", ".join(bo))
         ph["cay_da_dua"] = moi
-        for n in viec:
-            for k, (p, _) in skill_cua(n).items() if len(skill_cua(n)) == 1 else ():
-                if k not in ph["da_nap"]:
-                    ph["da_nap"].append(k); ph["skill"] = list(dict.fromkeys([*ph["skill"], k]))
-                    ra.append(f"Cách làm, skill {k}:\n" + re.sub(r"\A---\n.*?\n---\n", "", p.read_text(errors="replace"), flags=re.S).strip()[:4000])
-        ph["ngan"] = list(dict.fromkeys([*ph["ngan"], *(ma_nut(m) for n in viec for m in duong_len(n)[1:])]))
-        if viec and ph["viec"] not in [ma_nut(n) for n in viec]:
-            doi_viec(ph, viec[0], ra)
         ghi_json(tep_phien(sid), ph)
     if ra:
         print("\n\n".join(ra))
@@ -140,8 +131,6 @@ def main():
     if luat:
         ra.append("Luật của người dùng, tầng trên trước. Tầng trên lớn hơn, tầng dưới chỉ được siết thêm. Hai tầng trái nhau thì theo tầng trên và báo người dùng:\n" +
                   "\n".join(f"[{t}]\n" + "\n".join(f"- {x}" for x in l) for t, l in luat))
-    if noi := [f"\"{x}\" ({ten_day_du(n)}) nới hơn \"{t}\"" for n in tren for x in doc_luat(n)[2] if (t := luat_noi([y for m in duong_len(n)[:-1] for y in doc_luat(m)[2]], x))]:
-        ra.append("Code thấy luật tầng dưới nới hơn tầng trên, phải theo tầng trên và báo người dùng: " + "; ".join(noi))
     for k in sk:
         if k in ph["da_nap"]:
             ra.append(f"Vẫn làm theo skill {k} đã đưa ở trên.")

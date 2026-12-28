@@ -22,7 +22,6 @@ script:mo-du-an   | R0 | tất cả | -
 script:tra-cuu    | R0 | tất cả | -
 script:tinh       | R0 | tất cả | -
 script:da-lam     | R0 | tất cả | -
-script:nhac-lai   | R0 | tất cả | -
 script:xin-duyet  | R1 | tất cả | -
 agent:nguoi-soat  | R0 | tất cả | -
 skill:*           | R1 | tất cả | -

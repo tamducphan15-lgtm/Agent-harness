@@ -52,6 +52,23 @@ def moi_so(chu, toi_da=20000):
     return kq
 
 
+def tinh_sai(chu):
+    """Các phép tính viết rõ ra (20 ghế × 1.250.000 đ = 25.000.000 đ, 30% × 25 triệu = 7,5 triệu) mà code tính lại thấy sai."""
+    so = r"(\d[\d.,]*)\s*(%|nghìn|ngàn|triệu|tr\b|tỷ|tỉ)?"
+    kq, chu = [], chu.replace("**", "")
+    for m in re.finditer(r"(?<![\d.,])" + so + r"[^\d=×x*+\n|]{0,25}[×x*]\s*" + so + r"[^\d=×x*+/\-\n|]{0,25}=\s*" + so, chu):
+        if re.search(r"[+\-/×x*:]\s*$", chu[max(0, m.start() - 3):m.start()]):       # chỉ là đoạn cuối của phép tính dài hơn
+            continue
+        try:
+            a, b, c = ({v.scaleb(DON_VI.get(m[i + 1] or "", 0)) / (100 if m[i + 1] == "%" else 1) for v in gia_tri(m[i])} for i in (1, 3, 5))
+        except InvalidOperation:
+            continue
+        lech = Decimal(6).scaleb(DON_VI[m[6]] - 2) if m[6] in DON_VI else Decimal(1)
+        if a and b and c and not any(abs(x * y - z) <= max(lech, abs(z) / 1000) for x in a for y in b for z in c):
+            kq.append(" ".join(m[0].split()))
+    return kq[:5]
+
+
 def tinh_ra(tim, sai, co):
     """Số cần tìm có phải kết quả một phép tính giữa các số trong co không."""
     if max(tim) < 1000 and not sai:         # "24 tháng", "30 ngày" phải có trong nguồn, không suy ra được
