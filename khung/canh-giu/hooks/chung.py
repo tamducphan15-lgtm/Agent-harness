@@ -225,9 +225,13 @@ def cham_tran(x):
         return f"một lỗi lặp {TRAN_LOI} lần"
 
 
-def nho_tien_trinh(ph):
-    """Nhớ cửa sổ Claude Code đang chạy phiên này. Thấy đúng một số hai lần liền mới tin, phòng khi hook được gọi qua một tiến trình trung gian."""
-    ph["cua_so"] = [os.getppid(), ph.get("cua_so", [0])[0] == os.getppid()]
+def nho_tien_trinh(ph, moi=False):
+    """Nhớ cửa sổ Claude Code đang chạy phiên này, lấy lúc nhận tin (moi). Lần sau thấy lại đúng số đó mới tin, phòng khi hook được gọi qua
+    một tiến trình trung gian. Cửa sổ chết rồi thì hook cuối cùng thấy số khác, số cũ vẫn giữ."""
+    if moi:
+        ph["cua_so"] = [os.getppid(), ph.get("cua_so", [0])[0] == os.getppid()]
+    elif ph.get("cua_so", [0])[0] == os.getppid():
+        ph["cua_so"] = [os.getppid(), True]
 
 
 def da_tat(k):
@@ -244,12 +248,14 @@ def da_tat(k):
     return False
 
 
-def phien_khac_giu(sid):
-    """Mã các dự án mà phiên khác đang mở để ghi."""
+def phien_khac_giu(sid, tu=None):
+    """Mã các dự án mà phiên khác đang mở để ghi. tu: kể cả phiên đã xong nhưng còn làm sau thời điểm này."""
     t, kq = bay_gio().timestamp(), set()
     for p in (LOGS / "phien").glob("*.json"):
         k = doc_json(p, {})
-        if p.stem != sid and not k.get("chi_doc") and not k.get("ket_thuc") and t - k.get("lan_cuoi", 0) < KHOA_PHIEN and not da_tat(k):
+        if p.stem != sid and tu and k.get("lan_cuoi", 0) >= tu and not k.get("chi_doc"):
+            kq.add(k.get("du_an"))
+        elif p.stem != sid and not k.get("chi_doc") and not k.get("ket_thuc") and t - k.get("lan_cuoi", 0) < KHOA_PHIEN and not da_tat(k):
             kq.add(k.get("du_an"))
     return kq
 
@@ -852,6 +858,18 @@ def sandbox_con_nguyen():
 NOI_CODE = ("cong-viec", ":(exclude)cong-viec/.claude", ":(exclude,glob)cong-viec/**/__pycache__/**")
 
 
+def cho_code_khac(khoa_d, giay=20):
+    """Hai cửa sổ cùng chạy code thì không biết tệp mới là của bên nào, nên bên sau chờ bên trước xong. Trả về lý do nếu chờ mãi không được."""
+    het = time.time() + giay
+    while True:
+        ban = [p for p in (LOGS / "du-an").glob("*.json") if p.stem != khoa_d and time.time() - p.stat().st_mtime < 60 and (c := doc_dem(p.stem)["code"]) and not c["xong"] and time.time() - c["luc"] < 60]
+        if not ban:
+            return None
+        if time.time() > het:
+            return "cửa sổ khác đang chạy code, chưa xong. Đợi một chút rồi gọi lại đúng lệnh này"
+        time.sleep(0.3)
+
+
 def luu_truoc_code(khoa_d, f):
     """Lưu điểm khôi phục của cả cây. Trả về lý do nếu không lưu được. Gọi bên trong khoa()."""
     if not (GOC / ".git").exists():
@@ -899,7 +917,7 @@ def don_sau_code(sid, khoa_d):
                 bao.append(f"gỡ {p.relative_to(AGENT)}, tên này chỉ người dùng được đặt")
         ds[:] = [d for d in ds if os.path.isdir(os.path.join(cha, d))]
     # 2. Thứ đã có mà bị sửa, xoá, đổi tên. Bỏ qua dự án này, _cho-duyet/ và dự án mà phiên khác đang làm
-    giu, sua = phien_khac_giu(sid), []
+    giu, sua = phien_khac_giu(sid, x["code"]["luc"]), []
     if f and (f.is_symlink() or not f.is_dir()):
         sua.append(rel)
     for d in git("status", "--porcelain", "-z", "-uno", "--no-renames", "--", *NOI_CODE).stdout.split("\0"):
@@ -936,13 +954,16 @@ def don_sau_code(sid, khoa_d):
     if not f and not la:            # code tự tạo folder dự án đúng kiểu thì nhận luôn
         cu = {m[1] for x in co if (m := re.match(r"(.*/_du-an/\d+/\d+/[^/]+)/", x))}
         for p in cac_du_an():
-            if str(p.relative_to(GOC)) not in cu:
+            if str(p.relative_to(GOC)) not in cu and re.match(r"[A-Z]+-\d+", p.name)[0] not in giu:
                 gan_phien(sid, re.match(r"[A-Z]+-\d+", p.name)[0])
                 f = p
                 break
+    cua_ban = [p for ma_ in giu if (p := folder_du_an(ma_))]
+    while lon := [p for p in moi if any(trong(q, p) and q != p for q in cua_ban)]:         # git gộp cả folder mới thành một dòng: mở ra tới dự án của phiên khác
+        moi = [p for p in moi if p not in lon] + [q for p in lon for q in p.iterdir()]
     for p in moi:
         m = re.search(r"(?:^|/)_du-an/\d+/\d+/([A-Z]+-\d+)-", str(p.relative_to(GOC)) + "/")
-        if (f and (trong(p, f) or trong(f, p))) or trong(p, CHO_DUYET) or p in (DU_AN / "so-du-an.csv", DU_LIEU / "muc-luc.md") or (m and m[1] in giu) \
+        if (f and (trong(p, f) or trong(f, p))) or trong(p, CHO_DUYET) or trong(p, THA) or p in (DU_AN / "so-du-an.csv", DU_LIEU / "muc-luc.md") or (m and m[1] in giu) \
                 or not os.path.lexists(p):
             continue
         khac = set(p.relative_to(AGENT).parts[:-1]) & {"_skill", "_du-lieu", "_cong-cu"} or p.name in TEN_GIU

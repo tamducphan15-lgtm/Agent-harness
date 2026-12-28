@@ -64,6 +64,11 @@ def soi(goc):
         if tra > 1:
             la.append("bị bắt sửa quá một lần trong một lượt")
         dem[MUI_TEN[5]] += sum(cho_duyet.values())
+    # Hook chết thì Claude Code chỉ ghi vào lịch sử trò chuyện, không ai thấy
+    for p in (goc.parent / "cfg/projects").glob("*/*.jsonl"):
+        for d in open(p, errors="replace"):
+            if "hook_non_blocking_error" in d and (a := json.loads(d).get("attachment") or {}).get("type") == "hook_non_blocking_error":
+                la.append(f"hook chết ở {a.get('hookEvent')}: {(str(a.get('stderr')).strip().splitlines() or [''])[-1][:120]}")
     return dem, la, len(luot)
 
 

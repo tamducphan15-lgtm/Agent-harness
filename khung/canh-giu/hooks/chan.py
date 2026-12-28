@@ -225,6 +225,8 @@ def quyet(d):
             return chan("không chạy code ở chế độ nền")
         if not sandbox_con_nguyen():
             return chan("cấu hình sandbox khác khung nên không chạy code tự do. Người dùng cần chạy lại bộ cài")
+        if ly := cho_code_khac(kd):
+            return chan(ly)
         with khoa():
             if x["code"] and not x["code"]["xong"]:
                 don_sau_code(sid, kd)

@@ -27,6 +27,8 @@ def cac_so(chu):
             v = gia_tri(m[1])
         except InvalidOperation:
             continue
+        if not v:               # "1,2,3.4.5" không phải một con số
+            continue
         if not dv and (max(v) < 1000 or re.fullmatch(r"(19|20)\d\d", m[1])):
             continue
         le = len(m[1].rstrip(".,").split(",")[-1]) if "," in m[1].rstrip(".,") else 0

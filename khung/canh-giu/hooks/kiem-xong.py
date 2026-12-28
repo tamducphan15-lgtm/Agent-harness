@@ -74,9 +74,12 @@ def main():
             don_sau_code(sid, kd)
         ph = doc_phien(sid)
         f = folder_du_an(ph["du_an"])
-        if ph["chi_doc"]:
-            return
         cuoi = d.get("last_assistant_message") or ""
+        if ph["chi_doc"]:
+            ph["dang_do"] = None
+            ghi_json(tep_phien(sid), ph)
+            ghi_khong_duyet(sid)
+            return ghi_nhat_ky(d, "dat", ket_qua=cuoi)
         ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
         ph["noi_truoc"], ph["dang_do"] = che(cuoi)[-3000:], None
         ghi_json(tep_phien(sid), ph)

@@ -170,14 +170,24 @@ try:
     # ---------- Skill có luật riêng: đọc thư người lạ thì không chạy code ----------
     K = {"sid": "k1"}
     la("trước khi dùng skill", chan("Bash", {"command": "ls"}, **K)[0], "allow")
+    vet("Bash", {"command": "ls"}, {"stdout": ""}, **K)
     la("mở skill", chan("Skill", {"skill": "doc-thu"}, **K)[0], "allow")
     noi("/doc-thu xem thư mới", sid="k2")
     la("tự gõ /skill cũng có hiệu lực", chan("Bash", {"command": "ls"}, sid="k2")[0], "deny")
     noi("/khong-co-skill-nay", sid="k3")
     la("skill lạ không đổi gì", chan("Bash", {"command": "ls"}, sid="k3")[0], "allow")
+    vet("Bash", {"command": "ls"}, {"stdout": ""}, sid="k3")
     for c in ("ls", "_cong-cu/tinh 1; id", "_cong-cu/tinh $(id)", '_cong-cu/tinh "`id`"', "_cong-cu/tinh 1 > x", "../canh-giu/lenh/duyet", "A=1 _cong-cu/tinh 1", "_cong-cu/tinh 1\nid", "python3 _cong-cu/tinh 1"):
         la(f"skill cấm code: {c!r}", chan("Bash", {"command": c}, **K)[0], "deny")
     la("skill cấm code: script trong _cong-cu vẫn chạy", bash("_cong-cu/tinh '1250000*3'", **K), lambda s: s.startswith("OK 3750000"))
+
+    # Hai cửa sổ cùng chạy code: không nhận nhầm dự án của nhau, không dời tệp của nhau
+    for x in ("cs1", "cs2"): noi("làm báo giá", sid=x)
+    chan("Bash", {"command": "echo 1"}, sid="cs1"); t0 = time.time(); la("cửa sổ khác đang chạy code thì chờ, chờ không được thì nói rõ", (chan("Bash", {"command": "echo 2"}, sid="cs2")[1], time.time() - t0 < 25), lambda q: "cửa sổ khác đang chạy code" in q[0] and q[1])
+    d2 = Path(chan("Write", {"file_path": str(AG / "cua cs2.md"), "content": "a"}, sid="cs2")[2]["file_path"]); ghi(d2, "a"); ghi(AG / "cua cs1.txt", "b"); ghi(AG / "_tha-vao-day/vua tha.txt", "người dùng vừa thả")
+    vet("Bash", {"command": "echo 1"}, {"stdout": "1"}, sid="cs1"); p1, p2 = (json.loads((tam / f"agent-logs/phien/{x}.json").read_text())["du_an"] for x in ("cs1", "cs2"))
+    la("mỗi cửa sổ một dự án, tệp ai nấy giữ, tài liệu người dùng vừa thả để yên", (p1 != p2, d2.is_file(), [p1 in str(p) for p in AG.rglob("cua cs1.txt")], (AG / "_tha-vao-day/vua tha.txt").is_file()), (True, True, [True], True)); (AG / "_tha-vao-day/vua tha.txt").unlink()
+    hook("bao-tri", "SessionEnd", sid="cs1"); hook("bao-tri", "SessionEnd", sid="cs2"); shutil.rmtree(d2.parent); [shutil.rmtree(p.parent) for p in list(AG.rglob("cua cs1.txt"))]; git("add", "-A"); git("commit", "-qm", "dọn")
 
     # ---------- Hai phiên một dự án ----------
     bash("_cong-cu/mo-du-an mo DA-0001", sid="p2")
@@ -783,6 +793,7 @@ try:
     la("khoá git sót lại sau khi tắt ngang thì tự gỡ", (subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, 'canh-giu/hooks'); from chung import *; sys.exit(git('add', 'cong-viec/LUAT.md').returncode)"], cwd=tam).returncode, lg.exists()), (0, False)); (AG / "_du-lieu/hong.docx").unlink()
     la("chuỗi dài không dấu cách không làm treo", subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, 'canh-giu/hooks'); import so; so.moi_so('a' * 1000000); so.cac_so('1' * 1000000)"], cwd=tam, timeout=10).returncode, 0)
     ps = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, 'canh-giu/hooks'); from chung import *; nhe = {'du_an': 'DA-9999', 'cua_so': [%d, True], 'lan_cuoi': time.time(), 'luot': time.time(), 'dang_do': 'làm báo giá 5 ghế cho chị Hạnh'}; ghi_json(tep_phien('chet'), nhe); print('DA-9999' in phien_khac_giu('khac')); nhe['cua_so'][0] = os.getpid(); ghi_json(tep_phien('song'), nhe); print('DA-9999' in phien_khac_giu('khac'))" % (lambda p: (p.wait(), p.pid)[1])(subprocess.Popen(["true"]))], cwd=tam, capture_output=True, text=True).stdout.split()
+    la("chuỗi số lạ không làm chết bước ghi vết", vet("Bash", {"command": "print('1,2,3.4.5 đ')"}, {"stdout": "1,2,3.4.5"}, sid="pha"), lambda r: "hong" not in r)
     la("cửa sổ đã tắt ngang thì nhả dự án, cửa sổ còn chạy thì giữ", ps, ["False", "True"])
     la("phiên mới biết lần trước đang làm dở gì, chỉ nhắc một lần", ["5 ghế cho chị Hạnh" in nc(hook("bao-tri", "SessionStart", sid=x, source="startup")) for x in ("sau1", "sau2")], [True, False]); (tam / "agent-logs/phien/song.json").unlink()
 

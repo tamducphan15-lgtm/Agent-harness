@@ -82,7 +82,7 @@ def loi_nguoi_dung(d, sid):
         ghi_khong_duyet(sid)
         ph = doc_phien(sid)
         dong = [f"{bay_gio():%Y-%m-%d %H:%M}", loi]
-        nho_tien_trinh(ph)
+        nho_tien_trinh(ph, moi=True)
         ph.update(dang_do=che(loi)[:600], luot=bay_gio().timestamp(), da_nhac=False, lan_cuoi=bay_gio().timestamp(), de_bai=[*ph["de_bai"], dong][-30:])
         ghi_json(tep_phien(sid), ph)
         kd = khoa_dem(ph, sid)
