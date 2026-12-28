@@ -112,7 +112,10 @@ def doc_lai(ph, tool, that, can_soat, chat):
     """(các mức vượt khoá, [(trích, lỗi)] người soát thấy, [ghi chú lên thẻ]). Cùng một nội dung và cùng lời người dùng thì không soát lại."""
     ds, chu = khoa_so(), "\n".join(chu_trong(that)).strip()
     co_soat = can_soat and bool(chu) and (tra_bang("nguoi-soat", []) or ("",))[0] != "CAM"
-    lenh, loi = the_gui(tool, that), "\n".join(f"[{g}] {l}" for g, l in ph["de_bai"][-8:])
+    dong = [f"[{g}] {l}" for g, l in ph["de_bai"][-8:]]
+    if ph.get("noi_truoc") and dong:            # "ok, lấy mức đó đi": không thấy trợ lý vừa đề nghị gì thì hiểu sai ý chủ
+        dong.insert(-1, f"(trợ lý vừa nói với chủ: {ph['noi_truoc']})")
+    lenh, loi = the_gui(tool, that), "\n".join(dong)
     ma, luu = ma_bam([lenh, loi, chat]), doc_json(LOGS / "soat.json", {})
     luat = "\n".join(f"[{ten_day_du(n) if n != AGENT else 'Mọi việc'}] {x}" for n in cac_nut() for x in doc_luat(n)[2])
     with ThreadPoolExecutor(2) as nhom:
@@ -201,7 +204,7 @@ def quyet(d):
     # Code tự do: chỉ khi sandbox còn nguyên, và luôn có điểm khôi phục trước khi chạy
     if cc == "chay-code":
         if re.search(r"_cong-cu/xin-duyet\b", inp.get("command", "")):      # ghép lệnh thì bước hỏi người dùng bị bỏ qua
-            return chan("_cong-cu/xin-duyet phải gọi riêng một lệnh, không ghép với lệnh nào. Viết bản nháp trước, xong rồi gọi `_cong-cu/xin-duyet`")
+            return chan("_cong-cu/xin-duyet phải gọi riêng một lệnh, không ghép với lệnh nào. Lệnh vừa rồi CHƯA chạy, bản nháp CHƯA được ghi: ghi bản nháp trong một lệnh, xong gọi `_cong-cu/xin-duyet` trong lệnh sau")
         if inp.get("run_in_background"):
             return chan("không chạy code ở chế độ nền")
         if not sandbox_con_nguyen():
@@ -280,6 +283,11 @@ def main():
             ghi_nhat_ky(d, "chan", cap, ly_do=ly)
         except OSError:
             pass            # không ghi được nhật ký thì vẫn chặn
+    if q == "ask" and cap == "R3":
+        with khoa():
+            ph = doc_phien(d["session_id"])
+            ph.setdefault("cho_duyet", {})[ma_bam([d["tool_name"], d.get("tool_input") or {}])] = [ma_cong_cu(d["tool_name"], d.get("tool_input") or {}, d["cwd"]), d.get("tool_input") or {}]
+            ghi_json(tep_phien(d["session_id"]), ph)
     if q == "ask":          # ghi ngay lúc hỏi: người dùng bấm Không thì không còn hook nào chạy sau đó nữa
         ghi_nhat_ky(d, "hoi", cap, ly_do="; ".join(x for x in ly.splitlines() if x.startswith("⚠")) or None)
     if q is None:           # để Claude Code tự hỏi người dùng, họ bấm Không thì vẫn còn vết này

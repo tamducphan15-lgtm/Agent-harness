@@ -76,6 +76,7 @@ def main():
             ph = doc_phien(sid)
             ph["ket_thuc"] = True
             ghi_json(tep_phien(sid), ph)
+            ghi_khong_duyet(sid)
         sao_luu.goi_nen()           # để bản hôm nay có cả việc vừa làm
         return
 

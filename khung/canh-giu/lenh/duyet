@@ -408,17 +408,20 @@ for p in ds:
         dich, kieu = (CANH / "luat-khoa", MAU_KHOA) if str(den) == "luat-khoa" else (dich, r"- \S")
         cu = dich.read_text().splitlines() if dich.exists() else []
         moi = [d.strip() for d in chu if re.match(kieu, d.strip()) and d.strip() not in cu]
-        if not moi:
+        bo = [x for x in dong_bo("\n".join(chu)) if any(d.strip() in (x, f"- {x}") for d in cu)]
+        if not moi and not bo:
             print("Không có dòng mới đúng mẫu.")
         if den.name == "LUAT.md" and (tren := [(ten_day_du(n), x) for n in duong_len(dich.parent)[:-1] for x in doc_luat(n)[2]]):
             print("Luật đang có ở tầng trên (lớn hơn, đừng để trái):")
             for t, x in tren[:15]:
                 print(f"    [{t}] {x}")
+        for x in bo:
+            print("  - BỎ:", sach(x))
         for d in moi:
             print("  +", "".join(c if c.isprintable() else repr(c)[1:-1] for c in d))
         tl = input("[d] duyệt, [x] bỏ, Enter để lại: ").strip().lower()
-        if tl == "d" and moi:
-            dich.write_text("\n".join([*cu, *moi]) + "\n")
+        if tl == "d" and (moi or bo):
+            dich.write_text("\n".join([*(d for d in cu if d.strip() not in bo and d.strip().removeprefix("- ") not in bo), *moi]) + "\n")
             da.append(str(dich.relative_to(GOC)))
         if tl in ("d", "x"):
             p.unlink()

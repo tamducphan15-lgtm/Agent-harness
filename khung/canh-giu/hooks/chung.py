@@ -516,12 +516,17 @@ def khoa_so():
     return [(f"{' / '.join(h[0])} ({o[3]})", o[0] == "toi-da", h[1], h[2]) for o in ds if (h := han_so(o))]
 
 
+def dong_bo(chu):
+    """Các dòng 'bo | nguyên văn luật cũ' trong bản nháp luật."""
+    return [m[1].strip().removeprefix("- ") for d in chu.splitlines() if (m := re.match(r"\s*bo\s*\|\s*(\S.*)", d))]
+
+
 def khoa_hong(dong):
     """Các dòng khoá sai mẫu, tức là không có tác dụng."""
     kq = []
     for d in dong:
         o = [x.strip().strip('"') for x in d.split("|")]
-        if d.strip() and not d.lstrip().startswith("#") and not han_so(o) and not (len(o) == 4 and o[0] in ("cam", "phai-co") and o[1] and o[2]):
+        if d.strip() and not d.lstrip().startswith("#") and not dong_bo(d) and not han_so(o) and not (len(o) == 4 and o[0] in ("cam", "phai-co") and o[1] and o[2]):
             kq.append(d.strip()[:120])
     return kq
 
@@ -898,6 +903,29 @@ def tep_nghi():
     return kq
 
 
+TRANG_THAI = {"OK": "thành công", "LOI": "CHƯA ĐI, máy chủ báo lỗi", "KHONG DUYET": "CHƯA ĐI, người dùng không đồng ý", "KHONG RO": "KHÔNG RÕ đã đi hay chưa"}
+
+
+def ghi_ngoai(ph, cc, trang_thai, inp, ket=""):
+    """Một dòng trong sổ việc ra bên ngoài. Gọi bên trong khoa()."""
+    t, f = io.StringIO(), folder_du_an(ph["du_an"])
+    csv.writer(t, lineterminator="\n").writerow([bay_gio().isoformat(timespec="seconds"), cc, trang_thai, che(json.dumps(inp, ensure_ascii=False)), che(ket)[:500]])
+    with open(LOGS / "da-lam-ngoai.csv", "a", newline="") as s:
+        s.write(t.getvalue())
+    if f:
+        ghi_so(ph["du_an"], f, "da-lam-ngoai.csv", t.getvalue())
+
+
+def ghi_khong_duyet(sid):
+    """Thẻ đã đưa ra mà lệnh không chạy, tức là người dùng không đồng ý. Không có hook nào báo việc này, nên xét lúc hết lượt
+    hoặc lúc họ nhắn câu mới. Gọi bên trong khoa()."""
+    ph = doc_phien(sid)
+    if cho := ph.pop("cho_duyet", None):
+        for cc, inp in cho.values():
+            ghi_ngoai(ph, cc, "KHONG DUYET", inp)
+        ghi_json(tep_phien(sid), ph)
+
+
 def da_lam_ngoai(tu="", toi_da=12):
     """Các việc đã làm ra bên ngoài (gửi thư, tạo lịch...), mới nhất trước, theo sổ do code ghi. tu: lọc theo từ khoá."""
     p, ra = LOGS / "da-lam-ngoai.csv", []
@@ -913,7 +941,7 @@ def da_lam_ngoai(tu="", toi_da=12):
             except ValueError:
                 x = {}
             chu = "; ".join(f"{k}: {' '.join(str(v).split())[:160]}" for k, v in x.items() if v) if isinstance(x, dict) else o[3][:300]
-            ra.append(f"{o[0][:16].replace('T', ' ')} | {o[1].split('__')[-1]} | {'thành công' if o[2] == 'OK' else 'KHÔNG RÕ đã đi hay chưa'} | {chu[:420]}")
+            ra.append(f"{o[0][:16].replace('T', ' ')} | {o[1].split('__')[-1]} | {TRANG_THAI.get(o[2], TRANG_THAI['KHONG RO'])} | {chu[:420]}")
             if len(ra) >= toi_da:
                 break
     return ra

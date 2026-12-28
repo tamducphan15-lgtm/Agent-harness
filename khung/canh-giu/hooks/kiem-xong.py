@@ -78,7 +78,10 @@ def main():
             return
         cuoi = d.get("last_assistant_message") or ""
         ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
+        ph["noi_truoc"] = che(cuoi)[-3000:]
         ghi_json(tep_phien(sid), ph)
+        ghi_khong_duyet(sid)
+        ph = doc_phien(sid)
         vd, nguon = kiem(sid, ph, f, cuoi)
         vd += vuot
         # Nguồn của từng số do hook ghi, không lấy từ lời agent

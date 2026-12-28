@@ -21,6 +21,11 @@ def loi_nhap(ds):
     """Vì sao chưa được đem hỏi người dùng, hoặc None."""
     if any("_cong-cu" in p.relative_to(CHO_DUYET).parts for p in ds):
         return "script trong _cong-cu/ là code chạy được, không duyệt trong chat. Để nguyên bản nháp, bảo người dùng mở Tro ly, số 2"
+    for p in (p for p in ds if p.name in ("LUAT.md", "luat-khoa")):
+        goc = CANH / "luat-khoa" if p.name == "luat-khoa" else AGENT / p.relative_to(CHO_DUYET)
+        co = {d.strip().removeprefix("- ") for d in goc.read_text(errors="replace").splitlines()} if goc.is_file() else set()
+        if la := [x for x in dong_bo(p.read_text(errors="replace")) if x not in co]:
+            return f"không có luật nào đúng nguyên văn như dòng bo: {la[0][:200]}. Chép lại nguyên văn luật cũ, và đặt bản nháp đúng ngăn đang chứa luật đó"
     k = CHO_DUYET / "luat-khoa"
     dong = k.read_text(errors="replace").splitlines() if k in ds else []
     if hong := khoa_hong(dong):
@@ -52,13 +57,15 @@ def mo_ta(ds):
         ten = ten_day_du(nha) if n and nha.is_dir() else "mọi việc" if not n else None
         chu = p.read_text(errors="replace") if str(o) == "luat-khoa" else chu_luu(p)
         if str(o) == "luat-khoa":
+            ra += [f"GỠ KHOÁ, từ giờ code không chặn điều này nữa: {x}" for x in dong_bo(chu)]
             for o in ([x.strip().strip('"') for x in d.split("|")] for d in chu.splitlines() if d.strip() and not d.lstrip().startswith("#")):
                 if han_so(o):
                     ra.append(f"KHOÁ BẰNG CODE: {' / '.join(han_so(o)[0])} {'tối đa' if o[0] == 'toi-da' else 'tối thiểu'} {o[2]}. Lý do: {o[3]}. AI đọc thư xem đang hứa mức bao nhiêu, code so với mức này, vượt thì không gửi được.")
                 elif len(o) == 4 and o[0] in ("cam", "phai-co"):
                     cum = " hoặc ".join(f'"{c.strip()}"' for c in o[1].split(" / ") if c.strip())
                     ra.append(f"KHOÁ BẰNG CODE: {'không được có' if o[0] == 'cam' else 'phải có'} chữ {cum}" + (f", mỗi khi nhắc tới \"{o[2]}\"" if o[2] != "-" else "") + f". Lý do: {o[3]}. Thư phạm thì không gửi được, tệp phạm thì trợ lý phải sửa.")
-            ra.append("  Chỉ nên đồng ý nếu đây là điều KHÔNG BAO GIỜ được sai. Còn chỉ là thói quen thì bấm Không, trợ lý vẫn nhớ.")
+            if any(d.strip() and not d.lstrip().startswith(("#", "bo ", "bo|")) for d in chu.splitlines()):
+                ra.append("  Chỉ nên đồng ý nếu đây là điều KHÔNG BAO GIỜ được sai. Còn chỉ là thói quen thì bấm Không, trợ lý vẫn nhớ.")
             bi, tong = thu_khoa(chu.splitlines())
             if bi:
                 ra.append(f"  ⚠ Thử trên {tong} thư và tệp đã làm thì {bi} cái phạm. Nếu những cái đó vốn đúng thì khoá này quá rộng, nên bấm Không.")
@@ -68,7 +75,7 @@ def mo_ta(ds):
                 goi = next((d[2:].strip() for d in chu.splitlines() if d.startswith("# ")), n[-1])
                 ra.append(f"VIỆC MỚI, sẽ đặt tên là \"{goi}\". Muốn tên khác thì bấm Không rồi nói tên bạn muốn.")
                 ten = goi
-            ra += [f"NHỚ cho {ten}: {x}" for x in luat]
+            ra += [f"BỎ LUẬT CŨ của {ten}: {x}" for x in dong_bo(chu)] + [f"NHỚ cho {ten}: {x}" for x in luat]
         elif p.name == "SKILL.md":
             m = re.search(r"(?m)^description:\s*(.+)$", chu)
             ra.append(f"CÁCH LÀM \"{p.parent.name}\" cho {ten or n[-1]}: {m[1] if m else ''}" + (" (thay bản đang dùng)" if den.exists() else "") + "\n  Toàn bộ nội dung:\n" + "\n".join("  " + d for d in re.sub(r"\A---\n.*?\n---\n", "", chu, flags=re.S).strip().splitlines()))

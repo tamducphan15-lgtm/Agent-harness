@@ -9,6 +9,9 @@ from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import MOC, TEP_DX
 
 
+CHAC_HONG = re.compile(r"(?i)not (?:been )?(?:sent|delivered)|(?:was|were) not |chưa (?:được )?gửi|không gửi được|unauthori[sz]ed|forbidden|permission denied|invalid|bad request|not found|\b(?:400|401|403|404|422)\b")
+
+
 def chu_ket_qua(kq):
     """Phần chữ trong kết quả công cụ. Bỏ ảnh và dữ liệu nhị phân."""
     if isinstance(kq, str):
@@ -60,6 +63,7 @@ def loi_nguoi_dung(d, sid):
     """Lời mới của người dùng: mở lượt mới, ghi đề bài, chép tệp được nêu vào dự án."""
     loi, chep, cay = d["prompt"], [], loi_bao(*giu_cay())
     with khoa():
+        ghi_khong_duyet(sid)
         ph = doc_phien(sid)
         dong = [f"{bay_gio():%Y-%m-%d %H:%M}", loi]
         ph.update(luot=bay_gio().timestamp(), da_nhac=False, lan_cuoi=bay_gio().timestamp(), de_bai=[*ph["de_bai"], dong][-30:])
@@ -118,8 +122,13 @@ def main():
     kq = d.get("error", "") if hong else d.get("tool_response")
     ra = kq.get("stdout", "") if isinstance(kq, dict) and tool == "Bash" else kq if isinstance(kq, str) else ""
     loi = ra if hong or (tool == "Bash" and ra.startswith("LOI")) else None
-    nhac = bao = None          # bao: câu do code nói thẳng với người dùng, vì code biết chắc việc đã xảy ra
+    chac, nhac, bao = False, None, None          # bao: câu do code nói thẳng với người dùng, vì code biết chắc việc đã xảy ra
 
+    if cap == "R3" and (k := ma_bam([tool, inp])) in ph.get("cho_duyet", {}):
+        with khoa():
+            ph = doc_phien(sid)
+            ph.get("cho_duyet", {}).pop(k, None)
+            ghi_json(tep_phien(sid), ph)
     # Vừa chạy code tự do: dọn trước khi làm gì khác
     if cc == "chay-code":
         with khoa():
@@ -151,17 +160,14 @@ def main():
     with khoa():
         # Việc R2, R3 đã chạy: ghi sổ, và nhớ để không chạy trùng
         if cap in ("R2", "R3") or (cap == "HOI" and "draft" in cc.lower()):       # nháp cũng ghi, để lúc gửi theo mã còn biết trong đó có gì
-            t = io.StringIO()
-            csv.writer(t, lineterminator="\n").writerow(
-                [bay_gio().isoformat(timespec="seconds"), cc, "KHONG RO" if loi is not None else "OK",
-                 che(json.dumps(inp, ensure_ascii=False)), che(kq if isinstance(kq, str) else json.dumps(kq, ensure_ascii=False))[:500]])
-            with open(LOGS / "da-lam-ngoai.csv", "a", newline="") as s:
-                s.write(t.getvalue())
-            if f:
-                ghi_so(ph["du_an"], f, "da-lam-ngoai.csv", t.getvalue())
+            chac = loi is not None and bool(CHAC_HONG.search(loi)) and not re.search(r"(?i)time[d ]*-?out|quá (?:giờ|\d+ giây)", loi)
+            ghi_ngoai(ph, cc, "OK" if loi is None else "LOI" if chac else "KHONG RO", inp, kq if isinstance(kq, str) else json.dumps(kq, ensure_ascii=False))
+            if chac:            # máy chủ nói thẳng là chưa làm: không có gì để trùng, sửa rồi gọi lại được
+                nhac = "Máy chủ báo rõ là lệnh này CHƯA thực hiện. Nói thẳng với người dùng là chưa gửi được, kèm lý do. Lỗi do nội dung hay địa chỉ thì sửa rồi gọi lại, lỗi do máy chủ thì hẹn thử lại sau."
             da = doc_json(LOGS / "da-chay.json", {})
-            da[ma_bam([tool, inp])] = {"ket": "khong-ro" if loi is not None else "xong", "luc": bay_gio().timestamp(), "tool": tool,
-                                       "nhan": sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", json.dumps(inp))))}
+            if not chac:
+                da[ma_bam([tool, inp])] = {"ket": "khong-ro" if loi is not None else "xong", "luc": bay_gio().timestamp(), "tool": tool,
+                                           "nhan": sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", json.dumps(inp))))}
             ghi_json(LOGS / "da-chay.json", dict(list(da.items())[-500:]))
         # Kho số để kiem-xong tự truy nguồn
         if tool in ("Write", "Edit") or cc == "chay-code":
@@ -175,7 +181,7 @@ def main():
     if cap == "R3" and loi is None and not re.match(r"(?i)\W*(error|lỗi|fail|timeout|unauthori|denied)", chu_ket_qua(kq).strip()):      # có dịch vụ trả lỗi mà vẫn báo thành công
         ai = ", ".join(sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", json.dumps({k: v for k, v in inp.items() if k.lower() not in ("body", "content", "text", "html", "htmlbody")}, ensure_ascii=False)))))
         bao = f"✓ Đã chạy xong lúc {bay_gio():%H:%M}: {cc.split('__')[-1]}" + (f", tới {ai}" if ai else "") + "."
-    if cap == "R3" and loi is not None:
+    if cap == "R3" and loi is not None and not chac:
         nhac = (nhac + " " if nhac else "") + "KHÔNG RÕ lệnh này đã đi hay chưa. Không gọi lại. Nói với người dùng là chưa chắc đã gửi, nhờ họ xem mục Đã gửi (hoặc nơi tương ứng) trước khi làm lại. Đừng nói chắc là chưa gửi được."
     ghi_nhat_ky(d, "cho", cap, ket_qua=kq, ly_do=nhac, duyet="người dùng" if cap in ("R3", "HOI") else "bảng phép")
     if nhac or bao:

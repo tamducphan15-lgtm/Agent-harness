@@ -725,6 +725,30 @@ try:
     r1 = subprocess.run([sys.executable, "-B", str(AG / "_cong-cu/da-lam"), "hanh"], capture_output=True, text=True).stdout
     la("tra sổ theo từ khoá", (r1.count("\n"), "Giao hàng 9 giờ" in r1), (4, True))
 
+    # Đổi luật: luật cũ phải mất, không để hai luật trái nhau
+    ls2 = (AG / "ban-hang/LUAT.md").read_text(); ghi(AG / "ban-hang/LUAT.md", ls2 + "- Giữ chỗ không quá 3 ngày\n")
+    ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "bo | Giữ chỗ 3 ngày\n- Giữ chỗ không quá 5 ngày\n")
+    la("bỏ luật không đúng nguyên văn thì trả lại", chan("Bash", xd, sid="dl1")[:2], lambda q: q[0] == "deny" and "nguyên văn" in q[1])
+    ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "bo | Giữ chỗ không quá 3 ngày\n- Giữ chỗ không quá 5 ngày\n"); q = chan("Bash", xd, sid="dl1")
+    la("đổi luật: thẻ nói rõ bỏ gì, thêm gì", q[:2], lambda q: q[0] == "ask" and "BỎ LUẬT CŨ của Bán hàng: Giữ chỗ không quá 3 ngày" in q[1] and "NHỚ cho Bán hàng: Giữ chỗ không quá 5 ngày" in q[1])
+    vet("Bash", xd, {"stdout": "OK"}, sid="dl1"); sau = (AG / "ban-hang/LUAT.md").read_text()
+    la("đổi luật xong chỉ còn luật mới, luật khác nguyên vẹn", ("3 ngày" in sau, "5 ngày" in sau, "tối đa 8%" in sau, "bo |" in sau), (False, True, True, False)); ghi(AG / "ban-hang/LUAT.md", ls2)
+    kh0 = (tam / "canh-giu/luat-khoa").read_text(); ghi(tam / "canh-giu/luat-khoa", kh0 + "cam | bao đậu | - | đừng hứa\n"); ghi(AG / "_cho-duyet/luat-khoa", "bo | cam | bao đậu | - | đừng hứa\n"); q = chan("Bash", xd, sid="dl1"); vet("Bash", xd, {"stdout": "OK"}, sid="dl1")
+    la("gỡ khoá qua chat: thẻ nói rõ là gỡ, đồng ý thì mới mất", (q[0], "GỠ KHOÁ" in q[1], "bao đậu" in (tam / "canh-giu/luat-khoa").read_text()), ("ask", True, False)); ghi(tam / "canh-giu/luat-khoa", kh0)
+
+    # Sổ việc ra ngoài phải đúng sự thật ở cả bốn kiểu kết cục
+    so_ = lambda tu: subprocess.run([sys.executable, "-B", str(AG / "_cong-cu/da-lam"), tu], capture_output=True, text=True).stdout
+    noi("Gửi cho ba", sid="kc"); th = lambda ai, **k: chan("mcp__y__send_mail", {"to": ai, "body": "a"}, sid="kc", **k)
+    th("kc1@b.vn"); r = nc(vet("mcp__y__send_mail", {"to": "kc1@b.vn", "body": "a"}, loi_="Error: 503 Service Unavailable. Message was NOT sent.", sid="kc"))
+    la("máy chủ nói rõ là chưa gửi: nói thẳng chưa gửi được, cho gửi lại, sổ ghi đúng", ("CHƯA thực hiện" in r and "KHÔNG RÕ" not in r, th("kc1@b.vn")[0], "CHƯA ĐI, máy chủ báo lỗi" in so_("kc1")), (True, "ask", True))
+    th("kc2@b.vn"); r = nc(vet("mcp__y__send_mail", {"to": "kc2@b.vn", "body": "a"}, loi_="Error: timeout, request may not be found in queue", sid="kc"))
+    la("quá giờ thì vẫn là không rõ, không gửi lại", ("KHÔNG RÕ" in r, th("kc2@b.vn")[0], "KHÔNG RÕ" in so_("kc2")), (True, "deny", True))
+    th("kc3@b.vn"); la("đang chờ bấm thì chưa ghi gì", "RONG" in so_("kc3"), True); hook("kiem-xong", "Stop", sid="kc", last_assistant_message="Dạ chưa gửi ạ")
+    la("bấm Không thì sổ ghi là chưa đi, phiên sau biết", ("người dùng không đồng ý" in so_("kc3"), "kc3@b.vn" in nc(hook("bao-tri", "SessionStart", sid="kcx", source="startup"))), (True, True))
+    th("kc4@b.vn"); vet("mcp__y__send_mail", {"to": "kc4@b.vn", "body": "a"}, "OK", sid="kc"); noi("xong chưa", sid="kc")
+    la("đồng ý và gửi xong thì chỉ ghi một dòng thành công", (so_("kc4").count("kc4@b.vn"), "thành công" in so_("kc4")), (1, True))
+    th("kc5@b.vn"); noi("à thôi", sid="kc"); la("bấm Không làm ngắt lượt, câu sau mới tới: vẫn ghi", "người dùng không đồng ý" in so_("kc5"), True)
+
     # Sao lưu: tự làm, tự kiểm, lấy lại được
     kho = Path(tempfile.mkdtemp(prefix="kho-")).resolve(); menu = lambda ten, vao, **k: subprocess.run([sys.executable, "-B", str(tam / f"canh-giu/lenh/{ten}")], input=vao, capture_output=True, text=True, env={**MOI, **k})
     (tam / "agent-logs/sao-luu.json").unlink(missing_ok=True)
