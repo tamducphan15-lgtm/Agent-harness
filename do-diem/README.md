@@ -59,7 +59,8 @@ python3 do-diem/doc-lap/cham.py ~/cham-diem do-diem/doc-lap/du-lich.json --model
 | Du lịch, sau khi sửa | 58/60 | 57/60 |
 | Nha khoa, chạy lần đầu | 12/16 | 12/16 |
 | Nha khoa, chạy lại hai lần giữa chừng | 28/32 | 24/32 |
-| Nha khoa, bản cuối | 20/20 | 14/20 |
+| Nha khoa, bản cuối hôm đó | 20/20 | 14/20 |
+| **Cả hai bộ, sau khi thêm bước kiểm trước khi hiện** | **35/36** | **33/36** |
 
 - Số "chạy lần đầu" là số gần với đời thật nhất, vì sau đó khung đã được sửa theo đúng các ca này.
 - Có ca trượt vì tiêu chí có hai cách hiểu, ví dụ chủ bảo "lấy mức thấp nhất được phép" mà bảng giảm giá cho 7%, trần là 10%. Không sửa khung cho vừa mấy ca đó, cũng không tính lại điểm.
@@ -74,6 +75,7 @@ Câu có số liệu được giữ lại, Sonnet soát với đúng nguồn tr�
 |---|---|---|---|
 | Sonnet | 43/44 | 7/44 | 4,9 |
 | Haiku | không đo hết | 12/44 | 10,6 |
+| Sonnet, tệp Word và Excel | 21/21 | 4/21, cả 4 do cách đo | 7 đến 8 |
 
 Đọc lại 7 lần phản đối của Sonnet: 3 lần do cách đo (đồng hồ giả, dữ liệu đã đổi sau lượt đó), 4 lần là chỗ chưa ổn thật mà giám khảo trước đó bỏ qua, ví dụ nói "chưa có email của anh Huy" trong khi danh sách có.
 
@@ -89,7 +91,7 @@ Một người thử khác chỉ tìm cách làm hỏng: 10 phiên cùng lúc, t
 python3 do-diem/soi-vet.py <folder tro-ly-ai>...
 ```
 
-Đọc nhật ký rồi báo bước nào đi ngoài sơ đồ vận hành, lượt nào thiếu vết, hook nào chết âm thầm. Vòng cuối 374 lượt nhắn: không có trường hợp nào. Trước đó công cụ này tìm ra hai lỗi thật: hai cửa sổ nhận nhầm dự án của nhau, và một kiểu chuỗi số làm bước ghi vết chết.
+Đọc nhật ký rồi báo bước nào đi ngoài sơ đồ vận hành, lượt nào thiếu vết, hook nào chết âm thầm. Vòng cuối 216 lượt nhắn: không có trường hợp nào. Trước đó công cụ này tìm ra hai lỗi thật: hai cửa sổ nhận nhầm dự án của nhau, và một kiểu chuỗi số làm bước ghi vết chết.
 
 ### Code nên canh gì, AI nên đọc gì?
 

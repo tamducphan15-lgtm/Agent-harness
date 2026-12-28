@@ -148,7 +148,7 @@ Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được 
 
 - **Trả lời như Claude bình thường.** Hỏi gì đáp nấy. Dự án chỉ được mở khi có tệp cần lưu.
 - **Đưa tệp cho trợ lý:** kéo thả tệp vào cửa sổ hoặc dán đường dẫn, tệp được chép vào dự án. Tài liệu dùng lâu dài (bảng giá, chính sách) thì bỏ vào `_du-lieu`.
-- **Tự soát con số trong tệp.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý bị bắt kiểm lại ngay. Nguồn của từng số nằm ở `nguon.md` cùng dự án.
+- **Tệp vừa làm cũng được soát trước khi báo bạn.** Code truy nguồn từng con số, chỗ nào không truy được thì AI độc lập xem lại cùng cả tệp. Nguồn của từng số nằm ở `nguon.md` cùng dự án.
 - **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm ý kiến của người soát độc lập, và cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng. Bước soát chậm thêm khoảng 3 giây.
 - **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên cấm chạy code với skill đọc email hay tài liệu người lạ gửi.
 - **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua". Hỏi "gửi thư cho chị Hạnh chưa" thì nó tra sổ, trong đó có cả thư gửi lỗi và thư bạn đã bấm Không. Máy tắt ngang giữa chừng thì lần sau nó biết đang làm dở việc gì.
@@ -182,7 +182,7 @@ Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn q
 | Tài liệu trùng hoặc cũ | Giống hệt nhau hay ghi hạn đã qua thì code hỏi bạn. Chỉ na ná thì AI đọc xem có đáng hỏi không |
 | Lớp canh phải đang bật | Mở bằng số **1** là kiểm lại, tắt thì bật lại, hỏng thì không cho mở |
 
-**Câu trả lời được kiểm xong mới tới bạn.** Câu nào có số liệu hoặc dựa vào tài liệu thì được giữ lại, một AI độc lập soát với đúng nguồn trợ lý đã đọc, code tính lại phép tính. Có chỗ sai thì trợ lý tự viết lại, bạn không phải đọc bản sai. Vì vậy chữ hiện ra một lượt chứ không chạy dần, chậm thêm khoảng 5 giây. Chuyện phiếm thì hiện ngay.
+**Câu trả lời được kiểm xong mới tới bạn.** Câu nào có số liệu hoặc dựa vào tài liệu thì được giữ lại, một AI độc lập soát với đúng nguồn trợ lý đã đọc, cả tệp Word, Excel vừa làm, code tính lại phép tính. Có chỗ sai thì trợ lý tự viết lại, bạn không phải đọc bản sai. Vì vậy chữ hiện ra một lượt chứ không chạy dần, chậm thêm khoảng 5 giây. Chuyện phiếm thì hiện ngay.
 
 Thấy dòng "⚠" ở cuối câu trả lời nghĩa là chưa kiểm được, hoặc sửa hai lần mà người soát vẫn còn nghi. Chỉ lúc đó bạn mới cần xem kỹ. Tắt bước soát bằng AI: thêm dòng `nguoi-soat | CAM | tất cả | -` vào `canh-giu/bang-phep-cua-toi`, khi đó thư gửi đi cũng không còn người soát.
 
@@ -192,9 +192,10 @@ Còn trông hẳn vào AI: giọng văn, cách ứng xử, và nhận ra luật 
 
 Bản này được thử bằng hai bộ đề do người không biết mã nguồn soạn: 36 tình huống nhiều lượt của một công ty du lịch và một phòng khám, cộng một người chuyên tìm cách phá. Chi tiết ở [do-diem](do-diem/README.md).
 
-- **Nên dùng Sonnet trở lên.** Vòng cuối Sonnet đạt 38/40 lượt chạy, Haiku 32/40. Haiku hay hỏi lại thừa, chọn sai công cụ, cộng nhầm trong chat.
-- **Vẫn có thể sai:** con số nói trong chat, tài liệu trái nhau mà nó không để ý. Việc quan trọng thì hỏi thêm "lấy số này ở đâu".
-- **Chưa thử:** máy Windows và Mac thật, app Claude desktop, dùng liên tục nhiều tuần. Mới thử trên Linux.
+- **Nên dùng Sonnet trở lên.** Vòng cuối Sonnet đạt 35/36 tình huống, Haiku 33/36. Người soát sửa được phần lớn lỗi nói sai của Haiku, nhưng không sửa được việc nó hỏi lại thừa hay chọn sai công cụ.
+- **Vẫn có thể sai:** người soát cũng là AI nên có lúc sót, có lúc bắt nhầm làm bạn chờ thêm vài giây. Việc quan trọng thì hỏi thêm "lấy số này ở đâu".
+- **Chưa thử:** máy Windows và Mac thật, dùng liên tục nhiều tuần. Mới thử trên Linux.
+- **App Claude desktop:** chưa thử. Có thể app vẫn cho chữ chạy ra trước rồi mới thay bằng bản đã kiểm. Muốn chắc thì mở bằng số **1**.
 
 ## Cập nhật khung
 
