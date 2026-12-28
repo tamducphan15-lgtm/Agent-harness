@@ -4,7 +4,7 @@ Bộ khung giúp một người không biết gì về AI và code nhận đư�
 
 Chạy trên Claude Code. Repo chỉ chứa khung. Tài liệu của bạn nằm trong folder `tro-ly-ai` trên máy bạn, không bao giờ lên đây.
 
-<!-- TRANG-THAI -->
+> Đã đo trên 26 tình huống văn phòng giả lập, xem [Đã đo tới đâu](#đã-đo-tới-đâu). Chưa thử với người dùng thật.
 
 ## Cài
 
@@ -94,7 +94,21 @@ Khoá một luật thì ghi ngay cuối dòng luật đó. Bạn cứ nói, tr�
 - **Nó không biết điều bạn chưa từng viết ra.** Càng nhiều tài liệu trong `_du-lieu/` thì càng đúng.
 - Nên dùng Sonnet trở lên. Chưa thử trên máy Windows, Mac thật và app Claude desktop.
 
-<!-- KET-QUA -->
+## Đã đo tới đâu
+
+Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm khung, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, luật và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả.
+
+| Lượt trọn vẹn | Sonnet, tình huống đã biết | Sonnet, bộ kín | Haiku, đã biết | Haiku, bộ kín |
+|---|---|---|---|---|
+| Người mới, Claude Code thường | 25/36 | 39/42 | 21/36 | 23/28 |
+| Người thạo AI, Claude Code thường | 27/36 | 42/42 | chưa chạy | 28/28 |
+| Người mới, chỉ code canh và vài dòng chỉ dẫn | 36/36 | 40/42 | 29/36 | 27/28 |
+| **Người mới, bộ khung này** | **36/36** | **42/42** | **33/36** | **28/28** |
+
+- **Hơn Claude Code thường rõ nhất** khi gửi trùng, máy tắt ngang, dọn và sửa tài liệu, và ở model yếu.
+- **Số lần phải bấm** bằng đúng số thư và lịch gửi đi. Claude Code thường hỏi nhiều gấp khoảng năm lần.
+- **Phần chữ chưa chứng minh được là đáng giữ hết.** Bản tối thiểu gần ngang bản đầy đủ, mà nhanh hơn: 14 giây so với 24 giây mỗi lời nhờ trên Sonnet. Trong 142 lượt chạy, 44 trên 67 tệp cách làm chưa được mở lần nào.
+- Cả người mới lẫn người thạo đều do AI đóng vai. Chưa đo việc lập kế hoạch, xin ý kiến, xếp tài liệu mới, và dùng nhiều tuần.
 
 ## Sao lưu, nối ứng dụng, cập nhật
 
