@@ -4,7 +4,7 @@ Bộ khung biến Claude Code thành trợ lý văn phòng cho người không r
 
 Repo chỉ chứa khung. Tài liệu của bạn nằm trong folder `tro-ly-ai` trên máy bạn, không bao giờ lên đây.
 
-> **Bản 2, viết lại theo cách làm của [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Lauren Tan). Chưa đo.** Bản 1 đã đo và thua Claude Code thường ở khoản làm xong việc, nên mới có bản này. Xem [Đã đo tới đâu](#đã-đo-tới-đâu). Bản 1 còn nguyên ở tag `v1-day-du`.
+> **Bản 2, viết lại theo cách làm của [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Lauren Tan). Chưa đo.** Bản 1 đã đo và thua Claude Code thường ở khoản làm xong việc, nên mới có bản này. Xem [Đã đo tới đâu](#đã-đo-tới-đâu). Bản 1 còn nguyên ở [commit 2e6f45c](https://github.com/tamducphan15-lgtm/Agent-harness/tree/2e6f45c).
 
 ## Cài
 
