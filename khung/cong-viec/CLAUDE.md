@@ -20,9 +20,15 @@
 
 **Chuyện nhỏ thì làm thẳng.** Hỏi một con số, sửa một chữ: tra nguồn, làm, trả lời. Không mở quy trình, không gọi agent phụ.
 
+## Khung và riêng
+
+- **Khung** là cách làm việc tốt, ai dùng cũng như nhau: tệp này và `_skill/khung/`. Bạn không sửa, không thêm gì vào đó. Thấy chỗ dở thì ghi vào `_skill/rieng/gop-y-khung.md`.
+- **Riêng** là thứ học được từ người dùng này: `QUY-DINH.md`, `_skill/rieng/`, và `_skill/`, `_du-lieu/`, `_du-an/` của từng việc. Mọi điều mới học đều vào đây.
+- Có cách làm riêng cho đúng việc đang làm thì dùng bản riêng thay bản của khung. Danh sách ở đầu phiên.
+
 ## Nguyên lý
 
-Bước nào gọi tên một nguyên lý, hoặc việc đang làm khớp một dấu hiệu dưới đây, thì đọc trọn `_skill/nguyen-ly/<tên>.md` trước khi làm bước ấy. Mỗi phiên đọc một lần là đủ.
+Bước nào gọi tên một nguyên lý, hoặc việc đang làm khớp một dấu hiệu dưới đây, thì đọc trọn `_skill/khung/nguyen-ly/<tên>.md` trước khi làm bước ấy. Mỗi phiên đọc một lần là đủ.
 
 **Làm bao nhiêu**
 - `lam-it-nhat-ma-du`: sắp sửa nhiều chỗ, hoặc sắp thêm một tầng, một tệp phụ.
@@ -74,7 +80,7 @@ Bước nào gọi tên một nguyên lý, hoặc việc đang làm khớp một
 ## Agent phụ
 
 - Dùng khi phải đọc nhiều, khi các phần độc lập, hoặc khi cần người chưa tham gia để soi.
-- Dòng đầu lời giao luôn là: `Đọc _skill/agent-phu.md trước mọi việc khác.` Rồi tới mục tiêu, phần việc, cách kiểm, chỗ ghi.
+- Dòng đầu lời giao luôn là: `Đọc _skill/khung/agent-phu.md trước mọi việc khác.` Rồi tới mục tiêu, phần việc, cách kiểm, chỗ ghi.
 - Đọc và lọc giao model nhẹ (`haiku`). Soi và phán đoán dùng model đang chạy. Hai lần không đạt thì nâng một bậc.
 - Chỉ bạn được gửi ra ngoài. Bạn chịu trách nhiệm về việc của agent phụ: tự kiểm, tự viết lại kết luận.
 
@@ -92,7 +98,7 @@ Gọi tài liệu bằng tên thường. Không nhắc tên quy trình, nguyên 
 
 ## Quy trình
 
-Mở `_skill/quy-trinh/<tên>.md`. Việc nhiều bước thì chép các bước của nó vào danh sách việc trước.
+Mở `_skill/khung/quy-trinh/<tên>.md`. Việc nhiều bước thì chép các bước của nó vào danh sách việc trước.
 
 - `tra-loi`: hỏi số liệu, hỏi vì sao, hỏi ý kiến, đánh giá.
 - `lam-moi`: soạn, tạo, làm một tệp hay một lá thư.
@@ -112,9 +118,10 @@ Mở `_skill/quy-trinh/<tên>.md`. Việc nhiều bước thì chép các bướ
 - `xep-tai-lieu`: tài liệu mới, có tệp trong `_tha-vao-day/`, hoặc mới dùng lần đầu.
 - `viet-cach-lam`: ghi lại một cách làm để dùng nhiều lần.
 - `do-thu`: so hai cách xem cách nào hơn.
+- `bao-tri`: người dùng nói bảo trì, hoặc đồng ý khi được nhắc.
 
 Việc lớn cắt ngang nhiều mảng, hoặc không quy trình nào hợp → kỹ năng **viec-lon**.
 
-Kỹ năng nằm ở `_skill/ky-nang/<tên>.md`. Quy trình gọi tên thì mở. Người dùng nhờ thẳng cũng mở: "soi lại giúp" → `soi-lai`, "tình hình sao rồi" → `tinh-hinh`, "nói dễ hiểu hơn" → `noi-de-hieu`, "giảng cho mình" → `giang-giai`, "đổi cái này thì ảnh hưởng gì" → `anh-huong`, "vì sao hồi đó làm vậy" → `vi-sao`, "việc này đang chạy thế nào" → `hieu-viec`, "nhớ lại việc với khách X" → `nho-lai`, "rút kinh nghiệm" → `nhin-lai`, "học cách mình làm" → `hoc-cach-lam`, "nhờ thế này đã rõ chưa" → `mai-cau-nho`, "cái này gọi là gì" → `goi-dung-ten`, "quy định nhiều quá" → `bo-chu-thua`, "dùng bạn thế nào" → `tro-giup`.
+Kỹ năng nằm ở `_skill/khung/ky-nang/<tên>.md`. Quy trình gọi tên thì mở. Người dùng nhờ thẳng cũng mở: "soi lại giúp" → `soi-lai`, "tình hình sao rồi" → `tinh-hinh`, "nói dễ hiểu hơn" → `noi-de-hieu`, "giảng cho mình" → `giang-giai`, "đổi cái này thì ảnh hưởng gì" → `anh-huong`, "vì sao hồi đó làm vậy" → `vi-sao`, "việc này đang chạy thế nào" → `hieu-viec`, "nhớ lại việc với khách X" → `nho-lai`, "rút kinh nghiệm" → `nhin-lai`, "học cách mình làm" → `hoc-cach-lam`, "nhờ thế này đã rõ chưa" → `mai-cau-nho`, "cái này gọi là gì" → `goi-dung-ten`, "quy định nhiều quá" → `bo-chu-thua`, "dùng bạn thế nào" → `tro-giup`.
 
 @QUY-DINH.md

@@ -14,11 +14,12 @@ def ghi(**x):
         f.write(json.dumps({"luc": f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}", **x}, ensure_ascii=False) + "\n")
 
 
-def doc_so():
+def doc_so(het=False):
+    """Bình thường chỉ đọc 3 MB cuối cho nhanh. Tra cứu thì đọc hết, kẻo việc cũ bị nói là chưa từng có."""
     if not SO.exists():
         return []
     with open(SO, "rb") as f:
-        f.seek(max(0, SO.stat().st_size - 3_000_000))
+        f.seek(0 if het else max(0, SO.stat().st_size - 3_000_000))
         ra = []
         for d in f.read().decode("utf-8", "replace").splitlines():
             with contextlib.suppress(ValueError):          # dòng cụt vì tắt ngang
@@ -26,10 +27,10 @@ def doc_so():
     return ra
 
 
-def viec_da_lam(tu=""):
+def viec_da_lam(tu="", het=False):
     """Các việc ra ngoài, cũ trước, mỗi việc một dòng chữ kèm nguyên văn máy chủ trả lời. Không đoán thay người đọc là thành công hay chưa."""
     viec = {}
-    for x in doc_so():
+    for x in doc_so(het):
         if x["buoc"] == "xin":
             viec[x["ma"]] = {**x, "tra": None, "sau": None}
         elif x["buoc"] in ("tra", "loi") and x["ma"] in viec:
@@ -52,10 +53,10 @@ def viec_da_lam(tu=""):
     return ra
 
 
-def chuyen_cu(tu=""):
+def chuyen_cu(tu="", het=False):
     """Các lần nhờ trước và câu trả lời, cũ trước."""
     ra, mo, can = [], {}, khong_dau(tu).split()
-    for x in doc_so():
+    for x in doc_so(het):
         if x["buoc"] == "nho":
             mo[x["phien"]] = [x["luc"][:16], x["chu"], "(lượt này chưa trả lời xong)"]
             ra.append(mo[x["phien"]])
@@ -208,6 +209,63 @@ def tu_dau(e, ds):
     return "KHÔNG THẤY trong tài liệu, thư hay lời bạn. Kiểm kỹ trước khi bấm"
 
 
+# ---------- khung và riêng ----------
+def giu_khung():
+    """Khung chỉ đổi khi cài bản mới. Tệp khung bị sửa, bị xoá thì trả lại. Tệp lạ lọt vào thì chuyển sang phần riêng, không bỏ."""
+    goc, bao = CANH / "khung", []
+    if not goc.is_dir():
+        return bao
+    rieng = VIEC / "_skill" / "rieng"
+    dung = {p.relative_to(goc): p.read_bytes() for p in goc.rglob("*") if p.is_file()}
+    for t, b in dung.items():
+        p = VIEC / t
+        if not p.is_file() or p.read_bytes() != b:
+            if p.is_file():
+                rieng.mkdir(parents=True, exist_ok=True)
+                (rieng / f"ban-sua-{t.name}").write_bytes(p.read_bytes())
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b)
+            bao.append(f"{t.name} đã được trả lại như cũ" + (f", phần sửa cất ở _skill/rieng/ban-sua-{t.name}" if (rieng / f"ban-sua-{t.name}").is_file() else ""))
+    for p in sorted((VIEC / "_skill" / "khung").rglob("*")):
+        if p.is_file() and p.relative_to(VIEC) not in dung and p.name[0] != ".":
+            rieng.mkdir(parents=True, exist_ok=True)
+            p.replace(rieng / p.name if not (rieng / p.name).exists() else rieng / f"{p.stem}-{dt.datetime.now():%H%M%S}{p.suffix}")
+            bao.append(f"{p.name} không thuộc khung, đã chuyển sang _skill/rieng/")
+    return bao
+
+
+def nhac_bao_tri():
+    """Mỗi tuần nhắc nhiều nhất một lần, chỉ khi có gì đáng làm."""
+    nay, ds = dt.datetime.now(), doc_so()
+    if any(x["buoc"] == "nhac-bao-tri" and x["luc"] > f"{nay - dt.timedelta(days=7):%Y-%m-%d %H:%M:%S}" for x in ds):
+        return []
+    cu = lambda p: (nay - dt.datetime.fromtimestamp(p.stat().st_mtime)).days
+    ra = []
+    for p in tep_quy_dinh():
+        dong = [d for d in p.read_text(errors="replace").splitlines() if d.lstrip().startswith("- ")]
+        if len(dong) > 40:
+            ra.append(f"{p.relative_to(VIEC)} đã dài {len(dong)} quy định")
+        for d in dong:
+            if m := re.search(r"(?:hết|đến|tới|hạn)\s+(?:ngày\s+)?(\d{1,2})/(\d{1,2})/(\d{4})", d.lower()):
+                with contextlib.suppress(ValueError):
+                    if dt.date(int(m[3]), int(m[2]), int(m[1])) < nay.date():
+                        ra.append(f"quy định đã quá hạn: {gon(d, 100)}")
+    nguon = tep_nguon()
+    if lau := [p.name for p in nguon if cu(p) > 180]:
+        ra.append(f"{len(lau)} nguồn hơn sáu tháng chưa sửa: " + ", ".join(lau[:5]))
+    for kiem in sorted(VIEC.rglob("_skill/kiem/*.md")):
+        if any(p.stat().st_mtime > kiem.stat().st_mtime + 86400 for p in (kiem.parents[2] / "_du-lieu").rglob("*") if p.is_file()):
+            ra.append(f"nguồn đã đổi sau bộ kiểm {kiem.relative_to(VIEC)}")
+    so = VIEC / "_skill" / "rieng" / "bao-tri.tsv"
+    moc = dt.datetime.fromtimestamp(so.stat().st_mtime) if so.is_file() else None
+    nho = [x["luc"] for x in ds if x["buoc"] == "nho" and (not moc or x["luc"] > f"{moc:%Y-%m-%d %H:%M:%S}")]
+    if len(nho) >= 60 and nho[0] < f"{nay - dt.timedelta(days=30):%Y-%m-%d %H:%M:%S}":
+        ra.append(f"đã {len(nho)} lần nhờ từ lần bảo trì trước, có thể rút ra cách làm riêng")
+    if ra:
+        ghi(buoc="nhac-bao-tri")
+    return ra[:8]
+
+
 # ---------- các sự kiện ----------
 DOC = re.compile(r"get|list|search|read|find|fetch|query|view|download|lookup|check|describe|count")
 NANG = set("send forward reply create update delete remove trash archive move add set write post publish pay transfer refund invite share cancel submit execute run replace book and or then".split())
@@ -272,6 +330,7 @@ def sau_lenh(d, loi):
 
 
 def mo_phien(d):
+    tra_lai = giu_khung()
     chup("mở phiên")
     if noi_sao_luu():
         subprocess.Popen([sys.executable, "-B", __file__, "sao-luu"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -284,8 +343,9 @@ def mo_phien(d):
     ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào, mọi thứ ở gốc"))
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in nguon[:60]) or "- chưa có") + (f"\n- và {len(nguon) - 60} tệp nữa" if len(nguon) > 60 else ""))
-    if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] not in {("_skill", x) for x in ("quy-trinh", "ky-nang", "nguyen-ly", "agent-phu.md")}]:
-        ra.append("Cách làm và bộ kiểm riêng của người dùng: " + ", ".join(str(p.relative_to(VIEC)) for p in rieng[:60]))
+    if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "khung") and not p.name.startswith(("ban-sua-", "gop-y-khung"))]:
+        dau = lambda p: " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|description)\s*:", d))
+        ra.append("Cách làm và bộ kiểm riêng của người dùng, dùng thay bản của khung khi đúng việc:\n" + "\n".join(f"- {p.relative_to(VIEC)} {dau(p)}".rstrip() for p in rieng[:60]))
     if tha := [p for p in (VIEC / "_tha-vao-day").rglob("*") if p.is_file() and p.name[0] != "."]:
         ra.append(f"_tha-vao-day/ đang có {len(tha)} tệp chưa xếp: " + ", ".join(p.name for p in tha[:12]))
     ra.append("Sổ việc đã làm ra ngoài, code ghi (tìm thêm: ../canh-giu/so \"từ khoá\"):\n" + ("\n".join("- " + gon(x, 480) for x in viec_da_lam()[-10:]) or "- chưa từng gửi hay tạo gì"))
@@ -297,6 +357,10 @@ def mo_phien(d):
         ra.append(f"Lượt này chưa trả lời xong, máy có thể đã tắt ngang, hoặc cửa sổ khác đang làm ({x['luc'][:16]}). Người dùng nhờ: \"{gon(x['chu'], 600)}\"")
         ghi(buoc="nhac", phien=x["phien"])
     ghi(buoc="mo", phien=d["session_id"])
+    if tra_lai:
+        ra.append("Khung vừa được giữ lại nguyên bản, nói cho người dùng một câu: " + "; ".join(tra_lai))
+    if can := nhac_bao_tri():
+        ra.append("Đến lúc bảo trì. Cuối câu trả lời đầu tiên, nhắc một câu và hỏi có làm không, đừng tự làm:\n" + "\n".join("- " + x for x in can))
     if x := loi_sao_luu():
         ra.append(x)
     if hong := [k for p in tep_quy_dinh() for k in khoa_hong(p.read_text(errors="replace"))]:

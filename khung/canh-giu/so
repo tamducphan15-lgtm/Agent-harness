@@ -6,6 +6,6 @@ sys.dont_write_bytecode = True
 from canh import chuyen_cu, viec_da_lam
 tu = [x for x in sys.argv[1:] if x != "--chuyen"]
 if "--chuyen" in sys.argv:
-    print("\n".join(chuyen_cu(" ".join(tu))[-30:]) or "Không có lần nhờ nào khớp. Thử từ khoá ngắn hơn.")
+    print("\n".join(chuyen_cu(" ".join(tu), het=True)[-30:]) or "Không có lần nhờ nào khớp. Thử từ khoá ngắn hơn.")
 else:
-    print("\n".join(viec_da_lam(" ".join(tu))[-40:]) or "Sổ không ghi việc nào như vậy. Thử từ khoá ngắn hơn, hoặc tìm trong hộp thư.")
+    print("\n".join(viec_da_lam(" ".join(tu), het=True)[-40:]) or "Sổ không ghi việc nào như vậy. Thử từ khoá ngắn hơn, hoặc tìm trong hộp thư.")

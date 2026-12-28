@@ -67,9 +67,9 @@ def nang_tu_ban_1():
     skill = VIEC / ".claude" / "skills"                         # bản 1 nối skill trong cây vào đây bằng đường tắt
     for p in [p for p in skill.iterdir() if p.is_symlink()] if skill.is_dir() else []:
         p.unlink()
-    for p in [p for p in (VIEC / "_skill").iterdir() if p.is_dir()] if (VIEC / "_skill").is_dir() else []:         # skill dùng chung của người dùng
-        (VIEC / "_skill" / "cua-ban").mkdir(exist_ok=True)
-        p.rename(VIEC / "_skill" / "cua-ban" / p.name)
+    for p in [p for p in (VIEC / "_skill").iterdir()] if (VIEC / "_skill").is_dir() else []:         # cách làm dùng chung của người dùng
+        (VIEC / "_skill" / "rieng").mkdir(exist_ok=True)
+        p.rename(VIEC / "_skill" / "rieng" / p.name)
     tep = VIEC / ".claude" / "settings.local.json"
     if tep.is_file():
         phep = json.loads(tep.read_text()).get("permissions", {}).get("allow", [])
@@ -140,12 +140,25 @@ def dien(p):
 for x in ("canh.py", "so", "lay-lai", "mo"):
     shutil.copy(KHUNG / "canh-giu" / x, CANH / x)
     (CANH / x).chmod(0o755)
+if (CANH / "khung").is_dir():          # người dùng lỡ sửa hay để đồ trong khung: chuyển sang phần riêng trước khi thay
+    subprocess.run([sys.executable, "-B", "-c", "import canh; canh.giu_khung()"], cwd=CANH, check=True)
 (VIEC / "CLAUDE.md").write_text(dien(KHUNG / "cong-viec" / "CLAUDE.md"))
 (VIEC / ".claude" / "settings.json").write_text(dien(KHUNG / "canh-giu" / "quyen.json"))
-shutil.copy(KHUNG / "cong-viec" / "_skill" / "agent-phu.md", VIEC / "_skill" / "agent-phu.md")
-for x in ("quy-trinh", "ky-nang", "nguyen-ly"):             # thay trọn folder, để tệp khung đã bỏ không còn sót
-    shutil.rmtree(VIEC / "_skill" / x, ignore_errors=True)
-    shutil.copytree(KHUNG / "cong-viec" / "_skill" / x, VIEC / "_skill" / x)
+for x in ("quy-trinh", "ky-nang", "nguyen-ly", "agent-phu.md"):         # bản sáng 28/12/2026 để khung ngay dưới _skill/
+    p = VIEC / "_skill" / x
+    if p.is_dir():
+        shutil.rmtree(p)
+    else:
+        p.unlink(missing_ok=True)
+if (VIEC / "_skill" / "cua-ban").is_dir() and not (VIEC / "_skill" / "rieng").exists():
+    (VIEC / "_skill" / "cua-ban").rename(VIEC / "_skill" / "rieng")
+(VIEC / "_skill" / "rieng").mkdir(parents=True, exist_ok=True)
+giu = VIEC / "_skill" / "khung"
+shutil.rmtree(giu, ignore_errors=True)
+shutil.copytree(KHUNG / "cong-viec" / "_skill" / "khung", giu)
+shutil.rmtree(CANH / "khung", ignore_errors=True)       # bản đối chiếu, để máy biết khung có bị đụng vào không
+shutil.copytree(giu, CANH / "khung" / "_skill" / "khung")
+shutil.copy(VIEC / "CLAUDE.md", CANH / "khung" / "CLAUDE.md")
 # Đồ của người dùng: chỉ tạo khi chưa có
 if not (VIEC / "QUY-DINH.md").exists():
     shutil.copy(KHUNG / "cong-viec" / "QUY-DINH.md", VIEC / "QUY-DINH.md")

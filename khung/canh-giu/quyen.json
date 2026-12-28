@@ -5,8 +5,7 @@
     "disableBypassPermissionsMode": "disable",
     "allow": ["Glob", "Grep", "Edit(/{GOC}/cong-viec/**)", "Bash(../canh-giu/so:*)", "Bash(../canh-giu/lay-lai:*)"],
     "deny": [
-      "Edit(/{GOC}/canh-giu/**)", "Edit(/{GOC}/cong-viec/.claude/**)", "Edit(/{GOC}/cong-viec/CLAUDE.md)", "Edit(/{GOC}/cong-viec/_skill/agent-phu.md)",
-      "Edit(/{GOC}/cong-viec/_skill/quy-trinh/**)", "Edit(/{GOC}/cong-viec/_skill/ky-nang/**)", "Edit(/{GOC}/cong-viec/_skill/nguyen-ly/**)"
+      "Edit(/{GOC}/canh-giu/**)", "Edit(/{GOC}/cong-viec/.claude/**)", "Edit(/{GOC}/cong-viec/CLAUDE.md)", "Edit(/{GOC}/cong-viec/_skill/khung/**)"
     ]
   },
   "sandbox": {
@@ -16,8 +15,7 @@
     "autoAllowBashIfSandboxed": true,
     "filesystem": {
       "denyWrite": [
-        "{GOC}/canh-giu", "{GOC}/thu-vien", "{GOC}/cong-viec/.claude", "{GOC}/cong-viec/CLAUDE.md", "{GOC}/cong-viec/QUY-DINH.md",
-        "{GOC}/cong-viec/_skill/agent-phu.md", "{GOC}/cong-viec/_skill/quy-trinh", "{GOC}/cong-viec/_skill/ky-nang", "{GOC}/cong-viec/_skill/nguyen-ly"
+        "{GOC}/canh-giu", "{GOC}/thu-vien", "{GOC}/cong-viec/.claude", "{GOC}/cong-viec/CLAUDE.md", "{GOC}/cong-viec/QUY-DINH.md", "{GOC}/cong-viec/_skill/khung"
       ],
       "denyRead": ["~/", "/mnt", "/media", "/Volumes"],
       "allowRead": ["{GOC}"]

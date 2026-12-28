@@ -1,6 +1,6 @@
 # Nhớ quy định
 
-Để người dùng không phải nhắc lần thứ hai.
+Để người dùng không phải nhắc lần thứ hai. Mọi thứ ghi ở đây là phần riêng, không ghi vào `_skill/khung/`.
 
 1. Đọc `QUY-DINH.md` gốc và của việc liên quan, và `../canh-giu/so --chuyen "từ khoá"`: điều này đã được dặn chưa?
 2. **Chọn bậc cao nhất dùng được**, theo nguyên lý `dua-bai-hoc-vao-cau-truc`:
