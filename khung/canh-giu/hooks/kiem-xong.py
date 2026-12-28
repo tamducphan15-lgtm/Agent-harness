@@ -1,10 +1,13 @@
-"""Stop. Tự truy nguồn các con số và kiểm tệp được nhắc tới có thật. Nhắc agent tối đa một lần mỗi lượt, còn lại báo người dùng."""
-import contextlib, json, os, re, sys
+"""Stop. Kiểm câu trả lời và tệp vừa làm trước khi người dùng thấy: code kiểm phép tính, nguồn của số, tệp có thật, luật khoá; AI độc lập soát với nguồn.
+Sai thì trợ lý viết lại, tối đa hai lần mỗi lượt. giu-chu giữ chữ trên màn hình trong lúc chờ kết quả ở đây."""
+import contextlib, hashlib, json, os, re, sys
+from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
 from giu_cay import nhan_du_an
 from sap_xep import goi_neu_can
 from soi_so import soi
+from nguoi_soat import soat_tra_loi
 
 
 def trich(cuoi):
@@ -61,12 +64,64 @@ def kiem(sid, ph, f, cuoi):
     return vd, nguon
 
 
+SUA_TOI_DA = 2          # số lần bắt trợ lý viết lại trong một lượt
+
+
+def nguon_da_doc(sid):
+    """Kết quả các công cụ trợ lý vừa dùng, lấy từ nhật ký, để người soát có cái mà đối chiếu."""
+    ra = []
+    for p in sorted(NHAT_KY.glob("*.jsonl"))[-2:]:
+        with open(p, "rb") as f:
+            f.seek(max(0, p.stat().st_size - 3_000_000))
+            for d in f.read().decode("utf-8", "replace").splitlines():
+                if f'"phien": "{sid}"' in d and '"PostToolUse' in d:
+                    with contextlib.suppress(ValueError):
+                        x = json.loads(d)
+                        ra.append(f"[{x['cong_cu']}] {x['ket_qua']}")
+    return "\n".join(ra[-30:])
+
+
+def soat_chu(sid, ph, cuoi):
+    """AI độc lập soát câu trả lời với nguồn: ([lỗi], lời báo khi không soát được). Chỉ khi câu trả lời dựa vào dữ liệu hay có con số."""
+    if os.environ.get("HARNESS_THU") or len(cuoi) < 80 or not (cac_so(cuoi) or doc_dem(khoa_dem(ph, sid))["goi"]) or (tra_bang("nguoi-soat", []) or ("",))[0] == "CAM":
+        return [], ""
+    loi = "\n".join(f"[{g}] {l}" for g, l in ph["de_bai"][-8:])
+    try:
+        kq = soat_tra_loi(cuoi, loi, moi_luat(), nguon_da_doc(sid), lien_quan(loi[-1500:] + "\n" + cuoi), "\n".join(da_lam_ngoai()) or "(chưa làm gì ra ngoài)", f"{bay_gio():%H:%M %d/%m/%Y}", giay=30)
+        return [f"\"{t}\": {v}" for t, v in kq], ""
+    except Exception:
+        return [], "⚠ Chưa có người soát lại câu này (AI không trả lời được)."
+
+
+def bao_giu(sid, cuoi, **k):
+    """Nói cho giu-chu biết đang kiểm câu nào, và kiểm xong thì có cho hiện không."""
+    p = LOGS / "giu" / f"{sid}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    ghi_json(p, {"ma": hashlib.sha256(" ".join(cuoi.split()).encode()).hexdigest(), **k})
+
+
 def main():
     d = doc_vao()
     if not trong_pham_vi(d):
         return
-    sid = d["session_id"]
-    vuot = vuot_muc(doc_phien(sid), d.get("last_assistant_message") or "")         # gọi AI thì không giữ khoá, để phiên khác khỏi chờ
+    sid, cuoi = d["session_id"], d.get("last_assistant_message") or ""
+    bao_giu(sid, cuoi)
+    giu, ghi = False, ""
+    try:
+        ra = kiem_luot(d, sid, cuoi)
+        giu, ghi = ra.get("decision") == "block", ra.pop("ghi", "")
+        if ra:
+            print(json.dumps(ra, ensure_ascii=False))
+    finally:            # hook có hỏng thì câu trả lời vẫn phải hiện ra
+        bao_giu(sid, cuoi, giu=giu, ghi=ghi)
+
+
+def kiem_luot(d, sid, cuoi):
+    """Kiểm câu trả lời và các tệp của lượt này. Trả về phần in ra cho Claude Code, và ghi: câu cần kèm dưới câu trả lời."""
+    ph = doc_phien(sid)
+    with ThreadPoolExecutor(2) as nhom:             # gọi AI thì không giữ khoá, để phiên khác khỏi chờ
+        a, b = nhom.submit(vuot_muc, ph, cuoi), nhom.submit(soat_chu, sid, ph, cuoi)
+        vuot, (loi_soat, ghi) = a.result(), b.result()
     with khoa():
         ph = doc_phien(sid)
         kd = khoa_dem(ph, sid)
@@ -74,19 +129,19 @@ def main():
             don_sau_code(sid, kd)
         ph = doc_phien(sid)
         f = folder_du_an(ph["du_an"])
-        cuoi = d.get("last_assistant_message") or ""
         if ph["chi_doc"]:
             ph["dang_do"] = None
             ghi_json(tep_phien(sid), ph)
             ghi_khong_duyet(sid)
-            return ghi_nhat_ky(d, "dat", ket_qua=cuoi)
+            ghi_nhat_ky(d, "dat", ket_qua=cuoi)
+            return {}
         ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
         ph["noi_truoc"], ph["dang_do"] = che(cuoi)[-3000:], None
         ghi_json(tep_phien(sid), ph)
         ghi_khong_duyet(sid)
         ph = doc_phien(sid)
         vd, nguon = kiem(sid, ph, f, cuoi)
-        vd += vuot
+        vd += vuot + loi_soat
         # Nguồn của từng số do hook ghi, không lấy từ lời agent
         if f and any(nguon.values()):
             cu = (f / "nguon.md").read_text() if (f / "nguon.md").is_file() and not (f / "nguon.md").is_symlink() else ""
@@ -97,24 +152,25 @@ def main():
         if f:           # để phiên sau làm tiếp dự án này vẫn truy được nguồn
             p, moi = LOGS / "so" / f"{ph['du_an']}.json", doc_json(LOGS / "so" / f"{sid}.json", {"kho": {}})["kho"]
             ghi_json(p, {"kho": {**moi, **doc_json(p, {"kho": {}})["kho"]}})
-        ra = {}
-        if vd and not ph["da_nhac"]:
-            ph["da_nhac"] = True
+        ra, giu_duoc = {"ghi": ghi} if ghi else {}, (LOGS / "giu" / f"{sid}.co").exists()
+        if vd and ph["da_nhac"] < SUA_TOI_DA:
+            ph["da_nhac"] += 1
             ghi_json(tep_phien(sid), ph)
-            # Người dùng đã thấy bản vừa rồi, và thấy cả đoạn này: viết cho họ đọc được, và đính chính thẳng thắn
-            ra = {"decision": "block", "reason": "Bản vừa rồi có chỗ cần sửa, trợ lý đang sửa lại:\n- " + "\n- ".join(vd) +
-                  "\n(Trợ lý: tra hoặc tính lại rồi viết lại trọn bản đúng. Câu đầu nói ngắn gọn đã sửa gì, để người dùng biết bỏ bản trên.)"}
-        elif vd:
-            ra["systemMessage"] = "Bạn nên tự kiểm: " + "; ".join(vd)
+            ds = "\n- " + "\n- ".join(vd)
+            ra = {"decision": "block", "reason": f"Câu trả lời có chỗ sai nên được giữ lại, trợ lý đang viết lại:{ds}\n(Trợ lý: người dùng CHƯA thấy bản vừa rồi. Tra hoặc tính lại, rồi viết trọn câu trả lời đúng, "
+                  "đừng nhắc tới bản kia hay việc bị giữ lại. Chắc chắn chỗ nào bị bắt nhầm thì giữ ý cũ và nói rõ lấy từ đâu.)" if giu_duoc else
+                  f"Bản vừa rồi có chỗ cần sửa, trợ lý đang sửa lại:{ds}\n(Trợ lý: tra hoặc tính lại rồi viết lại trọn bản đúng. Câu đầu nói ngắn gọn đã sửa gì, để người dùng biết bỏ bản trên.)"}
+        elif vd:            # sửa mãi chưa xong thì phải nói ra, không được lặng lẽ cho qua
+            ra["ghi" if giu_duoc else "systemMessage"] = "⚠ Người soát vẫn còn nghi, bạn nên xem lại: " + "; ".join(vd)
     if not ra.get("decision"):
         nhan_du_an(f)
         goi_neu_can()               # người dùng vừa thả thêm tệp giữa phiên thì cũng rà
-    if not ra:          # câu trả lời cũng là một bước: sau này lần lại được đã nói gì
+    if ra.get("decision") or vd:
+        ghi_nhat_ky(d, "tra lai" if ra.get("decision") else "cho dung", ket_qua=(ra.get("reason") or "; ".join(vd)) + "\n---\n" + cuoi)
+    else:               # câu trả lời cũng là một bước: sau này lần lại được đã nói gì
         with contextlib.suppress(OSError):
             ghi_nhat_ky(d, "dat", ket_qua=cuoi)
-    if ra:
-        ghi_nhat_ky(d, "tra lai" if ra.get("decision") else "cho dung", ket_qua=ra.get("reason") or ra["systemMessage"])
-        print(json.dumps(ra, ensure_ascii=False))
+    return ra
 
 
 main()

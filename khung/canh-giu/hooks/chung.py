@@ -192,7 +192,7 @@ def tep_dem(ma):
 
 
 def doc_phien(sid):
-    return doc_json(tep_phien(sid), {"du_an": None, "skill": [], "ngan": [], "viec": "", "theo": {}, "da_nap": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, "cho_duyet": {}})
+    return doc_json(tep_phien(sid), {"du_an": None, "skill": [], "ngan": [], "viec": "", "theo": {}, "da_nap": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": 0, "cho_duyet": {}})
 
 
 def khoa_dem(ph, sid):
@@ -1008,7 +1008,7 @@ def cau_hinh_hook(goc):
     return {"PreToolUse": h("chan", "*", onFailure="block"),
             "PostToolUse": h("ghi-vet", "*"), "PostToolUseFailure": h("ghi-vet", "*"),
             "UserPromptSubmit": h("ghi-vet") + h("tiep-tan"),
-            "Stop": h("kiem-xong"), "SessionStart": h("bao-tri", timeout=60), "SessionEnd": h("bao-tri")}
+            "Stop": h("kiem-xong", timeout=60), "MessageDisplay": h("giu-chu", timeout=60), "SessionStart": h("bao-tri", timeout=60), "SessionEnd": h("bao-tri")}
 
 
 def gan_hook(goc=GOC):

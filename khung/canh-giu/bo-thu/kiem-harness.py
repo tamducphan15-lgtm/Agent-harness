@@ -265,7 +265,7 @@ try:
     word(f / "bao-gia.docx", "Ghế 1.350.000 đồng, bảo hành 36 tháng")
     r = dung()
     la("số bịa thì nhắc", r.get("reason", ""), lambda s: "1.350.000" in s and "36 tháng" in s and "1.250.000" not in s)
-    la("chỉ nhắc một lần, sau đó báo người dùng", dung(), lambda r: "decision" not in r and "1.350.000" in r.get("systemMessage", ""))
+    dung(); la("viết lại tối đa hai lần, sau đó mới báo người dùng", dung(), lambda r: "decision" not in r and "1.350.000" in r.get("systemMessage", ""))
     noi("tiếp")
     os.unlink(f / "bao-gia.docx")
     la("phép tính viết rõ mà sai thì code tính lại và bắt sửa", dung("10 ghế × 1.250.000 đ = 12.600.000 đ").get("reason", ""), lambda s: "tính sai" in s)
@@ -297,7 +297,7 @@ try:
     noi("tiếp")
     ghi(f / "thu.md", "Chúng tôi xin chào")
     la("tệp phạm luật khoá thì bắt sửa", dung().get("reason", ""), lambda s: "thu.md phạm luật" in s and "xưng bên em" in s)
-    la("không sửa thì báo người dùng", dung().get("systemMessage", ""), lambda s: "phạm luật" in s)
+    dung(); la("không sửa thì báo người dùng", dung().get("systemMessage", ""), lambda s: "phạm luật" in s)
     os.unlink(f / "thu.md")
     noi("tiếp")
     la("đoạn nháp trong câu trả lời phạm luật", dung("Nháp:\n> Chúng tôi xin chào").get("decision"), "block")
@@ -765,6 +765,28 @@ try:
     th("kc4@b.vn"); vet("mcp__y__send_mail", {"to": "kc4@b.vn", "body": "a"}, "OK", sid="kc"); noi("xong chưa", sid="kc")
     la("đồng ý và gửi xong thì chỉ ghi một dòng thành công", (so_("kc4").count("kc4@b.vn"), "thành công" in so_("kc4")), (1, True))
     th("kc5@b.vn"); noi("à thôi", sid="kc"); la("bấm Không làm ngắt lượt, câu sau mới tới: vẫn ghi", "người dùng không đồng ý" in so_("kc5"), True)
+
+    # C7: câu trả lời được giữ lại, kiểm xong mới hiện
+    from concurrent.futures import ThreadPoolExecutor as Nhom
+    def man(chu, sid, stop=True, moi=None):
+        """Như Claude Code thật: từng mẩu chữ qua giu-chu, mẩu cuối chạy cùng lúc với Stop. Trả về (chữ hiện ra màn hình, kết quả Stop)."""
+        m = [chu[:len(chu) // 2], chu[len(chu) // 2:]]
+        md = lambda i: hook("giu-chu", "MessageDisplay", sid=sid, message_id=f"m{abs(hash(chu)) % 9999}", index=i, final=i == 1, delta=m[i], moi=moi).get("hookSpecificOutput", {}).get("displayContent", m[i])
+        dau_ = md(0)
+        with Nhom(2) as n:
+            x, y = n.submit(md, 1), n.submit(hook, "kiem-xong", "Stop", sid=sid, last_assistant_message=chu, moi=moi) if stop else None
+            return dau_ + x.result(), y.result() if y else None
+    TL = "Dạ em tính xong rồi ạ: tổng tiền của đơn này là 12.500.000 đồng, đã gồm VAT, giao trong tuần sau."
+    noi("tính giúp đơn này", sid="c7"); dat_ai(); la("câu đúng: kiểm xong thì hiện nguyên văn", man(TL, "c7"), (TL, {}))
+    dat_ai(loi=[{"trich": "tổng tiền của đơn này là 12.500.000 đồng", "vi": "đúng ra là 11.500.000"}]); r = man(TL, "c7")
+    la("câu sai: không hiện chữ nào, trợ lý bị bắt viết lại, biết là người dùng chưa thấy", (r[0], r[1].get("decision"), "11.500.000" in r[1]["reason"], "CHƯA thấy" in r[1]["reason"]), ("", "block", True, True))
+    la("viết lại y hệt câu cũ thì vẫn bị giữ", man(TL, "c7")[0], ""); r = man(TL, "c7"); la("sửa hai lần vẫn bị nghi thì hiện ra kèm lời báo, không giấu", (r[0].startswith(TL), "vẫn còn nghi" in r[0], "decision" in r[1]), (True, True, False))
+    noi("ừ", sid="c7"); la("câu nói giữa chừng, chưa phải câu trả lời: hiện luôn", man("Để em mở bảng giá xem đã.", "c7", stop=False)[0], "Để em mở bảng giá xem đã.")
+    n0 = so_goi(); man("Chào anh, em đây ạ.", "c7"); la("chuyện phiếm không số liệu thì không tốn lượt AI", so_goi() - n0, 0)
+    (tam / "ai/claude").rename(tam / "ai/claude-that"); (tam / "ai/claude").write_text("#!/bin/sh\nexit 1\n"); (tam / "ai/claude").chmod(0o755); noi("tính lại", sid="c7")
+    r = man(TL, "c7"); la("AI không trả lời được: vẫn hiện, nói rõ là chưa có người soát", (r[0].startswith(TL), "Chưa có người soát" in r[0]), (True, True)); (tam / "ai/claude-that").rename(tam / "ai/claude"); dat_ai()
+    kx = tam / "canh-giu/hooks/kiem-xong.py"; kx0 = kx.read_text(); kx.write_text(kx0.replace("def kiem_luot(d, sid, cuoi):", "def kiem_luot(d, sid, cuoi):\n    raise SystemError\ndef cu_(d, sid, cuoi):", 1)); la("bước kiểm bị hỏng thì chữ vẫn hiện, không bị nuốt", man(TL, "c7")[0].startswith(TL), True); kx.write_text(kx0)
+    la("cửa sổ Claude Code khác, ngoài folder trợ lý, thì không đụng tới", subprocess.run([sys.executable, "-B", str(tam / "canh-giu/hooks/giu-chu.py")], input=json.dumps({"session_id": "ngoai", "cwd": "/tmp", "message_id": "z", "index": 0, "final": False, "delta": "a"}), capture_output=True, text=True).stdout, "")
 
     # Các đường phá do người thử độc lập tìm ra
     g_ = lambda **k: chan("mcp__y__send_mail", {"to": "a@b.vn", "body": "chào", **k}, sid="pha")

@@ -176,6 +176,24 @@ def tep_nguon():
     return [p for p in ds if p.is_file() and p.suffix.lower() in DOC_DUOC and p.stat().st_size < 20_000_000]
 
 
+def lien_quan(chu, toi_da=60):
+    """Các dòng dữ liệu có chữ trùng với lệnh sắp gửi, dòng trùng nhiều đứng trước. Để người soát có cái mà so."""
+    tu = lambda t: {x for x in re.findall(r"[\w@.-]{3,}", t.lower())}
+    can, ds = tu(chu), []
+    for p in tep_nguon():
+        if p.name in ("LUAT.md", "SKILL.md"):
+            continue
+        for i, d in enumerate(chu_luu(p)[:1_000_000].splitlines()[:5000]):
+            if (n := len(can & tu(d))) or i == 0:             # dòng đầu thường là tên cột
+                ds.append((n + (0.5 if i == 0 else 0), f"[{p.stem}] {' '.join(d.split())[:300]}"))
+    return "\n".join(d for _, d in sorted(ds, key=lambda x: -x[0])[:toi_da])
+
+
+def moi_luat():
+    """Mọi luật của người dùng, để người soát đối chiếu."""
+    return "\n".join(f"[{ten_day_du(n) if n != AGENT else 'Mọi việc'}] {x}" for n in cac_nut() for x in doc_luat(n)[2])
+
+
 def doc_kho(cac_khoa):
     """Kho số của việc này: lời người dùng, kết quả công cụ, và mọi tệp người dùng đã duyệt."""
     kho, nho = {}, LOGS / "so" / "_du-lieu.json"

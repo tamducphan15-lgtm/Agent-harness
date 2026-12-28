@@ -112,19 +112,6 @@ def canh_bao_gui(sid, ph, inp):
     return cb
 
 
-def lien_quan(chu, toi_da=60):
-    """Các dòng dữ liệu có chữ trùng với lệnh sắp gửi, dòng trùng nhiều đứng trước. Để người soát có cái mà so."""
-    tu = lambda t: {x for x in re.findall(r"[\w@.-]{3,}", t.lower())}
-    can, ds = tu(chu), []
-    for p in tep_nguon():
-        if p.name in ("LUAT.md", "SKILL.md"):
-            continue
-        for i, d in enumerate(chu_luu(p)[:1_000_000].splitlines()[:5000]):
-            if (n := len(can & tu(d))) or i == 0:             # dòng đầu thường là tên cột
-                ds.append((n + (0.5 if i == 0 else 0), f"[{p.stem}] {' '.join(d.split())[:300]}"))
-    return "\n".join(d for _, d in sorted(ds, key=lambda x: -x[0])[:toi_da])
-
-
 def doc_lai(ph, tool, that, can_soat, chat):
     """(các mức vượt khoá, [(trích, lỗi)] người soát thấy, [ghi chú lên thẻ]). Cùng một nội dung và cùng lời người dùng thì không soát lại."""
     ds, chu = khoa_so(), "\n".join(chu_trong(that)).strip()
@@ -134,10 +121,9 @@ def doc_lai(ph, tool, that, can_soat, chat):
         dong.insert(-1, f"(trợ lý vừa nói với chủ: {ph['noi_truoc']})")
     lenh, loi = the_gui(tool, that), "\n".join(dong)
     ma, luu = ma_bam([lenh, loi, chat]), doc_json(LOGS / "soat.json", {})
-    luat = "\n".join(f"[{ten_day_du(n) if n != AGENT else 'Mọi việc'}] {x}" for n in cac_nut() for x in doc_luat(n)[2])
     with ThreadPoolExecutor(2) as nhom:
         a = nhom.submit(soi, chu, ds) if ds and chu else None
-        b = nhom.submit(soat, lenh, loi, luat, lien_quan(lenh + "\n" + loi), f"{bay_gio():%H:%M %d/%m/%Y}, {THU[bay_gio().weekday()]}", "sonnet") if co_soat and ma not in luu else None
+        b = nhom.submit(soat, lenh, loi, moi_luat(), lien_quan(lenh + "\n" + loi), f"{bay_gio():%H:%M %d/%m/%Y}, {THU[bay_gio().weekday()]}", "sonnet") if co_soat and ma not in luu else None
     vuot, thay, ghi_chu = [], [tuple(x) for x in luu.get(ma, [])], []
     try:
         vuot = a.result() if a else []
