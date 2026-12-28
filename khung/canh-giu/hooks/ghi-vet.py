@@ -25,6 +25,22 @@ def chu_ket_qua(kq):
     return ""
 
 
+def bao_loi(kq, inp):
+    """(lời báo lỗi, có chắc là chưa làm không) khi dịch vụ trả lỗi mà không ném lỗi, như {"success": false} hay "Message NOT sent". Không phải lỗi thì (None, False)."""
+    chu = chu_ket_qua(kq).strip()
+    for x in (kq, *(chu,)):
+        with contextlib.suppress(ValueError):
+            x = json.loads(x) if isinstance(x, str) else x
+        if isinstance(x, dict) and (x.get("isError") is True or x.get("is_error") is True or x.get("success") is False or x.get("ok") is False or x.get("error") or x.get("errors")
+                                    or str(x.get("status") or x.get("statusCode") or "").lower() in ("error", "failed", "failure") or re.fullmatch(r"[45]\d\d", str(x.get("status") or x.get("statusCode") or x.get("code") or ""))):
+            return chu or json.dumps(x, ensure_ascii=False), bool(CHAC_HONG.search(chu))
+    if re.match(r"(?i)\W*(error|lỗi|fail|timeout|unauthori|denied|forbidden|invalid|[45]\d\d\b)", chu):
+        return chu, bool(CHAC_HONG.search(chu))
+    for v in map(str, inp.values()):            # câu trả lời có thể nhắc lại tiêu đề thư, bỏ ra rồi mới xét
+        chu = chu.replace(v, " ") if len(v) > 3 else chu
+    return (chu, False) if len(chu) < 300 and re.search(r"(?i)\bnot (?:been )?(?:sent|delivered|created|saved)\b|\bfailed\b|quota exceeded|rate limit|chưa gửi|không gửi được", chu) else (None, False)
+
+
 def tep_trong_loi(loi):
     """Các tệp có thật mà người dùng nêu đường dẫn trong lời nhắn: kéo thả, dán đường dẫn, kiểu Windows, tên có dấu cách không cần ngoặc.
     Nêu một folder nhỏ thì lấy cả folder."""
@@ -66,7 +82,8 @@ def loi_nguoi_dung(d, sid):
         ghi_khong_duyet(sid)
         ph = doc_phien(sid)
         dong = [f"{bay_gio():%Y-%m-%d %H:%M}", loi]
-        ph.update(luot=bay_gio().timestamp(), da_nhac=False, lan_cuoi=bay_gio().timestamp(), de_bai=[*ph["de_bai"], dong][-30:])
+        nho_tien_trinh(ph)
+        ph.update(dang_do=che(loi)[:600], luot=bay_gio().timestamp(), da_nhac=False, lan_cuoi=bay_gio().timestamp(), de_bai=[*ph["de_bai"], dong][-30:])
         ghi_json(tep_phien(sid), ph)
         kd = khoa_dem(ph, sid)
         x = doc_dem(kd)
@@ -122,6 +139,9 @@ def main():
     kq = d.get("error", "") if hong else d.get("tool_response")
     ra = kq.get("stdout", "") if isinstance(kq, dict) and tool == "Bash" else kq if isinstance(kq, str) else ""
     loi = ra if hong or (tool == "Bash" and ra.startswith("LOI")) else None
+    ngam = False
+    if loi is None and cap in ("R2", "R3") and tool != "Bash":
+        loi, ngam = bao_loi(kq, inp)
     chac, nhac, bao = False, None, None          # bao: câu do code nói thẳng với người dùng, vì code biết chắc việc đã xảy ra
 
     if cap == "R3" and (k := ma_bam([tool, inp])) in ph.get("cho_duyet", {}):
@@ -137,7 +157,7 @@ def main():
             nhac = "; ".join(don[:10]) + "."
     if cc == "script:xin-duyet" and not hong:
         truoc = [khoa_luat(x) for _, x in cac_luat()]
-        nhac = ap_dung()
+        nhac = ap_dung(f"{sid} {d.get('tool_use_id')}")
         nho_canh(ph, truoc)
         thu_luat.goi_nen()              # luật mới thì nghĩ sẵn tình huống để thử nó
         if nhac.startswith("Đã có hiệu lực"):
@@ -160,7 +180,7 @@ def main():
     with khoa():
         # Việc R2, R3 đã chạy: ghi sổ, và nhớ để không chạy trùng
         if cap in ("R2", "R3") or (cap == "HOI" and "draft" in cc.lower()):       # nháp cũng ghi, để lúc gửi theo mã còn biết trong đó có gì
-            chac = loi is not None and bool(CHAC_HONG.search(loi)) and not re.search(r"(?i)time[d ]*-?out|quá (?:giờ|\d+ giây)", loi)
+            chac = loi is not None and (ngam if not hong and tool != "Bash" else bool(CHAC_HONG.search(loi))) and not re.search(r"(?i)time[d ]*-?out|quá (?:giờ|\d+ giây)", loi)
             ghi_ngoai(ph, cc, "OK" if loi is None else "LOI" if chac else "KHONG RO", inp, kq if isinstance(kq, str) else json.dumps(kq, ensure_ascii=False))
             if chac:            # máy chủ nói thẳng là chưa làm: không có gì để trùng, sửa rồi gọi lại được
                 nhac = "Máy chủ báo rõ là lệnh này CHƯA thực hiện. Nói thẳng với người dùng là chưa gửi được, kèm lý do. Lỗi do nội dung hay địa chỉ thì sửa rồi gọi lại, lỗi do máy chủ thì hẹn thử lại sau."
@@ -176,9 +196,10 @@ def main():
             them_kho(sid, chu_ket_qua(kq), {"Bash": "code chạy", "Read": "tệp " + os.path.basename(inp.get("file_path", ""))}.get(tool, tool) + f" lúc {bay_gio():%H:%M}")
         cong_dem(khoa_dem(ph, sid), cc + ":" + re.sub(r"\d+", "#", loi)[:200] if loi is not None else None)
         ph["lan_cuoi"] = bay_gio().timestamp()
+        nho_tien_trinh(ph)
         ghi_json(tep_phien(sid), ph)
 
-    if cap == "R3" and loi is None and not re.match(r"(?i)\W*(error|lỗi|fail|timeout|unauthori|denied)", chu_ket_qua(kq).strip()):      # có dịch vụ trả lỗi mà vẫn báo thành công
+    if cap == "R3" and loi is None:
         ai = ", ".join(sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", json.dumps({k: v for k, v in inp.items() if k.lower() not in ("body", "content", "text", "html", "htmlbody")}, ensure_ascii=False)))))
         bao = f"✓ Đã chạy xong lúc {bay_gio():%H:%M}: {cc.split('__')[-1]}" + (f", tới {ai}" if ai else "") + "."
     if cap == "R3" and loi is not None and not chac:

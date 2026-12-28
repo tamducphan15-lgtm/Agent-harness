@@ -1,5 +1,5 @@
 """Phần dùng chung của bốn hook và các lệnh trong canh-giu/lenh."""
-import contextlib, csv, datetime as dt, fcntl, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
+import contextlib, csv, datetime as dt, fcntl, functools, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata
 import html, zipfile
 from pathlib import Path
 
@@ -81,11 +81,17 @@ def duong_len(n):
     return [p for p in [*reversed(n.parents), n] if p == AGENT or AGENT in p.parents]
 
 
+def doc_tay(p):
+    """Tệp người dùng có thể sửa tay: Notepad thêm BOM hoặc lưu UTF-16, bàn phím Mac gõ dấu rời. Không có thì rỗng."""
+    b = p.read_bytes() if p.is_file() else b""
+    return unicodedata.normalize("NFC", b.decode("utf-16" if b[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "replace")).replace("\r\n", "\n")
+
+
 def doc_luat(n):
     """(tên hiển thị, khi nào dùng, [luật])."""
     p, ten, khi, luat = n / "LUAT.md", n.name, "", []
     if p.is_file() and not p.is_symlink():
-        for d in p.read_text(errors="replace").splitlines():
+        for d in doc_tay(p).splitlines():
             d = d.strip()
             if d.startswith("# "): ten = d[2:].strip()
             elif d.lower().startswith("khi nào:"): khi = d[8:].strip()
@@ -118,7 +124,12 @@ def cac_du_an(mau="*"):
 
 def nut_cua(p):
     """Ngăn chứa đường dẫn này."""
-    return next(n for n in reversed(sorted(cac_nut(), key=lambda n: len(n.parts))) if trong(p, n))
+    n = AGENT
+    for t in p.relative_to(AGENT).parts[:5]:
+        if t[0] in "._" or (n / t).is_symlink() or not (n / t).is_dir():
+            break
+        n /= t
+    return n
 
 
 # ---------- trạng thái của harness, nằm trong agent-logs/ ----------
@@ -130,8 +141,31 @@ def khoa():
         yield
 
 
+HONG = LOGS / "hong"
+
+
 def doc_json(p, mac_dinh):
-    return json.loads(p.read_text()) if p.exists() else mac_dinh
+    """Tệp trạng thái. Hỏng thì cất vào agent-logs/hong/ rồi dùng mặc định, để một tệp hỏng không làm cả trợ lý đứng. bao-tri báo người dùng."""
+    if not p.exists():
+        return mac_dinh
+    kieu = lambda v: float if type(v) is int else type(v)
+    try:
+        x = json.loads(p.read_text())
+        if mac_dinh is not None and kieu(x) != kieu(mac_dinh):
+            raise ValueError
+    except (ValueError, IsADirectoryError):
+        HONG.mkdir(parents=True, exist_ok=True)
+        with contextlib.suppress(OSError):
+            os.replace(p, HONG / f"{bay_gio():%Y%m%d-%H%M%S}-{p.name}")
+        return mac_dinh
+    if isinstance(mac_dinh, dict):          # thiếu khoá hay sai kiểu thì chỉ khoá đó về mặc định
+        return {**mac_dinh, **{k: v for k, v in x.items() if mac_dinh.get(k) is None or kieu(v) == kieu(mac_dinh[k])}}
+    return x
+
+
+def moi_hong(ten, gio=24):
+    """Tệp trạng thái này có vừa bị hỏng không."""
+    return any(p.name.removesuffix(".da-bao").endswith("-" + ten) and time.time() - p.stat().st_ctime < gio * 3600 for p in HONG.iterdir()) if HONG.is_dir() else False
 
 
 def ghi_json(p, x):
@@ -158,7 +192,7 @@ def tep_dem(ma):
 
 
 def doc_phien(sid):
-    return {"du_an": None, "skill": [], "ngan": [], "viec": "", "theo": {}, "da_nap": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, **doc_json(tep_phien(sid), {})}
+    return doc_json(tep_phien(sid), {"du_an": None, "skill": [], "ngan": [], "viec": "", "theo": {}, "da_nap": [], "chi_doc": False, "de_bai": [], "luot": 0, "da_nhac": False, "cho_duyet": {}})
 
 
 def khoa_dem(ph, sid):
@@ -191,12 +225,31 @@ def cham_tran(x):
         return f"một lỗi lặp {TRAN_LOI} lần"
 
 
+def nho_tien_trinh(ph):
+    """Nhớ cửa sổ Claude Code đang chạy phiên này. Thấy đúng một số hai lần liền mới tin, phòng khi hook được gọi qua một tiến trình trung gian."""
+    ph["cua_so"] = [os.getppid(), ph.get("cua_so", [0])[0] == os.getppid()]
+
+
+def da_tat(k):
+    """Cửa sổ của phiên này đã tắt hẳn, kể cả bị tắt ngang."""
+    ma, chac = (k.get("cua_so") or [0, False])[:2]
+    if not chac:
+        return False
+    try:
+        os.kill(ma, 0)
+    except ProcessLookupError:
+        return True
+    except OSError:
+        pass
+    return False
+
+
 def phien_khac_giu(sid):
     """Mã các dự án mà phiên khác đang mở để ghi."""
     t, kq = bay_gio().timestamp(), set()
     for p in (LOGS / "phien").glob("*.json"):
         k = doc_json(p, {})
-        if p.stem != sid and not k.get("chi_doc") and not k.get("ket_thuc") and t - k.get("lan_cuoi", 0) < KHOA_PHIEN:
+        if p.stem != sid and not k.get("chi_doc") and not k.get("ket_thuc") and t - k.get("lan_cuoi", 0) < KHOA_PHIEN and not da_tat(k):
             kq.add(k.get("du_an"))
     return kq
 
@@ -365,15 +418,39 @@ def ma_bam(x):
 # ---------- bảng phép ----------
 def bang_phep():
     """[(mã, cấp, {skill}, hạn mức/ngày hoặc None)], dòng của người dùng đứng trước. Dòng sai thì báo lỗi, và chan sẽ chặn."""
-    kq, rieng = [], CANH / "bang-phep-cua-toi"
-    for d in ((rieng.read_text() if rieng.exists() else "") + "\n" + (CANH / "bang-phep").read_text()).splitlines():
-        d = d.split("#")[0].strip()
-        if not d:
-            continue
-        ma, cap, loai, han = (c.strip() for c in d.split("|"))
-        if cap not in ("R0", "R1", "R2", "R3", "CAM"):
-            raise ValueError(f"bang-phep: cấp sai ở dòng {d}")
-        kq.append((ma, cap, {x.strip() for x in loai.split(",")}, None if han == "-" else han if han == "soat" else int(han)))
+    kq = []
+    for rieng in (True, False):
+        for d in (doc_tay(CANH / "bang-phep-cua-toi") if rieng else (CANH / "bang-phep").read_text()).splitlines():
+            d = d.split("#")[0].strip()
+            if not d:
+                continue
+            try:
+                kq.append(_dong_phep(d))
+            except ValueError:
+                if not rieng:
+                    raise
+                if ma := re.match(r"[\w:*./-]+(?=\s*\|)", d):         # người dùng viết sai: cấm riêng công cụ ở dòng đó, bao-tri chỉ ra dòng sai
+                    kq.append((ma[0], "CAM", {"tất cả"}, None))
+    return kq
+
+
+def _dong_phep(d):
+    ma, cap, loai, han = (c.strip() for c in d.split("|"))
+    cap = khong_dau(cap).upper()
+    if cap not in ("R0", "R1", "R2", "R3", "CAM"):
+        raise ValueError(f"bang-phep: cấp sai ở dòng {d}")
+    return ma, cap, {"tất cả" if x.strip().lower() == "tất cả" else x.strip() for x in loai.split(",")}, None if han == "-" else han if han == "soat" else int(han)
+
+
+def phep_hong():
+    """Các dòng viết sai trong bảng phép riêng của người dùng."""
+    kq = []
+    for d in doc_tay(CANH / "bang-phep-cua-toi").splitlines():
+        try:
+            if d.split("#")[0].strip():
+                _dong_phep(d.split("#")[0].strip())
+        except ValueError:
+            kq.append(d.strip()[:120])
     return kq
 
 
@@ -436,6 +513,10 @@ DOC_MCP = r"(get|list|search|read|find|fetch|query|view|download)(_|$)"
 NHAP_THU = re.compile(r"(?:create|update|save|add|apply)_(?!sensitive)(?:\w+_)?(?:draft|label)s?|(?:un)?label_\w+")
 
 
+# Tên công cụ mở đầu bằng "get" mà bên trong có việc này thì vẫn là việc ra ngoài: search_and_delete, get_or_create_event
+VIEC_NANG = {"send", "forward", "reply", "delete", "trash", "purge", "remove", "replace", "publish", "pay", "transfer", "refund", "execute"}
+
+
 def xep_cap(ma):
     """Cấp cho công cụ chưa có trong bảng. HOI: để Claude Code hỏi người dùng như bình thường. None: chặn."""
     if ma.startswith("web:") and ma != "web:?":
@@ -445,6 +526,9 @@ def xep_cap(ma):
         dau, _, con = ten.partition("_")            # notion-search, slack_read_channel: bỏ tên ứng dụng ở đầu
         if con and dau in re.split(r"[^a-z0-9]+", ma[5:].rsplit("__", 1)[0].lower()) and not re.search(LUON_R3, dau) and not re.match(DOC_MCP, dau + "_"):
             ten = con
+        tu = ten.split("_")
+        if set(tu[1:]) & (VIEC_NANG | {"and", "or", "then"}) and not re.fullmatch(r"(un)?label_\w+", ten):
+            return "R3"
         if NHAP_THU.fullmatch(ten):         # thư nháp, nhãn: chưa ra khỏi hộp thư, sửa lại được
             return "HOI"
         return "HOI" if re.match(DOC_MCP, ten) and not re.search(LUON_R3, ten.split("_", 1)[0]) else "R3"
@@ -476,15 +560,36 @@ def kem_han(x):
 # ---------- luật khoá ----------
 def phang(chu):
     """Chữ thường, một dòng, bỏ dấu trình bày và thẻ HTML, để so chữ không bị đánh lừa bởi cách viết."""
-    return " ".join(re.sub(r"<[^>]*>|[*_`]", "", unicodedata.normalize("NFC", chu)).lower().split())
+    chu = re.sub(r"(?i)<(?:br|/?(?:p|div|td|tr|li|h\d))\b[^>]*>", " ", chu)
+    chu = unicodedata.normalize("NFC", html.unescape(re.sub(r"<[^>]*>|[*_`]", "", chu)))
+    return " ".join(re.sub(r"(?<=\w)[-\u2010-\u2015](?=\w)", " ", bo_an(chu)).lower().split())
+
+
+def bo_an(chu):
+    """Bỏ ký tự không nhìn thấy (độ rộng 0, đảo chiều chữ, gạch nối mềm)."""
+    return "".join(c for c in chu if unicodedata.category(c) != "Cf")
+
+
+AN = "[ký tự ẩn]"
+
+
+def lo_an(chu):
+    """Hiện ký tự không nhìn thấy ra cho người duyệt thấy. Ký tự nối của emoji thì để yên."""
+    return "".join(AN if unicodedata.category(c) == "Cf" and not (c == "\u200d" and i and not chu[i - 1].isalnum()) else c for i, c in enumerate(chu))
+
+
+def cot_khoa(d):
+    """Các cột của một dòng khoá. "Cấm", "Tối đa" viết hoa, có dấu, hay thừa gạch đứng ở hai đầu vẫn hiểu."""
+    o = [x.strip().strip('"') for x in d.strip().strip("|").split("|")]
+    return [khong_dau(o[0]).lower().replace(" ", "-"), *o[1:]]
 
 
 def soat_luat(chu, dong=None):
     """Các luật khoá theo chữ mà đoạn này phạm. dong: thử với các dòng này thay cho luat-khoa. Khoá theo số ở soi_so."""
     tep, chu, kq = CANH / "luat-khoa", phang(chu), []
     co = lambda cum: any(re.search(rf"(?<!\w){re.escape(phang(c))}(?!\w)", chu) for c in cum.split(" / ") if c.strip())
-    for d in dong if dong is not None else tep.read_text(errors="replace").splitlines() if tep.exists() else ():
-        o = [x.strip().strip('"') for x in d.split("|")]
+    for d in dong if dong is not None else doc_tay(tep).splitlines():
+        o = cot_khoa(d)
         if d.lstrip().startswith("#") or len(o) != 4 or o[0] not in ("cam", "phai-co") or not o[1] or (o[2] != "-" and not co(o[2])):
             continue
         if co(o[1]) == (o[0] == "cam"):
@@ -511,8 +616,7 @@ def han_so(o):
 
 def khoa_so():
     """Các dòng khoá theo số: [(tên giới hạn, tối đa?, mức, đơn vị)], để soi_so dùng."""
-    p = CANH / "luat-khoa"
-    ds = [[x.strip().strip('"') for x in d.split("|")] for d in p.read_text(errors="replace").splitlines()] if p.exists() else []
+    ds = [cot_khoa(d) for d in doc_tay(CANH / "luat-khoa").splitlines()]
     return [(f"{' / '.join(h[0])} ({o[3]})", o[0] == "toi-da", h[1], h[2]) for o in ds if (h := han_so(o))]
 
 
@@ -525,7 +629,7 @@ def khoa_hong(dong):
     """Các dòng khoá sai mẫu, tức là không có tác dụng."""
     kq = []
     for d in dong:
-        o = [x.strip().strip('"') for x in d.split("|")]
+        o = cot_khoa(d)
         if d.strip() and not d.lstrip().startswith("#") and not dong_bo(d) and not han_so(o) and not (len(o) == 4 and o[0] in ("cam", "phai-co") and o[1] and o[2]):
             kq.append(d.strip()[:120])
     return kq
@@ -548,8 +652,17 @@ def che(s):
 
 def git(*a, **k):
     # Không chạy gì theo cấu hình của repo con mà code tự do có thể tạo trong dự án
-    return subprocess.run(["git", "-C", str(GOC), "-c", "core.fsmonitor=false", "-c", "submodule.recurse=false",
-                           "-c", "diff.ignoreSubmodules=all", "-c", "core.quotepath=off", *a], capture_output=True, text=True, **k)
+    chay = lambda: subprocess.run(["git", "-C", str(GOC), "-c", "core.fsmonitor=false", "-c", "submodule.recurse=false", "-c", "diff.ignoreSubmodules=all",
+                                   "-c", "core.quotepath=off", *a], capture_output=True, text=True, errors="surrogateescape", env={**os.environ, "LC_ALL": "C"}, **k)
+    r = chay()
+    if r.returncode and (m := re.search(r"'(/[^']*/\.git/[^']*\.lock)'", r.stderr)) and trong(Path(m[1]), GOC / ".git"):
+        # Lần trước bị tắt ngang nên khoá còn sót. Chờ đủ 10 giây để chắc không phải một lệnh git đang chạy
+        with contextlib.suppress(OSError):
+            time.sleep(max(0, min(10, 10 - (time.time() - os.stat(m[1]).st_mtime))))
+            if time.time() - os.stat(m[1]).st_mtime >= 9.9:
+                os.unlink(m[1])
+        r = chay()
+    return r
 
 
 def tep_nhat_ky():
@@ -579,7 +692,13 @@ def nhat_ky_ghi_duoc():
     try:
         NHAT_KY.mkdir(parents=True, exist_ok=True)
         with open(tep_nhat_ky(), "a"):
-            return True
+            pass
+        thu = LOGS / f".thu-ghi-{os.getpid()}"          # mở được chưa chắc ghi được: ổ có thể đã đầy
+        try:
+            thu.write_bytes(b"0" * 65536)
+        finally:
+            thu.unlink(missing_ok=True)
+        return True
     except OSError:
         return False
 
@@ -609,7 +728,7 @@ def doc_dong(p):
                 o = []
                 for the, trong_o in re.findall(r"<c\b([^>]*?)(?:/>|>(.*?)</c>)", hang, re.S):
                     v = re.search(r"<v[^>]*>(.*?)</v>", trong_o, re.S)
-                    o.append(chung_[int(v[1])] if v and 't="s"' in the and int(v[1]) < len(chung_) else bo_the(v[1]) if v else bo_the(re.sub(r"<f\b.*?</f>", "", trong_o, flags=re.S)))
+                    o.append(chung_[int(v[1])] if v and 't="s"' in the and v[1].isdigit() and int(v[1]) < len(chung_) else "" if v and 't="s"' in the else bo_the(v[1]) if v else bo_the(re.sub(r"<f\b.*?</f>", "", trong_o, flags=re.S)))
                 if any(o):
                     ra.append(" | ".join(o))
         return "\n".join(ra) or bo_the(re.sub(r"</t>", "\n", "\n".join(x.values())))
@@ -619,16 +738,21 @@ def doc_dong(p):
     return ""
 
 
+def cat_dai(chu):
+    """Cắt chuỗi quá dài không có dấu cách (ảnh mã hoá, tệp hỏng): không phải chữ cho người đọc, mà dò số trong đó thì rất lâu."""
+    return re.sub(r"(\S{300})\S+", r"\1", chu)
+
+
 def chu_luu(p):
     """Như doc_dong nhưng nhớ lại kết quả, và tệp hỏng thì trả về rỗng. Chỉ hook dùng được, vì ghi vào agent-logs/."""
     if p.suffix.lower() in (".md", ".txt", ".csv"):
-        return p.read_text(errors="replace")
+        return cat_dai(p.read_text(errors="replace"))
     st, nho = p.stat(), LOGS / "chu" / (hashlib.md5(str(p).encode()).hexdigest() + ".json")
     x = doc_json(nho, {})
     if x.get("moc") != [st.st_size, st.st_mtime_ns]:
         try:
-            chu = doc_dong(p)[:1_000_000]
-        except (zipfile.BadZipFile, KeyError, OSError, subprocess.TimeoutExpired, RuntimeError, NotImplementedError):
+            chu = cat_dai(doc_dong(p)[:5_000_000])[:1_000_000]
+        except Exception:           # tệp hỏng thì hỏng đủ kiểu, không kiểu nào được làm trợ lý đứng
             chu = ""
         x = {"moc": [st.st_size, st.st_mtime_ns], "chu": chu}
         ghi_json(nho, x)
@@ -646,7 +770,7 @@ def tao_muc_luc():
             with open(p, errors="replace") as t:
                 dau = h.get("mo-ta") or next((d.strip("# \n") for d in t if d.strip()), "")
         elif p.suffix.lower() in DOC_DUOC and p.stat().st_size < 20_000_000:
-            dau = " / ".join([d.strip() for d in chu_luu(p).splitlines() if d.strip()][:2])
+            dau = " / ".join([d.strip() for d in chu_luu(p).splitlines() if d.strip()][:2]) or "(không đọc được chữ trong tệp này: hỏng, hoặc chỉ có ảnh)"
         ra.append(f"| {p.relative_to(AGENT)} | {dau[:120].replace('|', '/')} | {h.get('han-ra', '')} |")
     ghi_tep(DU_LIEU / "muc-luc.md", "\n".join(ra) + "\n")
     f = io.StringIO()
@@ -659,15 +783,20 @@ def tao_muc_luc():
     ghi_tep(DU_AN / "so-du-an.csv", f.getvalue())
 
 
+def ten_doc_duoc(p):
+    """Tên tệp giải nén từ máy cũ có khi không phải UTF-8, in ra là lỗi."""
+    return not re.search("[\\ud800-\\udfff]", str(p))
+
+
 def tep_tha():
     """Tài liệu đang chờ xếp."""
-    return [p for p in sorted(THA.rglob("*")) if p.is_file() and not p.is_symlink() and p.name[0] != "." and not p.name.startswith("~$") and p.name not in ("Thumbs.db", "desktop.ini")]
+    return [p for p in sorted(THA.rglob("*")) if p.is_file() and not p.is_symlink() and p.name[0] != "." and not p.name.startswith("~$") and p.name not in ("Thumbs.db", "desktop.ini") and ten_doc_duoc(p)]
 
 
 def tep_du_lieu():
     """Dữ liệu của mọi ngăn. Tính cả tệp người dùng lỡ để ngay trong ngăn, để chưa kịp sắp lại thì trợ lý vẫn thấy."""
     return [p for n in cac_nut() for p in [*sorted((n / "_du-lieu").rglob("*")), *sorted(n.iterdir()), *(tep_tha() if n == AGENT else [])]
-            if p.is_file() and not p.is_symlink() and p.name[0] != "." and p.name not in ("muc-luc.md", "LUAT.md", "CLAUDE.md")]
+            if p.is_file() and not p.is_symlink() and p.name[0] != "." and p.name not in ("muc-luc.md", "LUAT.md", "CLAUDE.md") and ten_doc_duoc(p)]
 
 
 def noi_skill():
@@ -758,7 +887,7 @@ def don_sau_code(sid, khoa_d):
             ds[:] = [d for d in ds if d != ".claude"]
         for ten in ds + ts:
             p = Path(cha) / ten
-            if p.is_symlink() and (not trong(p.resolve(), AGENT) or p.is_dir()):
+            if p.is_symlink() and (not trong(p.resolve(), AGENT) or p.is_dir() or str(p.relative_to(GOC)) not in co):
                 p.unlink()
                 bao.append(f"gỡ symlink {p.relative_to(AGENT)}")
             elif ten == ".claude" and p.is_dir() and not any(q.is_file() for q in p.rglob("*")):
@@ -783,6 +912,7 @@ def don_sau_code(sid, khoa_d):
         bao_mo = [f"Đã mở lại {cu} vì bạn vừa sửa tệp của dự án này, thay đổi được giữ"]
     else:
         bao_mo = []
+    hong_ = []
     for d in sua:
         p = GOC / d
         for q in [*reversed([q for q in p.parents if trong(q, AGENT)]), p]:        # folder cha bị thay bằng tệp hoặc symlink
@@ -790,7 +920,11 @@ def don_sau_code(sid, khoa_d):
                 cat(q)
         if p.is_file():
             cat(p, chep=True)
-        git("checkout", "HEAD", "--", d)
+        if git("checkout", "HEAD", "--", d).returncode:
+            hong_.append(d)
+    sua = [d for d in sua if d not in hong_]
+    if hong_:
+        bao.append("KHÔNG khôi phục được " + ", ".join(hong_[:6]) + ", nội dung hiện tại có thể sai. Nói rõ điều này với người dùng, đừng dùng các tệp đó")
     if sua:
         bao.append("khôi phục " + ", ".join(str((GOC / d).relative_to(AGENT)) for d in sua[:6]) + (f" và {len(sua) - 6} tệp khác" if len(sua) > 6 else "") + (", sổ này chỉ hook được ghi" if bao_mo else ", ngoài dự án đang mở. Người dùng nhờ sửa dự án đó thì chạy `_cong-cu/mo-du-an mo <mã>` rồi sửa lại"))
     la = bool(bao)

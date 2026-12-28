@@ -406,7 +406,7 @@ for p in ds:
     # Luật và luật khoá: chỉ thêm dòng mới, không thay cả tệp
     if chu is not None and (str(den) == "luat-khoa" or (den.name == "LUAT.md" and dich.exists())):
         dich, kieu = (CANH / "luat-khoa", MAU_KHOA) if str(den) == "luat-khoa" else (dich, r"- \S")
-        cu = dich.read_text().splitlines() if dich.exists() else []
+        cu = doc_tay(dich).splitlines()
         moi = [d.strip() for d in chu if re.match(kieu, d.strip()) and d.strip() not in cu]
         bo = [x for x in dong_bo("\n".join(chu)) if any(d.strip() in (x, f"- {x}") for d in cu)]
         if not moi and not bo:

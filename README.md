@@ -68,7 +68,8 @@ Viết thường, không dấu, nối bằng gạch ngang. Nên đặt 1 đến 
 
 - Luật tầng trên lớn hơn. Tầng dưới chỉ được siết thêm. Trái nhau thì trợ lý theo tầng trên và báo bạn. Muốn có ngoại lệ thì ghi ngay ở tầng trên.
 - Đừng sâu quá ba tầng.
-- Trợ lý không tự sửa luật, skill, dữ liệu. Dặn nó điều cần nhớ lâu, nó hiện nội dung sẽ lưu, bạn bấm đồng ý ngay trong chat.
+- Trợ lý không tự sửa luật, skill, dữ liệu. Dặn nó điều cần nhớ lâu, nó hiện nội dung sẽ lưu, bạn bấm đồng ý ngay trong chat. Đổi hay bỏ một luật cũ cũng nói trong chat, thẻ ghi rõ bỏ câu nào, thêm câu nào.
+- Bạn bảo làm trái một luật thì trợ lý nói rõ trái luật nào rồi để bạn quyết. Riêng luật đã khoá thì phải gỡ khoá trước.
 - Mới dùng thì chưa cần chia ngăn. Để mọi thứ ở gốc, khi nào nhiều thì nói: "Xếp lại thành cây việc giúp mình".
 
 ## Đưa tài liệu cho trợ lý
@@ -106,7 +107,7 @@ Trong lúc chờ bạn trả lời, những gì đã cấm ở việc đó vẫn
 
 Luật thường thì trợ lý đọc và làm theo, thỉnh thoảng vẫn sót. Điều mà sai một lần là mất tiền, sai cam kết hay sai pháp lý thì khoá lại, code chặn chứ không trông vào AI. Thói quen, giọng văn thì đừng khoá.
 
-Trợ lý đề nghị khoá khi gặp loại này, bạn bấm đồng ý ngay trong chat. Muốn tự khoá hoặc bỏ khoá thì thêm, xoá dòng trong `canh-giu/luat-khoa`:
+Trợ lý đề nghị khoá khi gặp loại này, bạn bấm đồng ý ngay trong chat. Gỡ khoá cũng vậy, hoặc tự sửa trong `canh-giu/luat-khoa`:
 
 ```
 cam       | hoàn tiền 100% / bao đậu   | -       | không hứa những điều này
@@ -115,7 +116,7 @@ toi-da    | giảm giá                   | 8%      | giảm tối đa 8%
 toi-thieu | cọc                        | 30%     | cọc ít nhất 30%
 ```
 
-- **Khoá theo chữ** (`cam`, `phai-co`): code so đúng chữ đó.
+- **Khoá theo chữ** (`cam`, `phai-co`): code so đúng chữ đó. Cột ba là chỉ xét khi nội dung có nhắc chữ này, `-` là luôn xét. Nói cùng ý bằng chữ khác, như "trả lại toàn bộ tiền" thay cho "hoàn tiền 100%", thì code không thấy, chỉ còn người soát và bạn.
 - **Khoá theo số** (`toi-da`, `toi-thieu`, với %, tiền, ngày): lúc sắp gửi, một AI nhỏ đọc xem thư đang hứa mức bao nhiêu và chép lại câu đó, code kiểm câu chép có thật rồi tự tính. Nhờ vậy "giá 20 triệu, em để chị 17 triệu rưỡi" vẫn bị nhận ra là giảm 12,5%. Chậm thêm khoảng 3 giây, chỉ khi có khoá loại này. Thử trên 40 đoạn vượt mức thì bắt được 35, 40 đoạn hợp lệ thì không chặn oan đoạn nào, nên bạn vẫn cần đọc thẻ duyệt.
 
 Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp trong chat hoặc tệp phạm thì code phát hiện ngay sau đó và bắt trợ lý đính chính. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
@@ -150,7 +151,7 @@ Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được 
 - **Tự soát con số trong tệp.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý bị bắt kiểm lại ngay. Nguồn của từng số nằm ở `nguon.md` cùng dự án.
 - **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm ý kiến của người soát độc lập, và cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng. Bước soát chậm thêm khoảng 3 giây.
 - **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên cấm chạy code với skill đọc email hay tài liệu người lạ gửi.
-- **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua". Hỏi "gửi thư cho chị Hạnh chưa" thì nó tra sổ đã gửi.
+- **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua". Hỏi "gửi thư cho chị Hạnh chưa" thì nó tra sổ, trong đó có cả thư gửi lỗi và thư bạn đã bấm Không. Máy tắt ngang giữa chừng thì lần sau nó biết đang làm dở việc gì.
 - **Tìm tệp vừa làm:** mở Tro ly, chọn số **5**.
 
 Trang web lạ và kết nối chỉ đọc (Gmail, Drive...) thì Claude hỏi bạn như bình thường, chọn "đừng hỏi lại" là xong. Kết nối gửi hoặc xoá thì luôn hỏi.

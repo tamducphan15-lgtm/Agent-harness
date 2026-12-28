@@ -10,6 +10,12 @@ def cac_nhap():
     return sorted(p for p in CHO_DUYET.rglob("*") if p.is_file() and not p.is_symlink() and p.name != ".gitkeep" and not (p.parent == CHO_DUYET and p.name.startswith("chuyen"))) if CHO_DUYET.is_dir() else []
 
 
+def nho_anh(ma, ds):
+    """Nhớ đúng nội dung đã hiện trên thẻ này. Mỗi thẻ một ảnh: hai cửa sổ cùng xin duyệt thì bấm Có ở thẻ nào chỉ nhận nội dung thẻ đó."""
+    with khoa():
+        ghi_json(ANH_NHAP, dict([*doc_json(ANH_NHAP, {}).items(), (ma, dau(ds))][-20:]))
+
+
 def dau(ds):
     return {p.relative_to(CHO_DUYET).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in ds}
 
@@ -56,9 +62,12 @@ def mo_ta(ds):
         nha = AGENT.joinpath(*n)
         ten = ten_day_du(nha) if n and nha.is_dir() else "mọi việc" if not n else None
         chu = p.read_text(errors="replace") if str(o) == "luat-khoa" else chu_luu(p)
+        if len(chu) != len(lo := lo_an(chu)):
+            ra.append(f"⚠ {o.name} có ký tự ẩn, hiện ra dưới dạng {AN}")
+            chu = lo
         if str(o) == "luat-khoa":
             ra += [f"GỠ KHOÁ, từ giờ code không chặn điều này nữa: {x}" for x in dong_bo(chu)]
-            for o in ([x.strip().strip('"') for x in d.split("|")] for d in chu.splitlines() if d.strip() and not d.lstrip().startswith("#")):
+            for o in (cot_khoa(d) for d in chu.splitlines() if d.strip() and not d.lstrip().startswith("#")):
                 if han_so(o):
                     ra.append(f"KHOÁ BẰNG CODE: {' / '.join(han_so(o)[0])} {'tối đa' if o[0] == 'toi-da' else 'tối thiểu'} {o[2]}. Lý do: {o[3]}. AI đọc thư xem đang hứa mức bao nhiêu, code so với mức này, vượt thì không gửi được.")
                 elif len(o) == 4 and o[0] in ("cam", "phai-co"):
@@ -75,21 +84,24 @@ def mo_ta(ds):
                 goi = next((d[2:].strip() for d in chu.splitlines() if d.startswith("# ")), n[-1])
                 ra.append(f"VIỆC MỚI, sẽ đặt tên là \"{goi}\". Muốn tên khác thì bấm Không rồi nói tên bạn muốn.")
                 ten = goi
+                ra += [f"  {d.strip()}" for d in chu.splitlines() if d.strip() and not d.startswith("# ") and not d.strip().startswith("- ") and not dong_bo(d)]      # cả tệp được lưu, nên hiện đủ
             ra += [f"BỎ LUẬT CŨ của {ten}: {x}" for x in dong_bo(chu)] + [f"NHỚ cho {ten}: {x}" for x in luat]
         elif p.name == "SKILL.md":
             m = re.search(r"(?m)^description:\s*(.+)$", chu)
             ra.append(f"CÁCH LÀM \"{p.parent.name}\" cho {ten or n[-1]}: {m[1] if m else ''}" + (" (thay bản đang dùng)" if den.exists() else "") + "\n  Toàn bộ nội dung:\n" + "\n".join("  " + d for d in re.sub(r"\A---\n.*?\n---\n", "", chu, flags=re.S).strip().splitlines()))
         elif "_du-lieu" in o.parts:
-            ra.append(f"LƯU TÀI LIỆU {o.name} cho {ten or n[-1]}" + (", THAY bản đang dùng, bản cũ được cất" if den.exists() else "") + f"\n  {(g := ' '.join(chu.split()))[:400]}" + (f"... (còn {len(g) - 400} chữ cái nữa, muốn xem hết thì bấm Không rồi mở Tro ly, số 2)" if len(g) > 400 else ""))
+            ra.append(f"LƯU TÀI LIỆU {o.name} cho {ten or n[-1]}" + (", THAY bản đang dùng, bản cũ được cất" if den.exists() else "") + f"\n  {(g := ' '.join(chu.split()))[:400] or '⚠ code không đọc được chữ nào trong tệp này. Mở Tro ly, số 2 để xem trước khi lưu'}" + (f"... (còn {len(g) - 400} chữ cái nữa, muốn xem hết thì bấm Không rồi mở Tro ly, số 2)" if len(g) > 400 else ""))
         else:
             ra.append(f"THÊM TỆP {o}, nội dung:\n" + ("\n".join("  " + d for d in chu.splitlines()) or "  (code không đọc được tệp này, nên bấm Không rồi mở Tro ly, số 2 để xem)"))
     return "\n".join(ra)
 
 
-def ap_dung():
-    """Người dùng vừa bấm đồng ý. Trả về lời nhắn cho trợ lý."""
-    anh = doc_json(ANH_NHAP, {})
-    ANH_NHAP.unlink(missing_ok=True)
+def ap_dung(ma):
+    """Người dùng vừa bấm đồng ý ở thẻ này. Trả về lời nhắn cho trợ lý."""
+    with khoa():
+        tat = doc_json(ANH_NHAP, {})
+        anh = tat.pop(ma, {})
+        ghi_json(ANH_NHAP, tat)
     nay = dau(cac_nhap())
     dung = [k for k, v in anh.items() if nay.get(k) == v]
     if not dung:

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """sao-luu: chọn nơi sao lưu, sao lưu ngay, lấy lại từ một bản sao lưu."""
-import os, re, shutil, sys, zipfile
+import re, shutil, sys, zipfile, zlib
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from chung import *
-from sao_luu import MOC_SL, NOI, cac_ban, loi_noi, noi_luu, sao_luu
+from sao_luu import MOC_SL, NOI, TAM_LAY, cac_ban, doi_cho, loi_noi, noi_luu, sao_luu
 
 # Đồ của người dùng. Phần của khung thì giữ bản đang cài, không lấy lại bản cũ
 CUA_BAN = ("cong-viec/", "agent-logs/", "canh-giu/ban-cu/", "canh-giu/bo-thu/", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa")
@@ -52,27 +52,30 @@ def lay_lai():
     c = input("Gõ số bản muốn lấy lại, Enter để quay lại: ").strip()
     if not c.isdigit() or not 0 < int(c) <= len(ban[:20]):
         return
-    with zipfile.ZipFile(ban[int(c) - 1][1]) as z:
-        ten = [t for t in z.namelist() if t.startswith(CUA_BAN) and not t.startswith(CUA_KHUNG) and ".." not in Path(t).parts and not Path(t).is_absolute()]
-        if z.testzip() or not ten:
-            return print("Bản này bị hỏng, chọn bản khác.")
-        print(f"\nSẽ thay tài liệu, luật, dự án hiện tại bằng bản {ban[int(c) - 1][0]} ({len(ten)} tệp).\nBản hiện tại được cất ở canh-giu/ban-cu, không mất. Hãy đóng trợ lý trước.")
-        if input("Gõ chữ dong y để làm: ").strip().lower() not in ("dong y", "đồng ý"):
-            return print("Không đổi gì.")
-        cat = CANH / "ban-cu" / f"{bay_gio():%Y%m%d-%H%M%S}-truoc-khi-lay-lai"
-        for p in [q for q in AGENT.iterdir() if f"cong-viec/{q.name}" not in ("cong-viec/CLAUDE.md", "cong-viec/_cong-cu", "cong-viec/.claude")] + [CANH / "bang-phep-cua-toi", CANH / "luat-khoa"]:
-            if p.exists():
-                d = cat / p.relative_to(GOC)
-                d.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(p), str(d))
-        for t in ten:
-            z.extract(t, GOC)
-    for x in ("_du-an", "_du-lieu", "_skill", "_cho-duyet", "_tha-vao-day"):
-        (AGENT / x).mkdir(exist_ok=True)
-    (LOGS / "cay.json").unlink(missing_ok=True)          # cây vừa đổi là do người dùng muốn, đừng báo lỡ tay
-    tao_muc_luc(); noi_skill()
-    git("add", "-A"); git("commit", "-qm", f"Lấy lại từ bản sao lưu {ban[int(c) - 1][0]}")
-    print(f"Đã lấy lại {len(ten)} tệp. Mở trợ lý bằng số 1.")
+    try:
+        with zipfile.ZipFile(ban[int(c) - 1][1]) as z:
+            ten = [t for t in z.namelist() if t.startswith(CUA_BAN) and not t.startswith(CUA_KHUNG) and ".." not in Path(t).parts and not Path(t).is_absolute()]
+            if z.testzip() or not any(t.startswith("cong-viec/") for t in ten):
+                raise zipfile.BadZipFile
+            print(f"\nSẽ thay tài liệu, luật, dự án hiện tại bằng bản {ban[int(c) - 1][0]} ({len(ten)} tệp).\nBản hiện tại được cất ở canh-giu/ban-cu, không mất. Sổ đã gửi gì thì giữ cả cũ lẫn mới. Hãy đóng trợ lý trước.")
+            if input("Gõ chữ dong y để làm: ").strip().lower() not in ("dong y", "đồng ý"):
+                return print("Không đổi gì.")
+            shutil.rmtree(TAM_LAY, ignore_errors=True)
+            for x in ("_du-an", "_du-lieu", "_skill", "_cho-duyet", "_tha-vao-day"):          # bản cũ không có thì cây mới cũng phải trống chỗ đó
+                (TAM_LAY / "cong-viec" / x).mkdir(parents=True)
+            for t in ten:
+                z.extract(t, TAM_LAY)
+    except (OSError, zipfile.BadZipFile, zlib.error) as e:
+        shutil.rmtree(TAM_LAY, ignore_errors=True)
+        return print("Bản này bị hỏng, chưa đổi gì. Chọn bản khác." if not isinstance(e, OSError) else f"Không làm được, chưa đổi gì: {e}")
+    # Thứ đang có mà bản sao lưu không có cũng phải cất đi, để cây giống hệt bản đó
+    cat = f"{bay_gio():%Y%m%d-%H%M%S}-truoc-khi-lay-lai"
+    with khoa():
+        (TAM_LAY / "bo").write_text("\n".join(p.relative_to(GOC).as_posix() for p in [*AGENT.iterdir(), CANH / "bang-phep-cua-toi", CANH / "luat-khoa"]
+                                              if p.exists() and p.relative_to(GOC).as_posix() not in ("cong-viec/CLAUDE.md", "cong-viec/_cong-cu", "cong-viec/.claude") and not (TAM_LAY / p.relative_to(GOC)).exists()))
+        (TAM_LAY / "du").write_text(cat)
+        doi_cho()
+    print(f"Đã lấy lại {len(ten)} tệp của bản {ban[int(c) - 1][0]}. Mở trợ lý bằng số 1.")
 
 
 if __name__ == "__main__":

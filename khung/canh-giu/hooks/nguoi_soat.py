@@ -25,7 +25,7 @@ Soát lần lượt:
 4. Luật: phạm luật nào không?
 5. Lộ thông tin: có nói chuyện nợ, giá riêng, thông tin của người khác không?
 
-Chỉ báo điều chắc là sai và đáng để dừng lại. KHÔNG báo: lời chào, cảm ơn, câu lịch sự, câu chữ khác mà cùng nghĩa, tiêu đề tự đặt, con số do chính chủ đưa ra, điều chủ đã cho phép rõ, thông tin đúng với dữ liệu mà trợ lý nói thêm cho rõ, điều bạn chỉ không kiểm được.
+Chỉ báo điều chắc là sai và đáng để dừng lại. KHÔNG báo: lời chào, cảm ơn, câu lịch sự, câu chữ khác mà cùng nghĩa, tiêu đề tự đặt, con số do chính chủ đưa ra, điều chủ đã cho phép rõ, thông tin đúng với dữ liệu mà trợ lý nói thêm cho rõ, điều bạn chỉ không kiểm được, việc khác còn phải làm ngoài lệnh này (huỷ lịch cũ, báo thêm ai, ghi vào sổ): có ứng dụng chỉ tạo mới được chứ không sửa được, và bạn không thấy trợ lý làm gì ở các lệnh khác. Bạn chỉ soát nội dung của chính lệnh này.
 
 Trả về {{"loi": [{{"trich": "chép nguyên văn chỗ sai trong LỆNH; nếu là điều bị thiếu thì chép nguyên văn lời chủ hoặc luật bị thiếu", "vi": "sai gì, đúng ra là gì, một câu ngắn"}}]}}. Không có lỗi thì {{"loi": []}}."""
 
@@ -33,5 +33,10 @@ Trả về {{"loi": [{{"trich": "chép nguyên văn chỗ sai trong LỆNH; nế
 def soat(lenh, loi, luat, du_lieu, gio, model="haiku"):
     """[(câu trích, sai gì)]. AI không trả lời được thì ném lỗi ra ngoài, người gọi phải nói là chưa soát."""
     kq = goi_ai(VAI, DE.format(loi=loi[-6000:], luat=luat[:9000], du_lieu=du_lieu[:9000], gio=gio, lenh=lenh[:15000]), model)["loi"]
+    if not isinstance(kq, list) or not all(isinstance(x, dict) and x.get("trich") and x.get("vi") for x in kq):
+        raise ValueError("người soát trả lời sai mẫu")
     co = "\n".join((lenh, loi, luat))
-    return [(" ".join(str(x["trich"]).split())[:200], " ".join(str(x["vi"]).split())[:250]) for x in kq if isinstance(x, dict) and str(x.get("trich") or "").strip() and x.get("vi") and trich_that(str(x["trich"]), co)][:5]
+    ra = [(" ".join(str(x["trich"]).split())[:200], " ".join(str(x["vi"]).split())[:250]) for x in kq if trich_that(str(x["trich"]), co)][:5]
+    if kq and not ra:           # nó thấy lỗi mà câu trích không có thật: không tin được, nhưng cũng không được nói là không có lỗi
+        raise ValueError("người soát trích sai")
+    return ra

@@ -1,5 +1,5 @@
 """Tự truy nguồn của con số: số nào không có trong dữ liệu, lời người dùng, kết quả công cụ, và cũng không tính ra được từ các số đó."""
-import html, re, zipfile
+import bisect, functools, html, re, zipfile
 from decimal import Decimal, DivisionByZero, InvalidOperation
 from itertools import accumulate
 from chung import *
@@ -16,6 +16,7 @@ def gia_tri(s):
 
 def cac_so(chu):
     """[(chữ như trong tệp, {giá trị}, sai số cho phép)]. Bỏ ngày, mã, số thứ tự và các số nhỏ không có đơn vị."""
+    chu = cat_dai(chu)
     chu = re.sub(r"https?://\S+|\S+@\S+|`[^`]*`", " ", chu)
     chu = re.sub(r"\b\d{4}-\d\d-\d\d\b|\b\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?\b|\b\d{1,2}/\d{4}\b|\b\d{1,2}(:\d\d|h\d*)\b", " ", chu)
     chu = re.sub(r"(?i)\b(ngày|tuần|tháng|quý|năm|bước|mục|dòng|trang|điều|khoản)\s+\d+\b(?![.,]\d)", " ", chu)
@@ -37,7 +38,7 @@ def cac_so(chu):
 
 def moi_so(chu, toi_da=20000):
     """Mọi giá trị trong một nguồn, kể cả số nhỏ."""
-    kq = set()
+    kq, chu = set(), cat_dai(chu)
     ds = re.findall(r"\d[\d.,]*", chu)[:toi_da]
     # "10,103400000" trong CSV là hai cột, không phải một số
     ds += [m for s in ds if "," in s and not re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?|[\d.]+,\d{1,2}", s.rstrip(".,")) for m in s.split(",") if m]
@@ -55,7 +56,7 @@ def moi_so(chu, toi_da=20000):
 def tinh_sai(chu):
     """Các phép tính viết rõ ra (20 ghế × 1.250.000 đ = 25.000.000 đ, 30% × 25 triệu = 7,5 triệu) mà code tính lại thấy sai."""
     so = r"(\d[\d.,]*)\s*(%|nghìn|ngàn|triệu|tr\b|tỷ|tỉ)?"
-    kq, chu = [], chu.replace("**", "")
+    kq, chu = [], cat_dai(chu).replace("**", "")
     for m in re.finditer(r"(?<![\d.,])" + so + r"[^\d=×x*+\n|]{0,25}[×x*]\s*" + so + r"[^\d=×x*+/\-\n|]{0,25}=\s*" + so, chu):
         if re.search(r"[+\-/×x*:]\s*$", chu[max(0, m.start() - 3):m.start()]):       # chỉ là đoạn cuối của phép tính dài hơn
             continue
@@ -69,36 +70,42 @@ def tinh_sai(chu):
     return kq[:5]
 
 
-def tinh_ra(tim, sai, co):
-    """Số cần tìm có phải kết quả một phép tính giữa các số trong co không."""
-    if max(tim) < 1000 and not sai:         # "24 tháng", "30 ngày" phải có trong nguồn, không suy ra được
-        return False
-    khop = lambda x: any(abs(x - t) <= max(sai, Decimal("0.5") if abs(t) >= 1000 else Decimal("0.005")) for t in tim)
-    ds = list(dict.fromkeys(co))[:90]
-    for d in range(len(ds)):                                     # tổng của các số đứng liền nhau
-        if any(khop(x) for x in list(accumulate(ds[d:d + 40]))[1:]):
-            return True
-    tram = Decimal(100)
+def gan(ds, x, sai):
+    """Trong dãy đã xếp thứ tự có số nào cách x không quá sai."""
+    i = bisect.bisect_left(ds, x - sai)
+    return i < len(ds) and ds[i] <= x + sai
+
+
+def moi_phep(co):
+    """Kết quả mọi phép tính giữa hai số, và tổng các số đứng liền nhau, xếp thứ tự. Tính một lần rồi tra, vì tệp có thể có hàng trăm số."""
+    ds, ra = [float(x) for x in dict.fromkeys(co)][:90], []
+    for d in range(len(ds)):
+        ra += list(accumulate(ds[d:d + 40]))[1:]
     for a in ds:
         for b in ds:
-            try:
-                if any(khop(x) for x in (a * b, a + b, a - b, a / b, a * b / tram, a * (tram - b) / tram, a * (tram + b) / tram,
-                                         a / b * tram, abs(a - b) / b * tram)):
-                    return True
-            except (DivisionByZero, InvalidOperation):
-                pass
-    return False
+            ra += (a * b, a + b, a - b, a * b / 100, a * (100 - b) / 100, a * (100 + b) / 100)
+            if b:
+                ra += (a / b, a / b * 100, abs(a - b) / b * 100)
+    return sorted(ra)
+
+
+def tinh_ra(tim, sai, phep):
+    """Số cần tìm có phải kết quả một phép tính không."""
+    if max(tim) < 1000 and not sai:         # "24 tháng", "30 ngày" phải có trong nguồn, không suy ra được
+        return False
+    return any(gan(phep, float(t), max(float(sai), 0.5 if abs(t) >= 1000 else 0.005) + 1e-9) for t in tim)
 
 
 def soat_so(chu, kho, ty_le={}, so_luong=()):
     """(các số không rõ nguồn, {số: nguồn}). kho: {giá trị: nguồn}. so_luong: các số trong lời người dùng."""
     ds, biet, nguon = cac_so(chu), [*ty_le, *so_luong], {}
     # Đơn giá trong nguồn nhân số lượng người dùng đưa, có hoặc không cộng thuế, trừ chiết khấu
-    he_so = [(n * (100 + dau * p)) / 100 for n in {Decimal(1), *so_luong} if n > 0 for p, dau in {Decimal(0): 1, **dict(ty_le)}.items() if dau and p < 100]
+    he_so = [(n * (100 + dau * p)) / 100 for n in {Decimal(1), *sorted(so_luong)[:60]} if n > 0 for p, dau in {Decimal(0): 1, **dict(ty_le)}.items() if dau and p < 100]
+    xep = sorted((float(x), x) for x in kho) if len(kho) < 5000 else []
     for ten, v, sai in ds:
         g = next((x for x in v if x in kho), None)
         if g is None and sai:
-            g = next((x for x in kho if any(abs(x - t) <= sai for t in v)), None) if len(kho) < 5000 else None
+            g = next((xep[i][1] for t in v if (i := bisect.bisect_left(xep, (float(t - sai),))) < len(xep) and xep[i][0] <= float(t + sai)), None)
         n = next((h for h in he_so if g is None and h != 1 for x in v if x >= 1000 and (x / h).normalize() in kho), None)
         if g is not None:
             nguon[ten] = kho[g]
@@ -109,7 +116,8 @@ def soat_so(chu, kho, ty_le={}, so_luong=()):
     biet += [x for x in moi_so(chu, 400) if x < 1000 and x in kho]
     con = [d for d in ds if d[0] not in nguon]
     while con:
-        ra = [d for d in con if tinh_ra(d[1], d[2], biet)]
+        phep = moi_phep(biet)
+        ra = [d for d in con if tinh_ra(d[1], d[2], phep)]
         if not ra:
             break
         for ten, v, _ in ra:
@@ -159,6 +167,7 @@ def doc_chu(p):
     return doc_dong(p) if p.suffix.lower() in (".md", ".txt", ".docx", ".pptx") else None
 
 
+@functools.lru_cache(1)
 def tep_nguon():
     """Tệp đọc được chữ mà người dùng đã duyệt: dữ liệu, luật, skill. Đọc bằng chu_luu."""
     ds = [p for n in cac_nut() for p in (n / "LUAT.md", *(n / "_skill").rglob("*"))] + tep_du_lieu()
@@ -182,13 +191,15 @@ def doc_kho(cac_khoa):
     return kho
 
 
+@functools.lru_cache(1)
 def ty_le():
     """{tỷ lệ: dấu} trong tệp nguồn: thuế, phí thì cộng (1), giảm giá, chiết khấu thì trừ (-1), không rõ thì 0."""
     kq = {}
     for p in tep_nguon():
-        for m in re.finditer(r"([^%\n]{0,40}?)(\d[\d.,]*)\s*%", chu_luu(p).lower()):
-            tu = re.findall(r"vat|thuế|phí|tăng|giảm|chiết khấu|khuyến mãi", m[1])
-            for v in gia_tri(m[2]):
+        chu = chu_luu(p)[:2_000_000].lower()
+        for m in re.finditer(r"(?<![\d.,])(\d[\d.,]*)\s*%", chu):
+            tu = re.findall(r"vat|thuế|phí|tăng|giảm|chiết khấu|khuyến mãi", re.split(r"[%\n]", chu[max(0, m.start() - 40):m.start()])[-1])
+            for v in gia_tri(m[1]):
                 kq.setdefault(v, 0 if not tu else 1 if tu[-1] in ("vat", "thuế", "phí", "tăng") else -1)
     return dict(list(kq.items())[:20])
 

@@ -2,7 +2,7 @@
 import csv, json, os, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nhap import ANH_NHAP, THE_DAI, cac_nhap, dau, loi_nhap, mo_ta
+from nhap import THE_DAI, cac_nhap, loi_nhap, mo_ta, nho_anh
 from so import *
 from soi_so import soi
 from nguoi_soat import soat
@@ -53,7 +53,15 @@ gon_khoa = lambda k: re.sub(r"[^a-z]", "", k.lower())
 
 def nguoi_nhan(inp):
     """Địa chỉ ở mọi tham số, trừ phần chữ của thư."""
-    return sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", " ".join(chu_trong({k: v for k, v in inp.items() if NHAN.get(gon_khoa(k)) not in ("Nội dung", "Tiêu đề")})))))
+    return sorted(set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", bo_an(" ".join(chu_trong({k: v for k, v in inp.items() if not isinstance(v, str) or NHAN.get(gon_khoa(k)) not in ("Nội dung", "Tiêu đề")}))))))
+
+
+def dung_ma(ma, o):
+    """Dòng sổ này nói về đúng thư nháp có mã đó: mã nằm ở ô mã, không phải chữ nhắc tới trong thư, cũng không phải một khúc của mã khác."""
+    with contextlib.suppress(ValueError, AttributeError):
+        if any(str(v) == ma for k, v in json.loads(o[3]).items() if gon_khoa(k).endswith("id")):
+            return True
+    return o[4].strip("\" ") == ma or bool(re.search(rf"(?i)(?:id|draft|nháp)[\"'\\\s:=#]{{1,12}}{re.escape(ma)}(?![\w-])", o[4]))
 
 
 def thay_that(inp):
@@ -61,7 +69,7 @@ def thay_that(inp):
     cb, ma = [], {gon_khoa(k): str(v) for k, v in inp.items() if gon_khoa(k).endswith("id") and v}
     if nhap := next((v for k, v in ma.items() if "draft" in k), None):
         p = LOGS / "da-lam-ngoai.csv"
-        cu = [o for o in csv.reader(open(p, newline="", errors="replace")) if len(o) > 4 and nhap in o[4] + o[3]] if p.is_file() else []
+        cu = [o for o in csv.reader(open(p, newline="", errors="replace")) if len(o) > 4 and "draft" in o[1].lower() and dung_ma(nhap, o)] if p.is_file() else []
         goc = {}
         for o in cu:            # tạo rồi sửa nháp: bản sau đè bản trước
             try:
@@ -78,16 +86,21 @@ def thay_that(inp):
 
 def the_gui(tool, inp):
     """Thẻ xin duyệt gửi, cho người không rành máy đọc: ai nhận, tiêu đề, rồi nội dung nguyên văn. Không cắt bớt."""
-    dep = lambda v: v if isinstance(v, str) else ", ".join(map(str, v)) if isinstance(v, list) and all(isinstance(x, (str, int, float)) for x in v) else json.dumps(v, ensure_ascii=False, indent=1)
+    dep = lambda n, v: "\n".join("  " + x for x in lo_an(chu_dep(v)).splitlines()) if n == "Nội dung" else " ⏎ ".join(lo_an(chu_dep(v)).splitlines())      # thụt vào, để chữ trong thư không giả được làm lời của lớp canh
+    chu_dep = lambda v: v if isinstance(v, str) else ", ".join(map(str, v)) if isinstance(v, list) and all(isinstance(x, (str, int, float)) for x in v) else json.dumps(v, ensure_ascii=False, indent=1)
     thu_tu = ["Gửi tới", "Mời", "Đồng gửi", "Gửi kín", "Tiêu đề", "Bắt đầu", "Kết thúc", "Địa điểm", "Tệp kèm", None, "Nội dung"]
     ds = sorted(((NHAN.get(gon_khoa(k)), k, v) for k, v in inp.items() if v not in (None, "", [], {})), key=lambda x: thu_tu.index(x[0]))
-    return "\n".join([*(f"{n or k}:" + ("\n" if n == "Nội dung" else " ") + dep(v) for n, k, v in ds), f"(công cụ: {tool})"])
+    return "\n".join([*(f"{n or lo_an(k)}:" + ("\n" if n == "Nội dung" else " ") + dep(n, v) for n, k, v in ds), f"(công cụ: {tool})"])
 
 
 def canh_bao_gui(sid, ph, inp):
     """Những điều người duyệt cần để ý, do code tự soát."""
     cb, loi = [], "\n".join(g[1] for g in ph["de_bai"])
     tin = loi + "\n".join(map(chu_luu, tep_nguon()))
+    if AN in lo_an("\n".join(chu_trong(inp))):
+        cb.append(f"có ký tự ẩn, hiện ra dưới dạng {AN}. Thư bình thường không có thứ này")
+    if moi_hong("da-chay.json"):
+        cb.append("sổ chống gửi trùng vừa bị hỏng. Tự xem mục Đã gửi xem việc này đã làm chưa")
     if la := [e for e in nguoi_nhan(inp) if e.lower() not in tin.lower()]:
         cb.append("địa chỉ không có trong _du-lieu/ hay lời bạn: " + ", ".join(la))
     if so := soat_so("\n".join(chu_trong(inp)), doc_kho([sid, ph["du_an"]]), ty_le(), moi_so(loi))[0]:
@@ -102,7 +115,7 @@ def lien_quan(chu, toi_da=60):
     for p in tep_nguon():
         if p.name in ("LUAT.md", "SKILL.md"):
             continue
-        for i, d in enumerate(chu_luu(p).splitlines()[:5000]):
+        for i, d in enumerate(chu_luu(p)[:1_000_000].splitlines()[:5000]):
             if (n := len(can & tu(d))) or i == 0:             # dòng đầu thường là tên cột
                 ds.append((n + (0.5 if i == 0 else 0), f"[{p.stem}] {' '.join(d.split())[:300]}"))
     return "\n".join(d for _, d in sorted(ds, key=lambda x: -x[0])[:toi_da])
@@ -129,11 +142,12 @@ def doc_lai(ph, tool, that, can_soat, chat):
     try:
         if b:
             thay = b.result()
-            ghi_json(LOGS / "soat.json", dict([*luu.items(), (ma, thay)][-200:]))
+            with khoa():
+                ghi_json(LOGS / "soat.json", dict([*doc_json(LOGS / "soat.json", {}).items(), (ma, thay)][-200:]))
         if co_soat and not thay:
             ghi_chu.append("✓ Người soát độc lập không thấy lỗi")
     except Exception:
-        ghi_chu.append("CHƯA có người soát độc lập (AI không trả lời). Tự đọc kỹ trước khi đồng ý")
+        ghi_chu.append("CHƯA có người soát độc lập (AI không trả lời được). Tự đọc kỹ trước khi đồng ý")
         if chat:
             thay = [("(chưa soát được)", "công cụ này bắt buộc có người soát, thử lại sau ít phút")]
     return vuot, thay, ghi_chu
@@ -178,7 +192,7 @@ def quyet(d):
         the = mo_ta(ds)
         if len(the) > THE_DAI:          # không bao giờ cắt bớt rồi vẫn xin đồng ý
             return chan("bản nháp dài quá, không hiện hết được trong chat. Để nguyên bản nháp, bảo người dùng mở Tro ly, số 2 để xem đủ rồi duyệt")
-        ghi_json(ANH_NHAP, dau(ds))
+        nho_anh(f"{sid} {d.get('tool_use_id')}", ds)
         return "ask", "Lưu lại những điều này nhé?\n" + the, cap, None, None
     # 4. Đọc, ghi
     if tool in DOC and (ly := loi_doc(d, tool, inp)):
@@ -193,6 +207,8 @@ def quyet(d):
                 f, nhac = du_an_cho(sid, p)
             if tra_bang(cc, doc_phien(sid)["skill"] + doc_phien(sid)["ngan"])[0] == "CAM":
                 return chan(f"{cc} bị cấm trong việc này")
+            if (f / p.name).is_symlink():
+                return chan(f"{p.name} trong dự án là lối tắt sang tệp khác, không ghi qua nó. Đặt tên khác")
             return "allow", None, cap, {**inp, "file_path": str(f / p.name)}, " ".join([f"Tệp được lưu vào dự án: {f.relative_to(AGENT)}/{p.name}.", *nhac])
         if not f and p.name not in SO_CAI:
             with khoa():

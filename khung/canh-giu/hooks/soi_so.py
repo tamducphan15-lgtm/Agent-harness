@@ -31,6 +31,8 @@ def hoi(chu, han, model="haiku"):
 def soi(chu, ds, hoi=hoi):
     """ds: [(tên giới hạn, tối đa?, mức, đơn vị "%", "đ", "ngày")]. Trả về [(câu trích, mức code tính ra, tên giới hạn)] các chỗ vượt."""
     muc, thu, ra, cong, nen = hoi(chu, [f"{t}: {'tối đa' if td else 'tối thiểu'} {g:g}{ {'%': '%', 'đ': ' đồng'}.get(dv, ' ' + dv)}" for t, td, g, dv in ds]), chu, [], {}, {}
+    if not isinstance(muc, list) or not all(isinstance(m, dict) for m in muc):
+        raise ValueError("AI trả lời sai mẫu")
     so = lambda x: float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
     for m in muc:
         i, trich = re.sub(r"\D", "", str(m.get("han"))), str(m.get("trich") or "")

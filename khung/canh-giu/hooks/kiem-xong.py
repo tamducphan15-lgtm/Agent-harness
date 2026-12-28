@@ -1,5 +1,5 @@
 """Stop. Tự truy nguồn các con số và kiểm tệp được nhắc tới có thật. Nhắc agent tối đa một lần mỗi lượt, còn lại báo người dùng."""
-import contextlib, json, os, re, sys, zipfile
+import contextlib, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
 from giu_cay import nhan_du_an
@@ -38,7 +38,7 @@ def kiem(sid, ph, f, cuoi):
     for p in tep_moi(ph, f):
         try:
             chu = doc_chu(p)
-        except (zipfile.BadZipFile, KeyError):
+        except Exception:
             vd.append(f"{p.name} hỏng, không mở được")
             continue
         vd += [f"{p.name} phạm luật: {x}" for x in soat_luat(chu or "")] + [f"{p.name} tính sai: {x}" for x in tinh_sai(chu or "")]
@@ -78,7 +78,7 @@ def main():
             return
         cuoi = d.get("last_assistant_message") or ""
         ph["tra_loi"] = " ".join(che(cuoi).split())[-700:]        # để tiếp tân hiểu câu nối tiếp ở lượt sau
-        ph["noi_truoc"] = che(cuoi)[-3000:]
+        ph["noi_truoc"], ph["dang_do"] = che(cuoi)[-3000:], None
         ghi_json(tep_phien(sid), ph)
         ghi_khong_duyet(sid)
         ph = doc_phien(sid)
