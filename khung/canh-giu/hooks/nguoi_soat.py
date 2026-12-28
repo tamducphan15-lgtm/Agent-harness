@@ -52,7 +52,7 @@ VIỆC ĐÃ LÀM RA NGOÀI (code ghi, đúng sự thật)
 
 BÂY GIỜ LÀ {gio}
 
-CÂU TRẢ LỜI SẮP HIỆN CHO NGƯỜI CHỦ
+CÂU TRẢ LỜI SẮP HIỆN CHO NGƯỜI CHỦ{giua}
 {tl}
 
 Soát lần lượt:
@@ -67,9 +67,13 @@ Chỉ báo điều chắc là sai, và người chủ tin theo thì hỏng việ
 Trả về {{"loi": [{{"trich": "chép nguyên văn chỗ sai trong CÂU TRẢ LỜI", "vi": "sai gì, đúng ra là gì, theo nguồn nào, một câu ngắn"}}]}}. Không có lỗi thì {{"loi": []}}."""
 
 
-def soat_tra_loi(tl, loi, truoc, luat, nguon, du_lieu, so, gio, model="sonnet", giay=20):
+GIUA = (" (rất có thể chỉ là câu nói giữa chừng, trợ lý còn đang làm tiếp: việc chưa làm, chưa trả lời, chưa cảnh báo thì KHÔNG phải lỗi, "
+        "chỉ báo con số, sự kiện, tên, phép tính đã nói ra mà sai)")
+
+
+def soat_tra_loi(tl, loi, truoc, luat, nguon, du_lieu, so, gio, model="sonnet", giay=20, giua=False):
     """[(câu trích, sai gì)] trong câu trả lời sắp hiện. Như soat: AI không trả lời được thì ném lỗi ra ngoài."""
-    kq = goi_ai(VAI_TL, DE_TL.format(tl=tl[:9000], loi=loi[-4000:], truoc=truoc[-4500:] or "(không có)", luat=luat[:7000], nguon=nguon[-14000:], du_lieu=du_lieu[:7000], so=so[:2500], gio=gio), model, giay)["loi"]
+    kq = goi_ai(VAI_TL, DE_TL.format(tl=tl[:9000], loi=loi[-4000:], truoc=truoc[-4500:] or "(không có)", luat=luat[:7000], nguon=nguon[-14000:], du_lieu=du_lieu[:7000], so=so[:2500], gio=gio, giua=GIUA if giua else ""), model, giay)["loi"]
     return _loc(kq, tl)
 
 

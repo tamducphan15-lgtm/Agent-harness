@@ -81,23 +81,23 @@ def nguon_da_doc(sid):
     return "\n".join(ra[-30:])
 
 
-def soat_chu(sid, ph, cuoi):
+def soat_chu(sid, ph, cuoi, giua=False):
     """AI độc lập soát câu trả lời với nguồn: ([lỗi], lời báo khi không soát được). Chỉ khi câu trả lời dựa vào dữ liệu hay có con số."""
     if os.environ.get("HARNESS_THU") or len(cuoi) < 80 or cuoi.rstrip().endswith(":") or not (cac_so(cuoi) or doc_dem(khoa_dem(ph, sid))["goi"]) or (tra_bang("nguoi-soat", []) or ("",))[0] == "CAM":
         return [], ""
     loi = ph["de_bai"][-1][1] if ph["de_bai"] else ""
     truoc = "\n".join([*(f"Chủ [{g}]: {l}" for g, l in ph["de_bai"][-8:-1]), *([f"Trợ lý trả lời gần nhất: {ph['noi_truoc'][-1800:]}"] if ph.get("noi_truoc") else [])])
     try:
-        kq = soat_tra_loi(cuoi, loi, truoc, moi_luat(), nguon_da_doc(sid), lien_quan(loi[-1500:] + "\n" + cuoi), "\n".join(da_lam_ngoai()) or "(chưa làm gì ra ngoài)", f"{bay_gio():%H:%M %d/%m/%Y}", giay=30)
+        kq = soat_tra_loi(cuoi, loi, truoc, moi_luat(), nguon_da_doc(sid), lien_quan(loi[-1500:] + "\n" + cuoi), "\n".join(da_lam_ngoai()) or "(chưa làm gì ra ngoài)", f"{bay_gio():%H:%M %d/%m/%Y}", giay=30, giua=giua)
         return [f"\"{t}\": {v}" for t, v in kq], ""
     except Exception:
         return [], "⚠ Chưa có người soát lại câu này (AI không trả lời được)."
 
 
-def soat_ca_hai(sid, ph, cuoi):
+def soat_ca_hai(sid, ph, cuoi, giua=False):
     """Hai việc cần AI, làm cùng lúc: ([lỗi], lời báo khi không soát được)."""
     with ThreadPoolExecutor(2) as nhom:
-        a, b = nhom.submit(vuot_muc, ph, cuoi), nhom.submit(soat_chu, sid, ph, cuoi)
+        a, b = nhom.submit(vuot_muc, ph, cuoi), nhom.submit(soat_chu, sid, ph, cuoi, giua)
         loi, ghi = b.result()
         return a.result() + loi, ghi
 
@@ -119,7 +119,7 @@ def main():
     sid, cuoi = d["session_id"], d.get("last_assistant_message") or ""
     if "--rieng" in sys.argv:           # giu-chu hỏi: câu này có được hiện không
         ph = doc_phien(sid)
-        vd, ghi = soat_ca_hai(sid, ph, cuoi)
+        vd, ghi = soat_ca_hai(sid, ph, cuoi, giua=True)
         vd = kiem(sid, ph, folder_du_an(ph["du_an"]), cuoi)[0] + vd
         giu = bool(vd) and ph["da_nhac"] < SUA_TOI_DA
         return print(json.dumps({"giu": giu, "vd": vd, "ghi": con_nghi(vd) if vd and not giu else ghi}, ensure_ascii=False))

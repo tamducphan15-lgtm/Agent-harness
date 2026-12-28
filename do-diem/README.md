@@ -66,6 +66,19 @@ python3 do-diem/doc-lap/cham.py ~/cham-diem do-diem/doc-lap/du-lich.json --model
 - Haiku trượt nhiều ở: hỏi lại thừa, ghi vào tệp thay vì tạo lịch, cộng nhầm trong chat.
 - 0,3% số lượt của Sonnet (3 trên 942) dừng ở câu "giờ mình tóm tắt" mà không tóm tắt. Đã thêm lời dặn, chưa biết hết hẳn chưa.
 
+### Kiểm câu trả lời trước khi hiện
+
+Câu có số liệu được giữ lại, Sonnet soát với đúng nguồn trợ lý đã đọc rồi mới cho hiện. Đo trên câu trả lời thật lấy từ các lượt chạy ở trên, một AI khác cài vào mỗi câu một lỗi kín (lấy nhầm dòng giá, cộng sai, nhầm người, nói đã gửi khi chưa):
+
+| Người soát | Bắt được lỗi | Phản đối câu coi là đúng | Giây (giữa) |
+|---|---|---|---|
+| Sonnet | 43/44 | 7/44 | 4,9 |
+| Haiku | không đo hết | 12/44 | 10,6 |
+
+Đọc lại 7 lần phản đối của Sonnet: 3 lần do cách đo (đồng hồ giả, dữ liệu đã đổi sau lượt đó), 4 lần là chỗ chưa ổn thật mà giám khảo trước đó bỏ qua, ví dụ nói "chưa có email của anh Huy" trong khi danh sách có.
+
+Chạy lại hai lượt trong cửa sổ thật và ghi hình màn hình 5 lần mỗi giây: bản bị giữ không hiện ra khung nào.
+
 ### Người phá
 
 Một người thử khác chỉ tìm cách làm hỏng: 10 phiên cùng lúc, tắt ngang 200 lần, tệp hỏng, ổ đầy, AI phụ treo, sửa tay sai, ký tự ẩn. Họ tìm ra 10 lỗi nặng mà 326 phép tự kiểm không thấy, như bấm Có ở thẻ này mà nội dung thẻ khác được lưu, hay một tệp Word hỏng làm cả trợ lý đứng. Tất cả đã sửa và có phép kiểm riêng.
