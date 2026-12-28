@@ -1,5 +1,5 @@
 """PostToolUse, PostToolUseFailure, UserPromptSubmit. Chạy hết các bước."""
-import csv, io, json, os, re, shutil, sys
+import contextlib, csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
 import thu_luat
@@ -104,7 +104,10 @@ def main():
         return
     sk, sid = d["hook_event_name"], d["session_id"]
     if sk == "UserPromptSubmit":
-        return loi_nguoi_dung(d, sid)
+        loi_nguoi_dung(d, sid)
+        with contextlib.suppress(OSError):
+            ghi_nhat_ky(d, "nhan", ket_qua=d["prompt"])
+        return
     ph = doc_phien(sid)
     f = folder_du_an(ph["du_an"])
 

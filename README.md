@@ -118,7 +118,7 @@ toi-thieu | cọc                        | 30%     | cọc ít nhất 30%
 - **Khoá theo chữ** (`cam`, `phai-co`): code so đúng chữ đó.
 - **Khoá theo số** (`toi-da`, `toi-thieu`, với %, tiền, ngày): lúc sắp gửi, một AI nhỏ đọc xem thư đang hứa mức bao nhiêu và chép lại câu đó, code kiểm câu chép có thật rồi tự tính. Nhờ vậy "giá 20 triệu, em để chị 17 triệu rưỡi" vẫn bị nhận ra là giảm 12,5%. Chậm thêm khoảng 3 giây, chỉ khi có khoá loại này. Thử trên 40 đoạn vượt mức thì bắt được 35, 40 đoạn hợp lệ thì không chặn oan đoạn nào, nên bạn vẫn cần đọc thẻ duyệt.
 
-Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp hoặc tệp phạm thì trợ lý phải sửa trước khi đưa bạn. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
+Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp trong chat hoặc tệp phạm thì code phát hiện ngay sau đó và bắt trợ lý đính chính. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
 
 ## Luật nào cũng thử được
 
@@ -147,7 +147,7 @@ Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được 
 
 - **Trả lời như Claude bình thường.** Hỏi gì đáp nấy. Dự án chỉ được mở khi có tệp cần lưu.
 - **Đưa tệp cho trợ lý:** kéo thả tệp vào cửa sổ hoặc dán đường dẫn, tệp được chép vào dự án. Tài liệu dùng lâu dài (bảng giá, chính sách) thì bỏ vào `_du-lieu`.
-- **Tự soát con số trong tệp.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi đưa bạn. Nguồn của từng số nằm ở `nguon.md` cùng dự án.
+- **Tự soát con số trong tệp.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý bị bắt kiểm lại ngay. Nguồn của từng số nằm ở `nguon.md` cùng dự án.
 - **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm ý kiến của người soát độc lập, và cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng. Bước soát chậm thêm khoảng 3 giây.
 - **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên cấm chạy code với skill đọc email hay tài liệu người lạ gửi.
 - **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua". Hỏi "gửi thư cho chị Hạnh chưa" thì nó tra sổ đã gửi.
@@ -179,6 +179,8 @@ Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn q
 | Làm tiếp việc cũ thì không mất phần vừa sửa | Quên mở lại dự án thì code mở giúp |
 | Tài liệu trùng hoặc cũ | Giống hệt nhau hay ghi hạn đã qua thì code hỏi bạn. Chỉ na ná thì AI đọc xem có đáng hỏi không |
 | Lớp canh phải đang bật | Mở bằng số **1** là kiểm lại, tắt thì bật lại, hỏng thì không cho mở |
+
+**Đợi trợ lý dừng hẳn rồi hãy chép câu trả lời đi dùng.** Thứ gửi ra ngoài thì được kiểm trước. Còn chữ trong chat thì bạn thấy ngay lúc nó viết ra, code chỉ kiểm được liền sau đó. Có chỗ sai thì trợ lý viết bản đính chính ở dưới.
 
 Còn trông hẳn vào AI: giọng văn, cách ứng xử, con số nó nói lúc trò chuyện, và nhận ra luật mới trái luật cũ. Mở thẳng bằng app Claude desktop thì không có bước kiểm lớp canh, nên thỉnh thoảng mở bằng số **1**.
 

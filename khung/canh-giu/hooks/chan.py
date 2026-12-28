@@ -282,8 +282,12 @@ def main():
             pass            # không ghi được nhật ký thì vẫn chặn
     if q == "ask":          # ghi ngay lúc hỏi: người dùng bấm Không thì không còn hook nào chạy sau đó nữa
         ghi_nhat_ky(d, "hoi", cap, ly_do="; ".join(x for x in ly.splitlines() if x.startswith("⚠")) or None)
-    if q is None:
-        return              # để Claude Code tự hỏi người dùng
+    if q is None:           # để Claude Code tự hỏi người dùng, họ bấm Không thì vẫn còn vết này
+        try:
+            ghi_nhat_ky(d, "hoi", cap)
+        except OSError:
+            pass
+        return
     ra = {"hookEventName": "PreToolUse", "permissionDecision": q}
     if ly: ra["permissionDecisionReason"] = ly
     if thay: ra["updatedInput"] = thay

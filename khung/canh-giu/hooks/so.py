@@ -63,8 +63,8 @@ def tinh_sai(chu):
             a, b, c = ({v.scaleb(DON_VI.get(m[i + 1] or "", 0)) / (100 if m[i + 1] == "%" else 1) for v in gia_tri(m[i])} for i in (1, 3, 5))
         except InvalidOperation:
             continue
-        lech = Decimal(6).scaleb(DON_VI[m[6]] - 2) if m[6] in DON_VI else Decimal(1)
-        if a and b and c and not any(abs(x * y - z) <= max(lech, abs(z) / 1000) for x in a for y in b for z in c):
+        lech = lambda z: Decimal(6).scaleb(DON_VI[m[6]] - 2) if m[6] in DON_VI else Decimal(1) if abs(z) >= 10000 else Decimal("0.006")
+        if a and b and c and not any(abs(x * y - z) <= max(lech(z), abs(z) / 1000) for x in a for y in b for z in c):
             kq.append(" ".join(m[0].split()))
     return kq[:5]
 

@@ -1,5 +1,5 @@
 """Stop. Tự truy nguồn các con số và kiểm tệp được nhắc tới có thật. Nhắc agent tối đa một lần mỗi lượt, còn lại báo người dùng."""
-import json, os, re, sys, zipfile
+import contextlib, json, os, re, sys, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
 from giu_cay import nhan_du_an
@@ -95,14 +95,17 @@ def main():
         if vd and not ph["da_nhac"]:
             ph["da_nhac"] = True
             ghi_json(tep_phien(sid), ph)
-            ra = {"decision": "block", "reason": "Soát tự động trước khi trả lời người dùng:\n- " + "\n- ".join(vd) +
-                  "\nPhạm luật thì sửa. Với mỗi số: mở lại nguồn hoặc tính lại bằng code, sai thì sửa, là ước lượng hoặc kiến thức chung thì nói rõ như vậy. "
-                  "Sau đó viết lại trọn câu trả lời cho người dùng như thể đây là lần đầu, không nhắc tới lần soát này."}
+            # Người dùng đã thấy bản vừa rồi, và thấy cả đoạn này: viết cho họ đọc được, và đính chính thẳng thắn
+            ra = {"decision": "block", "reason": "Bản vừa rồi có chỗ cần sửa, trợ lý đang sửa lại:\n- " + "\n- ".join(vd) +
+                  "\n(Trợ lý: tra hoặc tính lại rồi viết lại trọn bản đúng. Câu đầu nói ngắn gọn đã sửa gì, để người dùng biết bỏ bản trên.)"}
         elif vd:
             ra["systemMessage"] = "Bạn nên tự kiểm: " + "; ".join(vd)
     if not ra.get("decision"):
         nhan_du_an(f)
         goi_neu_can()               # người dùng vừa thả thêm tệp giữa phiên thì cũng rà
+    if not ra:          # câu trả lời cũng là một bước: sau này lần lại được đã nói gì
+        with contextlib.suppress(OSError):
+            ghi_nhat_ky(d, "dat", ket_qua=cuoi)
     if ra:
         ghi_nhat_ky(d, "tra lai" if ra.get("decision") else "cho dung", ket_qua=ra.get("reason") or ra["systemMessage"])
         print(json.dumps(ra, ensure_ascii=False))
