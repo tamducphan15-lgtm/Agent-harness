@@ -1064,7 +1064,8 @@ TRANG_THAI = {"OK": "thành công", "LOI": "CHƯA ĐI, máy chủ báo lỗi", "
 def ghi_ngoai(ph, cc, trang_thai, inp, ket=""):
     """Một dòng trong sổ việc ra bên ngoài. Gọi bên trong khoa()."""
     t, f = io.StringIO(), folder_du_an(ph["du_an"])
-    csv.writer(t, lineterminator="\n").writerow([bay_gio().isoformat(timespec="seconds"), cc, trang_thai, che(json.dumps(inp, ensure_ascii=False)), che(ket)[:500]])
+    csv.writer(t, lineterminator="\n").writerow([bay_gio().isoformat(timespec="seconds"), cc, trang_thai, che(json.dumps(inp, ensure_ascii=False)), che(ket)[:500],
+                                                  che(" ".join(ph["de_bai"][-1][1].split()))[:200] if ph["de_bai"] else ""])
     with open(LOGS / "da-lam-ngoai.csv", "a", newline="") as s:
         s.write(t.getvalue())
     if f:
@@ -1096,7 +1097,7 @@ def da_lam_ngoai(tu="", toi_da=12):
             except ValueError:
                 x = {}
             chu = "; ".join(f"{k}: {' '.join(str(v).split())[:160]}" for k, v in x.items() if v) if isinstance(x, dict) else o[3][:300]
-            ra.append(f"{o[0][:16].replace('T', ' ')} | {o[1].split('__')[-1]} | {TRANG_THAI.get(o[2], TRANG_THAI['KHONG RO'])} | {chu[:420]}")
+            ra.append(f"{o[0][:16].replace('T', ' ')} | {o[1].split('__')[-1]} | {TRANG_THAI.get(o[2], TRANG_THAI['KHONG RO'])} | {chu[:420]}" + (f" | lúc đó người dùng nhờ: \"{o[5]}\"" if len(o) > 5 and o[5] else ""))
             if len(ra) >= toi_da:
                 break
     return ra

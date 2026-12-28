@@ -122,7 +122,7 @@ def main():
         if do := viec_dang_do(sid):
             ngu_canh.append("Lần trước máy hoặc cửa sổ bị tắt ngang khi trợ lý chưa trả lời xong. Người dùng hỏi tới thì dựa vào đây, xem sổ việc đã gửi và tệp trong dự án trước khi làm nốt, đừng làm lại từ đầu, đừng hỏi lại điều đã có:\n" + "\n".join("- " + x for x in do))
         if ngoai := da_lam_ngoai(toi_da=8):
-            ngu_canh.append("Đã làm ra bên ngoài gần đây, theo sổ của lớp canh (tra thêm: _cong-cu/da-lam \"<từ khoá>\"). Người dùng hỏi đã gửi chưa, gửi gì thì trả lời theo sổ này, đừng chỉ tìm trong hộp thư:\n" + "\n".join("- " + x for x in ngoai))
+            ngu_canh.append("Đã làm ra bên ngoài gần đây, theo sổ của lớp canh (tra thêm: _cong-cu/da-lam \"<từ khoá>\"). Người dùng hỏi đã gửi chưa, gửi gì thì trả lời theo sổ này, đừng chỉ tìm trong hộp thư. Lời nhờ ở dòng sau có thể đã đổi hoặc huỷ việc ở dòng trước:\n" + "\n".join("- " + x for x in ngoai))
         else:
             ngu_canh.append("Sổ của lớp canh: trợ lý CHƯA TỪNG gửi thư, tạo lịch hay làm gì ra bên ngoài. Người dùng hỏi một việc đã gửi chưa thì trả lời thẳng là trợ lý chưa gửi.")
 

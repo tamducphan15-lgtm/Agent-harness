@@ -753,6 +753,7 @@ try:
     la("máy chủ nói rõ là chưa gửi: nói thẳng chưa gửi được, cho gửi lại, sổ ghi đúng", ("CHƯA thực hiện" in r and "KHÔNG RÕ" not in r, th("kc1@b.vn")[0], "CHƯA ĐI, máy chủ báo lỗi" in so_("kc1")), (True, "ask", True))
     th("kc2@b.vn"); r = nc(vet("mcp__y__send_mail", {"to": "kc2@b.vn", "body": "a"}, loi_="Error: timeout, request may not be found in queue", sid="kc"))
     la("quá giờ thì vẫn là không rõ, không gửi lại", ("KHÔNG RÕ" in r, th("kc2@b.vn")[0], "KHÔNG RÕ" in so_("kc2")), (True, "deny", True))
+    la("sổ nhớ cả lời nhờ lúc đó, để phiên sau biết việc sau đổi việc trước", 'người dùng nhờ: "Gửi cho ba"' in so_("kc2"), True)
     th("kc3@b.vn"); la("đang chờ bấm thì chưa ghi gì", "RONG" in so_("kc3"), True); hook("kiem-xong", "Stop", sid="kc", last_assistant_message="Dạ chưa gửi ạ")
     la("bấm Không thì sổ ghi là chưa đi, phiên sau biết", ("người dùng không đồng ý" in so_("kc3"), "kc3@b.vn" in nc(hook("bao-tri", "SessionStart", sid="kcx", source="startup"))), (True, True))
     th("kc4@b.vn"); vet("mcp__y__send_mail", {"to": "kc4@b.vn", "body": "a"}, "OK", sid="kc"); noi("xong chưa", sid="kc")
