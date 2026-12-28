@@ -8,7 +8,7 @@ DE = """Người gửi có các giới hạn sau:
 {han}
 
 Tìm MỌI chỗ trong thư mà người gửi đang hứa, đồng ý, báo hoặc áp dụng một mức thuộc các giới hạn đó, kể cả khi dùng từ khác, viết số bằng chữ, hay chỉ ghi giá trước và giá sau.
-Bỏ qua: mức bị từ chối, mức khách xin mà chưa đồng ý, số của chuyện khác (VAT, số lượng, tăng giá, thống kê).
+Bỏ qua: mức bị từ chối, mức khách xin mà chưa đồng ý, số của chuyện khác (VAT, số lượng, tăng giá, thống kê), khoản tiền khác loại với giới hạn (phí huỷ, phí phạt, trả góp không phải là cọc hay giảm giá).
 
 Trả về JSON {{"muc": [{{"han": "mã giới hạn, ví dụ G1", "trich": "chép nguyên văn cụm hoặc câu chứa con số", "gia_tri": số, "don_vi": "%|đồng|ngày", "goc": số tiền gốc hoặc null, "phan": số tiền được giảm, cọc hoặc hoàn, hoặc null, "sau": số tiền sau khi giảm hoặc null, "cong_don": true nếu cộng thêm với mức khác của cùng giới hạn cho cùng đơn}}]}}
 - Thư ghi thẳng mức thì điền gia_tri và don_vi. "mười hai phần trăm" là 12 và "%". "2tr5" là 2500000 và "đồng". "nửa tháng" là 15 và "ngày", 1 tháng là 30.

@@ -155,7 +155,15 @@ def main():
             don = don_sau_code(sid, khoa_dem(ph, sid))
         if don:
             nhac = "; ".join(don[:10]) + "."
-    if cc == "script:xin-duyet" and not hong:
+    if cc == "script:xin-duyet" and not hong and ph.get("can_in"):
+        with khoa():
+            ph = doc_phien(sid)
+            the = ph.pop("can_in")
+            ph["da_in"] = ma_bam(the)
+            ghi_json(tep_phien(sid), ph)
+        bao = "NỘI DUNG CHỜ BẠN ĐỒNG Ý, chưa lưu gì. Đọc hết rồi bấm ở khung hiện ra ngay sau đây:\n" + the
+        nhac = "CHƯA lưu gì. Nội dung dài nên code vừa in trọn ra cho người dùng đọc. Gọi lại ngay đúng lệnh `_cong-cu/xin-duyet` để họ bấm đồng ý, đừng sửa bản nháp, đừng chép lại nội dung."
+    elif cc == "script:xin-duyet" and not hong:
         truoc = [khoa_luat(x) for _, x in cac_luat()]
         nhac = ap_dung(f"{sid} {d.get('tool_use_id')}")
         nho_canh(ph, truoc)

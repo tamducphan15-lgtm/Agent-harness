@@ -11,6 +11,10 @@ THU = "thứ Hai,thứ Ba,thứ Tư,thứ Năm,thứ Sáu,thứ Bảy,Chủ nh�
 GHI, DOC = ("Write", "Edit", "NotebookEdit"), ("Read", "Glob", "Grep")
 
 
+HANG_THE = 10           # đo ở cửa sổ thật: Claude Code chỉ hiện khoảng 11 hàng đầu của thẻ, phần sau bị giấu và không có phím mở ra
+qua_the = lambda chu: sum(1 + len(x) // 90 for x in chu.splitlines()) > HANG_THE
+
+
 def tep_cua(inp):
     return inp.get("file_path") or inp.get("notebook_path") or inp.get("path") or "."
 
@@ -192,6 +196,14 @@ def quyet(d):
         the = mo_ta(ds)
         if len(the) > THE_DAI:          # không bao giờ cắt bớt rồi vẫn xin đồng ý
             return chan("bản nháp dài quá, không hiện hết được trong chat. Để nguyên bản nháp, bảo người dùng mở Tro ly, số 2 để xem đủ rồi duyệt")
+        if qua_the(the):
+            if ph.get("da_in") != ma_bam(the):          # lần đầu: cho chạy lệnh (chưa lưu gì), ghi-vet in trọn nội dung ra khung chat
+                with khoa():
+                    ph = doc_phien(sid)
+                    ph["can_in"] = the
+                    ghi_json(tep_phien(sid), ph)
+                return "allow", None, cap, None, None
+            the = "(Khung này không hiện hết. Bản đủ đã in ở ngay phía trên, đọc rồi hãy bấm.)\n" + the
         nho_anh(f"{sid} {d.get('tool_use_id')}", ds)
         return "ask", "Lưu lại những điều này nhé?\n" + the, cap, None, None
     # 4. Đọc, ghi
@@ -286,7 +298,10 @@ def quyet(d):
     if truoc:
         cb.insert(0, f"đã chạy lệnh này lúc {dt.datetime.fromtimestamp(truoc[-1]['luc']):%H:%M %d/%m}, " +
                   ("kết quả chưa rõ, có thể bị trùng" if truoc[-1]["ket"] == "khong-ro" else "chạy nữa là trùng"))
-    return "ask", "\n".join([*(c if c[0] == "✓" else f"⚠ {c}" for c in cb), the_gui(tool, that), "Việc này có thể không hoàn tác được."]), cap, None, None
+    the = the_gui(tool, that)
+    if that is not inp and qua_the("\n".join([*cb, the])):         # gửi theo mã nháp: phần trên của thẻ chỉ có cái mã, nội dung thì bị giấu bớt
+        cb.insert(0, "thư dài, khung này không hiện hết. Mở thư nháp trong hộp thư đọc đủ rồi hãy bấm")
+    return "ask", "\n".join([*(c if c[0] == "✓" else f"⚠ {c}" for c in cb), the, "Việc này có thể không hoàn tác được."]), cap, None, None
 
 
 def main():

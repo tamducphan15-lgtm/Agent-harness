@@ -735,6 +735,12 @@ try:
     r1 = subprocess.run([sys.executable, "-B", str(AG / "_cong-cu/da-lam"), "hanh"], capture_output=True, text=True).stdout
     la("tra sổ theo từ khoá", (r1.count("\n"), "Giao hàng 9 giờ" in r1), (4, True))
 
+    # Claude Code chỉ hiện khoảng 11 hàng của thẻ: dài hơn thì code in trọn ra khung chat trước, chưa lưu gì, rồi mới cho bấm
+    ghi(AG / "_cho-duyet/ban-hang/_skill/dai/SKILL.md", "---\nname: dai\ndescription: cách làm dài\n---\n" + "\n".join(f"Bước {i}: việc {i}" for i in range(1, 31))); d3 = AG / "ban-hang/_skill/dai/SKILL.md"
+    q1 = chan("Bash", xd, sid="dai")[0]; r1 = vet("Bash", xd, {"stdout": "x"}, sid="dai"); q2 = chan("Bash", xd, sid="dai")
+    la("thẻ dài: lần đầu in trọn nội dung và chưa lưu, lần sau mới có thẻ", (q1, "Bước 30: việc 30" in r1.get("systemMessage", ""), d3.exists(), q2[0], "đã in ở ngay phía trên" in q2[1][:200]), ("allow", True, False, "ask", True))
+    vet("Bash", xd, {"stdout": "x"}, sid="dai"); la("bấm đồng ý ở thẻ sau thì mới lưu", d3.exists(), True); shutil.rmtree(d3.parent)
+
     # Đổi luật: luật cũ phải mất, không để hai luật trái nhau
     ls2 = (AG / "ban-hang/LUAT.md").read_text(); ghi(AG / "ban-hang/LUAT.md", ls2 + "- Giữ chỗ không quá 3 ngày\n")
     ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "bo | Giữ chỗ 3 ngày\n- Giữ chỗ không quá 5 ngày\n")

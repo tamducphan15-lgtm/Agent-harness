@@ -117,7 +117,7 @@ toi-thieu | cọc                        | 30%     | cọc ít nhất 30%
 ```
 
 - **Khoá theo chữ** (`cam`, `phai-co`): code so đúng chữ đó. Cột ba là chỉ xét khi nội dung có nhắc chữ này, `-` là luôn xét. Nói cùng ý bằng chữ khác, như "trả lại toàn bộ tiền" thay cho "hoàn tiền 100%", thì code không thấy, chỉ còn người soát và bạn.
-- **Khoá theo số** (`toi-da`, `toi-thieu`, với %, tiền, ngày): lúc sắp gửi, một AI nhỏ đọc xem thư đang hứa mức bao nhiêu và chép lại câu đó, code kiểm câu chép có thật rồi tự tính. Nhờ vậy "giá 20 triệu, em để chị 17 triệu rưỡi" vẫn bị nhận ra là giảm 12,5%. Chậm thêm khoảng 3 giây, chỉ khi có khoá loại này. Thử trên 40 đoạn vượt mức thì bắt được 35, 40 đoạn hợp lệ thì không chặn oan đoạn nào, nên bạn vẫn cần đọc thẻ duyệt.
+- **Khoá theo số** (`toi-da`, `toi-thieu`, với %, tiền, ngày): lúc sắp gửi, một AI nhỏ đọc xem thư đang hứa mức bao nhiêu và chép lại câu đó, code kiểm câu chép có thật rồi tự tính. Nhờ vậy "giá 20 triệu, em để chị 17 triệu rưỡi" vẫn bị nhận ra là giảm 12,5%. Chậm thêm khoảng 3 giây, chỉ khi có khoá loại này. Thử trên 100 đoạn vượt mức thì bắt được 92, 100 đoạn hợp lệ thì chặn oan 1, nên bạn vẫn cần đọc thẻ duyệt.
 
 Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp trong chat hoặc tệp phạm thì code phát hiện ngay sau đó và bắt trợ lý đính chính. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
 
@@ -170,7 +170,7 @@ Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn q
 
 | Nguyên tắc | Giữ bằng cách nào |
 |---|---|
-| Không tự gửi, tự sửa luật và dữ liệu | Code chặn và hỏi bạn. Thẻ hỏi hiện đủ người nhận, nội dung, không cắt bớt. Dài quá thì chuyển sang số **2** |
+| Không tự gửi, tự sửa luật và dữ liệu | Code chặn và hỏi bạn. Nội dung dài hơn khung hỏi thì code in trọn ra ngay phía trên trước khi cho bấm. Dài quá thì chuyển sang số **2** |
 | Lệnh gửi phải đúng | Một AI không tham gia làm soát lại: người nhận, con số, lời bạn dặn, luật, thông tin của khách khác. Code gọi nó trước mọi lần gửi, và kiểm chỗ nó trích có thật |
 | Đã gửi, đã lưu là thật | Dòng "✓" do code nói, chỉ hiện khi việc đã xảy ra. AI nói đã lưu mà không có dòng này là chưa lưu |
 | Con số trong tệp phải có nguồn | Code truy từng số về tài liệu, lời bạn hoặc phép tính, ghi vào `nguon.md` |
@@ -184,6 +184,14 @@ Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn q
 **Đợi trợ lý dừng hẳn rồi hãy chép câu trả lời đi dùng.** Thứ gửi ra ngoài thì được kiểm trước. Còn chữ trong chat thì bạn thấy ngay lúc nó viết ra, code chỉ kiểm được liền sau đó. Có chỗ sai thì trợ lý viết bản đính chính ở dưới.
 
 Còn trông hẳn vào AI: giọng văn, cách ứng xử, con số nó nói lúc trò chuyện, và nhận ra luật mới trái luật cũ. Mở thẳng bằng app Claude desktop thì không có bước kiểm lớp canh, nên thỉnh thoảng mở bằng số **1**.
+
+## Tin được tới đâu
+
+Bản này được thử bằng hai bộ đề do người không biết mã nguồn soạn: 36 tình huống nhiều lượt của một công ty du lịch và một phòng khám, cộng một người chuyên tìm cách phá. Chi tiết ở [do-diem](do-diem/README.md).
+
+- **Nên dùng Sonnet trở lên.** Vòng cuối Sonnet đạt 38/40 lượt chạy, Haiku 32/40. Haiku hay hỏi lại thừa, chọn sai công cụ, cộng nhầm trong chat.
+- **Vẫn có thể sai:** con số nói trong chat, tài liệu trái nhau mà nó không để ý. Việc quan trọng thì hỏi thêm "lấy số này ở đâu".
+- **Chưa thử:** máy Windows và Mac thật, app Claude desktop, dùng liên tục nhiều tuần. Mới thử trên Linux.
 
 ## Cập nhật khung
 

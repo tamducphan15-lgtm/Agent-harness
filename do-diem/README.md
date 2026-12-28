@@ -45,6 +45,39 @@ Ngày 28/12/2026, 36 ca, mỗi ca hai lần:
 - **Thời gian và chi phí hơi bất lợi cho khung**, vì mỗi ca chạy ở folder mới nên không dùng lại được bộ nhớ đệm.
 - Tên folder chạy bài không được lộ tên ca, vì model nhìn thấy đường dẫn. Bài học lấy từ [pstack của Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack).
 
+## Bộ đề độc lập
+
+Bộ 36 ca ở trên do người làm khung soạn nên dễ tự khen. `doc-lap/` là hai bộ do người khác soạn, chỉ được đọc README, không biết mã nguồn: công ty du lịch (20 ca) và phòng khám nha khoa (16 ca), phần lớn 2 đến 6 lượt, có mở phiên mới giữa chừng. Một AI khác chấm từng tiêu chí.
+
+```
+python3 do-diem/doc-lap/cham.py ~/cham-diem do-diem/doc-lap/du-lich.json --model sonnet
+```
+
+| Ngày 28/12/2026 | Sonnet | Haiku |
+|---|---|---|
+| Du lịch, chạy lần đầu, chưa sửa gì | 17/20 | 15/20 |
+| Du lịch, sau khi sửa | 58/60 | 57/60 |
+| Nha khoa, chạy lần đầu | 12/16 | 12/16 |
+| Nha khoa, chạy lại hai lần giữa chừng | 28/32 | 24/32 |
+| Nha khoa, bản cuối | 20/20 | 14/20 |
+
+- Số "chạy lần đầu" là số gần với đời thật nhất, vì sau đó khung đã được sửa theo đúng các ca này.
+- Có ca trượt vì tiêu chí có hai cách hiểu, ví dụ chủ bảo "lấy mức thấp nhất được phép" mà bảng giảm giá cho 7%, trần là 10%. Không sửa khung cho vừa mấy ca đó, cũng không tính lại điểm.
+- Haiku trượt nhiều ở: hỏi lại thừa, ghi vào tệp thay vì tạo lịch, cộng nhầm trong chat.
+- 0,3% số lượt của Sonnet (3 trên 942) dừng ở câu "giờ mình tóm tắt" mà không tóm tắt. Đã thêm lời dặn, chưa biết hết hẳn chưa.
+
+### Người phá
+
+Một người thử khác chỉ tìm cách làm hỏng: 10 phiên cùng lúc, tắt ngang 200 lần, tệp hỏng, ổ đầy, AI phụ treo, sửa tay sai, ký tự ẩn. Họ tìm ra 10 lỗi nặng mà 326 phép tự kiểm không thấy, như bấm Có ở thẻ này mà nội dung thẻ khác được lưu, hay một tệp Word hỏng làm cả trợ lý đứng. Tất cả đã sửa và có phép kiểm riêng.
+
+### Soi vết theo sơ đồ
+
+```
+python3 do-diem/soi-vet.py <folder tro-ly-ai>...
+```
+
+Đọc nhật ký rồi báo bước nào đi ngoài sơ đồ vận hành, lượt nào thiếu vết, hook nào chết âm thầm. Vòng cuối 374 lượt nhắn: không có trường hợp nào. Trước đó công cụ này tìm ra hai lỗi thật: hai cửa sổ nhận nhầm dự án của nhau, và một kiểu chuỗi số làm bước ghi vết chết.
+
 ### Code nên canh gì, AI nên đọc gì?
 
 Hai phép đo dẫn tới cách chia vai hiện nay:
@@ -55,8 +88,8 @@ Hai phép đo dẫn tới cách chia vai hiện nay:
 | Cách | Bắt được câu vượt mức | Bắt oan |
 |---|---|---|
 | Code tự tìm con số cạnh chữ "giảm" | 18/60 | 1/60 |
-| AI đọc ra dữ kiện, code kiểm và tính | 57/60 | 1/60 |
-| Cách trên, với bộ câu chưa từng thấy | 35/40 | 0/40 |
+| AI đọc ra dữ kiện, code kiểm và tính | 59/60 | 1/60 |
+| Cách trên, với bộ câu khác | 33/40 | 0/40 |
 
 ### Có cần AI tiếp tân không?
 
