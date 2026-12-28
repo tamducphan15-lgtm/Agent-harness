@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bộ cài cho macOS, Linux và WSL2. Chạy lại để cập nhật khung, dữ liệu giữ nguyên.
+# Bộ cài cho macOS, Linux và WSL2. Chạy lại để cập nhật phần mặc định, dữ liệu giữ nguyên.
 # --chuan-bi: phần cần quyền root trong WSL, do CAI-DAT-WINDOWS.bat gọi.
 cd "$(dirname "$0")" || exit 1
 # Trong WSL, bỏ chương trình của Windows ra khỏi PATH để không nhận nhầm claude bản Windows
@@ -64,7 +64,7 @@ du_ban || dung "cần Claude Code từ bản $CAN_BAN."
 
 PY=python3; [ -x /usr/bin/python3 ] && PY=/usr/bin/python3
 $PY -c 'import sys; sys.exit(sys.version_info < (3, 9))' || dung "cần Python từ bản 3.9."
-$PY khung/cai-dat.py || dung "xem dòng báo lỗi phía trên."
+$PY mac-dinh/cai-dat.py || dung "xem dòng báo lỗi phía trên."
 
 if [ -z "$TRONG_WINDOWS" ]; then
   if [ "$(uname)" = Darwin ]; then echo "Mở bằng biểu tượng \"Tro ly\" ngoài màn hình."; else echo "Mở bằng lệnh: ${TRO_LY:-~/tro-ly-ai}/canh-giu/mo"; fi

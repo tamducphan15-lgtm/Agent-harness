@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Kiểm nhanh, vài giây, không gọi AI. Chạy sau mỗi lần sửa: python3 do-diem/kiem-nhanh.py
-Cài khung vào folder tạm, rồi thử từng điều code phải giữ. Sai chỗ nào thì in chỗ đó."""
+Cài bộ trợ lý vào folder tạm, rồi thử từng điều code phải giữ. Sai chỗ nào thì in chỗ đó."""
 import json, os, re, subprocess, sys, tempfile, time
 from datetime import datetime, timedelta
 from pathlib import Path
 sys.dont_write_bytecode = True
 
 REPO = Path(__file__).resolve().parents[1]
-KHUNG = REPO / "khung" / "cong-viec"
+MAU = REPO / "mac-dinh" / "cong-viec"
 loi, so = [], 0
 
 
@@ -18,23 +18,23 @@ def dung(ten, dat, thay=""):
         loi.append(f"{ten}{': ' + str(thay)[:300] if thay else ''}")
 
 
-# ---------- chữ: mọi tên gọi đều có thật, khung không lẫn đồ riêng ----------
-nhom = {k: {p.stem for p in (KHUNG / "_skill/khung" / k).glob("*.md")} for k in ("quy-trinh", "ky-nang", "nguyen-ly")}
+# ---------- chữ: mọi tên gọi đều có thật, phần mặc định không lẫn đồ riêng ----------
+nhom = {k: {p.stem for p in (MAU / "_skill/mac-dinh" / k).glob("*.md")} for k in ("quy-trinh", "ky-nang", "nguyen-ly")}
 tat = set().union(*nhom.values())
-cua, buoc = (KHUNG / "CLAUDE.md").read_text(), {p: p.read_text() for p in (KHUNG / "_skill/khung").rglob("*.md")}
+cua, buoc = (MAU / "CLAUDE.md").read_text(), {p: p.read_text() for p in (MAU / "_skill/mac-dinh").rglob("*.md")}
 for x in nhom["quy-trinh"] | nhom["nguyen-ly"]:
     dung(f"cửa vào chưa nhắc {x}", f"`{x}`" in cua)
 for x in nhom["nguyen-ly"]:
     dung(f"chưa bước nào gọi tên nguyên lý {x}", any(f"`{x}`" in s for p, s in buoc.items() if p.parent.name != "nguyen-ly"))
 for x in nhom["ky-nang"]:
     dung(f"chưa ai gọi kỹ năng {x}", any(f"`{x}`" in s or f"**{x}**" in s for s in [cua, *(s for p, s in buoc.items() if p.stem != x)]))
-for p, s in [(KHUNG / "CLAUDE.md", cua), *buoc.items()]:
-    for x in re.findall(r"\*\*([a-z]+(?:-[a-z]+)+)\*\*|nguyên lý `([a-z-]+)`|_skill/khung/(?:quy-trinh|ky-nang|nguyen-ly)/([a-z-]+)\.md", s):
+for p, s in [(MAU / "CLAUDE.md", cua), *buoc.items()]:
+    for x in re.findall(r"\*\*([a-z]+(?:-[a-z]+)+)\*\*|nguyên lý `([a-z-]+)`|_skill/mac-dinh/(?:quy-trinh|ky-nang|nguyen-ly)/([a-z-]+)\.md", s):
         x = next(filter(None, x))
         dung(f"{p.name} gọi tên không có thật: {x}", x in tat)
     rieng = [m for m in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+|\b0\d{9}\b|/home/\w+|/root/|/Users/\w+", s) if ".example" not in m]
     dung(f"{p.name} có vẻ lẫn thông tin riêng", not rieng, rieng)
-dung("QUY-DINH.md của khung phải trống", not re.search(r"(?m)^- ", (KHUNG / "QUY-DINH.md").read_text()))
+dung("QUY-DINH.md của phần mặc định phải trống", not re.search(r"(?m)^- ", (MAU / "QUY-DINH.md").read_text()))
 
 
 # ---------- code: cài thật vào folder tạm ----------
@@ -45,7 +45,7 @@ def cai(nha, **them):
         (g / "canh-giu").mkdir(exist_ok=True)
         (g / "thu-vien/bin/python").write_text("#!/bin/sh\nexit 0\n")
         (g / "thu-vien/bin/python").chmod(0o755)
-    r = subprocess.run([sys.executable, "-B", str(REPO / "khung/cai-dat.py")], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+    r = subprocess.run([sys.executable, "-B", str(REPO / "mac-dinh/cai-dat.py")], capture_output=True, text=True, stdin=subprocess.DEVNULL,
                        env={**{k: v for k, v in os.environ.items() if k not in ("TRO_LY", "CLAUDE_CONFIG_DIR")}, "HOME": str(nha), "TEN": "An", **them})
     dung(f"cài vào {nha.name}", "XONG" in r.stdout and not r.returncode, r.stdout[-200:] + r.stderr[-400:])
     return g
@@ -133,21 +133,21 @@ dung("mỗi lượt đều chụp: lấy lại được bản ngay trước khi 
 m.chay("lay-lai", ban[-1][0], ban[-1][1])
 dung("lấy lại bản đầu, đúng từng byte", gia.is_file() and gia.read_bytes() == goc, ban)
 
-# khung và riêng
-nl = m.viec / "_skill/khung/nguyen-ly/sua-tan-goc.md"
+# mặc định và riêng
+nl = m.viec / "_skill/mac-dinh/nguyen-ly/sua-tan-goc.md"
 goc = nl.read_bytes()
 nl.write_text("bị sửa")
-(m.viec / "_skill/khung/ky-nang/cua-toi.md").write_text("đồ riêng để nhầm chỗ")
-(m.viec / "_skill/khung/quy-trinh/gui-di.md").unlink()
+(m.viec / "_skill/mac-dinh/ky-nang/cua-toi.md").write_text("đồ riêng để nhầm chỗ")
+(m.viec / "_skill/mac-dinh/quy-trinh/gui-di.md").unlink()
 dau = m.goi("SessionStart", phien="s2")
 R = m.viec / "_skill/rieng"
-dung("khung bị sửa thì trả lại", nl.read_bytes() == goc and "sua-tan-goc.md" in dau, dau[-600:])
-dung("khung bị xoá thì trả lại", (m.viec / "_skill/khung/quy-trinh/gui-di.md").is_file())
+dung("phần mặc định bị sửa thì trả lại", nl.read_bytes() == goc and "sua-tan-goc.md" in dau, dau[-600:])
+dung("phần mặc định bị xoá thì trả lại", (m.viec / "_skill/mac-dinh/quy-trinh/gui-di.md").is_file())
 dung("phần sửa không mất", (R / "ban-sua-sua-tan-goc.md").read_text() == "bị sửa")
-dung("đồ riêng để nhầm vào khung thì chuyển ra", (R / "cua-toi.md").is_file() and not (m.viec / "_skill/khung/ky-nang/cua-toi.md").exists())
+dung("đồ riêng để nhầm vào phần mặc định thì chuyển ra", (R / "cua-toi.md").is_file() and not (m.viec / "_skill/mac-dinh/ky-nang/cua-toi.md").exists())
 quyen = json.loads((m.viec / ".claude/settings.json").read_text())
-dung("quyền cấm trợ lý sửa khung", any("_skill/khung/**" in x for x in quyen["permissions"]["deny"]) and any(x.endswith("_skill/khung") for x in quyen["sandbox"]["filesystem"]["denyWrite"]))
-dung("khung nguyên vẹn thì im", "Khung vừa" not in m.goi("SessionStart", phien="s3"))
+dung("quyền cấm trợ lý sửa phần mặc định", any("_skill/mac-dinh/**" in x for x in quyen["permissions"]["deny"]) and any(x.endswith("_skill/mac-dinh") for x in quyen["sandbox"]["filesystem"]["denyWrite"]))
+dung("phần mặc định nguyên vẹn thì im", "Phần mặc định vừa" not in m.goi("SessionStart", phien="s3"))
 
 # bảo trì
 SO = m.g / "canh-giu/so.jsonl"
@@ -174,15 +174,15 @@ v = g / "cong-viec"
 (v / "LUAT.md").write_text("# Luật\n- Xưng em.\n")
 (v / "_skill/rieng").rename(v / "_skill/cua-ban")
 (v / "_skill/cua-ban/cua-toi.md").write_text("riêng")
-(v / "_skill/khung").rename(v / "_skill/quy-trinh")
+(v / "_skill/mac-dinh").rename(v / "_skill/quy-trinh")
 import shutil
-shutil.rmtree(g / "canh-giu/khung")
+shutil.rmtree(g / "canh-giu/ban-goc")
 cai(T / "sang-nay")
 dung("đổi tên LUAT.md giữ nội dung", "Xưng em" in (v / "QUY-DINH.md").read_text() and not (v / "LUAT.md").exists())
 dung("cách làm riêng cũ được giữ", (v / "_skill/rieng/cua-toi.md").is_file() and not (v / "_skill/quy-trinh").exists())
 (v / "CLAUDE.md").write_text("tôi tự sửa")
 cai(T / "sang-nay")
-dung("sửa tay vào khung thì cất lại khi cập nhật", (v / "_skill/rieng/ban-sua-CLAUDE.md").read_text() == "tôi tự sửa" and "An" in (v / "CLAUDE.md").read_text())
+dung("sửa tay vào phần mặc định thì cất lại khi cập nhật", (v / "_skill/rieng/ban-sua-CLAUDE.md").read_text() == "tôi tự sửa" and "An" in (v / "CLAUDE.md").read_text())
 
 g = T / "ban-1/tro-ly-ai"
 v = g / "cong-viec"

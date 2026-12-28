@@ -1,4 +1,4 @@
-﻿# Bộ cài cho Windows, do CAI-DAT-WINDOWS.bat gọi. Chạy lại để cập nhật khung, dữ liệu giữ nguyên.
+﻿# Bộ cài cho Windows, do CAI-DAT-WINDOWS.bat gọi. Chạy lại để cập nhật phần mặc định, dữ liệu giữ nguyên.
 $env:WSL_UTF8 = "1"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $Repo = Split-Path -Parent $PSScriptRoot

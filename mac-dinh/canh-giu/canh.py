@@ -209,10 +209,10 @@ def tu_dau(e, ds):
     return "KHÔNG THẤY trong tài liệu, thư hay lời bạn. Kiểm kỹ trước khi bấm"
 
 
-# ---------- khung và riêng ----------
-def giu_khung():
-    """Khung chỉ đổi khi cài bản mới. Tệp khung bị sửa, bị xoá thì trả lại. Tệp lạ lọt vào thì chuyển sang phần riêng, không bỏ."""
-    goc, bao = CANH / "khung", []
+# ---------- mặc định và riêng ----------
+def giu_mac_dinh():
+    """Phần mặc định chỉ đổi khi cài bản mới. Tệp mặc định bị sửa, bị xoá thì trả lại. Tệp lạ lọt vào thì chuyển sang phần riêng, không bỏ."""
+    goc, bao = CANH / "ban-goc", []
     if not goc.is_dir():
         return bao
     rieng = VIEC / "_skill" / "rieng"
@@ -226,11 +226,11 @@ def giu_khung():
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(b)
             bao.append(f"{t.name} đã được trả lại như cũ" + (f", phần sửa cất ở _skill/rieng/ban-sua-{t.name}" if (rieng / f"ban-sua-{t.name}").is_file() else ""))
-    for p in sorted((VIEC / "_skill" / "khung").rglob("*")):
+    for p in sorted((VIEC / "_skill" / "mac-dinh").rglob("*")):
         if p.is_file() and p.relative_to(VIEC) not in dung and p.name[0] != ".":
             rieng.mkdir(parents=True, exist_ok=True)
             p.replace(rieng / p.name if not (rieng / p.name).exists() else rieng / f"{p.stem}-{dt.datetime.now():%H%M%S}{p.suffix}")
-            bao.append(f"{p.name} không thuộc khung, đã chuyển sang _skill/rieng/")
+            bao.append(f"{p.name} không thuộc phần mặc định, đã chuyển sang _skill/rieng/")
     return bao
 
 
@@ -330,7 +330,7 @@ def sau_lenh(d, loi):
 
 
 def mo_phien(d):
-    tra_lai = giu_khung()
+    tra_lai = giu_mac_dinh()
     chup("mở phiên")
     if noi_sao_luu():
         subprocess.Popen([sys.executable, "-B", __file__, "sao-luu"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -343,9 +343,9 @@ def mo_phien(d):
     ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào, mọi thứ ở gốc"))
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in nguon[:60]) or "- chưa có") + (f"\n- và {len(nguon) - 60} tệp nữa" if len(nguon) > 60 else ""))
-    if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "khung") and not p.name.startswith(("ban-sua-", "gop-y-khung"))]:
+    if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "mac-dinh") and not p.name.startswith(("ban-sua-", "gop-y"))]:
         dau = lambda p: " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|dựa trên|description)\s*:", d))
-        ra.append("Cách làm và bộ kiểm riêng của người dùng, dùng thay bản của khung khi đúng việc:\n" + "\n".join(f"- {p.relative_to(VIEC)} {dau(p)}".rstrip() for p in rieng[:60]))
+        ra.append("Cách làm và bộ kiểm riêng của người dùng, dùng thay bản mặc định khi đúng việc:\n" + "\n".join(f"- {p.relative_to(VIEC)} {dau(p)}".rstrip() for p in rieng[:60]))
     if tha := [p for p in (VIEC / "_tha-vao-day").rglob("*") if p.is_file() and p.name[0] != "."]:
         ra.append(f"_tha-vao-day/ đang có {len(tha)} tệp chưa xếp: " + ", ".join(p.name for p in tha[:12]))
     ra.append("Sổ việc đã làm ra ngoài, code ghi (tìm thêm: ../canh-giu/so \"từ khoá\"):\n" + ("\n".join("- " + gon(x, 480) for x in viec_da_lam()[-10:]) or "- chưa từng gửi hay tạo gì"))
@@ -358,7 +358,7 @@ def mo_phien(d):
         ghi(buoc="nhac", phien=x["phien"])
     ghi(buoc="mo", phien=d["session_id"])
     if tra_lai:
-        ra.append("Khung vừa được giữ lại nguyên bản, nói cho người dùng một câu: " + "; ".join(tra_lai))
+        ra.append("Phần mặc định vừa được giữ lại nguyên bản, nói cho người dùng một câu: " + "; ".join(tra_lai))
     if can := nhac_bao_tri():
         ra.append("Đến lúc bảo trì. Cuối câu trả lời đầu tiên, nhắc một câu và hỏi có làm không, đừng tự làm:\n" + "\n".join("- " + x for x in can))
     if x := loi_sao_luu():

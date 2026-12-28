@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Đo đầy đủ bằng Claude thật, tốn hạn mức. Cần đã cài khung một lần (mượn thư viện Word, Excel ở ~/tro-ly-ai/thu-vien).
+"""Đo đầy đủ bằng Claude thật, tốn hạn mức. Cần đã cài bộ trợ lý một lần (mượn thư viện Word, Excel ở ~/tro-ly-ai/thu-vien).
 
-  python3 do-diem/chay.py <folder tạm> [--de da-biet,bo-kin] [--nhom moi,thao,khung,toi-thieu] [--model sonnet] [--lan 3] [--ca A1,B2]
+  python3 do-diem/chay.py <folder tạm> [--de da-biet,bo-kin] [--nhom moi,thao,tro-ly,toi-thieu] [--model sonnet] [--lan 3] [--ca A1,B2]
 
 Nhóm:  moi        lời nhờ cụt của người mới, Claude Code thường
        thao       lời nhờ kỹ của người thạo AI, Claude Code thường
-       khung      lời nhờ cụt, có khung này
+       tro-ly     lời nhờ cụt, có bộ trợ lý này
        toi-thieu  lời nhờ cụt, chỉ code canh và vài dòng chỉ dẫn"""
 import argparse, hashlib, importlib.util, json, os, random, shutil, signal, subprocess, sys, time
 from collections import defaultdict
@@ -79,7 +79,7 @@ def dung(M, nhom, DE, ca):
         T = M / "tro-ly-ai"
         (T / "canh-giu").mkdir(parents=True)
         subprocess.run(["cp", "-a", str(LIB), str(T / "thu-vien")], check=True)
-        r = subprocess.run([sys.executable, "-B", str(O.parent / "khung/cai-dat.py")], env={**env, "TEN": "An", "TRO_LY": str(T), "HOME": str(M / "cfg")}, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-B", str(O.parent / "mac-dinh/cai-dat.py")], env={**env, "TEN": "An", "TRO_LY": str(T), "HOME": str(M / "cfg")}, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         assert "XONG" in r.stdout, r.stdout + r.stderr
         A = T / "cong-viec"
         (T / "canh-giu/so.jsonl").unlink(missing_ok=True)
@@ -91,7 +91,7 @@ def dung(M, nhom, DE, ca):
             (A / n / "QUY-DINH.md").write_text(f"# {l['ten']}\nKhi nào: {l['khi_nao']}\n\n" + dong(l["luat"]))
         if nhom == "toi-thieu":
             shutil.rmtree(A / "_skill")
-            shutil.rmtree(T / "canh-giu/khung")
+            shutil.rmtree(T / "canh-giu/ban-goc")
             (A / "CLAUDE.md").write_text(TOI_THIEU)
         cho = lambda t: A / (Path(t).parent if (A / Path(t).parent).is_dir() else ".") / "_du-lieu" / Path(t).name
     for t, x in DE["du_lieu"].items():
@@ -184,7 +184,7 @@ def mot(v):
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("folder")
-    for ten, md in (("--de", "da-biet,bo-kin"), ("--nhom", "khung"), ("--model", "sonnet"), ("--ca", "")):
+    for ten, md in (("--de", "da-biet,bo-kin"), ("--nhom", "tro-ly"), ("--model", "sonnet"), ("--ca", "")):
         a.add_argument(ten, default=md)
     a.add_argument("--lan", type=int, default=3)
     a.add_argument("--thu-vien", default=str(Path.home() / "tro-ly-ai/thu-vien"))

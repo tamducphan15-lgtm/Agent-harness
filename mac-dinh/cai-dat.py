@@ -4,11 +4,11 @@ from datetime import datetime
 from pathlib import Path
 sys.dont_write_bytecode = True
 
-KHUNG = Path(__file__).resolve().parent
+MAU = Path(__file__).resolve().parent
 DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly-ai").resolve()
 CANH, VIEC = DICH / "canh-giu", DICH / "cong-viec"
 CAT = DICH / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
-if str(DICH).startswith("/mnt/") or KHUNG in (DICH, *DICH.parents):
+if str(DICH).startswith("/mnt/") or MAU in (DICH, *DICH.parents):
     sys.exit(f"Không đặt trợ lý ở {DICH} được.")
 if DICH.is_dir() and any(DICH.iterdir()) and not CANH.is_dir():
     sys.exit(f"Đã có folder {DICH} nhưng không phải của trợ lý. Đổi tên folder đó rồi cài lại, để không lẫn đồ của bạn.")
@@ -88,7 +88,7 @@ def nang_tu_ban_1():
                 else:
                     dong.append({**goc, "buoc": "het" if o[2] == "KHONG DUYET" else "mo"})
                 g.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in dong)
-    print(f"Đã nâng từ bản 1. Tài liệu và quy định giữ nguyên chỗ cũ. Đồ của khung cũ cất ở {CAT}." + (f" {len(luat)} quy định có khoá đã chuyển vào QUY-DINH.md, xem lại giúp: khoá theo số nay chỉ còn là lời dặn." if luat else ""))
+    print(f"Đã nâng từ bản 1. Tài liệu và quy định giữ nguyên chỗ cũ. Đồ của bản cũ cất ở {CAT}." + (f" {len(luat)} quy định có khoá đã chuyển vào QUY-DINH.md, xem lại giúp: khoá theo số nay chỉ còn là lời dặn." if luat else ""))
 
 
 def doi_ten_quy_dinh():
@@ -136,15 +136,15 @@ def dien(p):
     return s
 
 
-# Đồ của khung: luôn thay bằng bản mới
+# Đồ mặc định: luôn thay bằng bản mới
 for x in ("canh.py", "so", "lay-lai", "mo"):
-    shutil.copy(KHUNG / "canh-giu" / x, CANH / x)
+    shutil.copy(MAU / "canh-giu" / x, CANH / x)
     (CANH / x).chmod(0o755)
-if (CANH / "khung").is_dir():          # người dùng lỡ sửa hay để đồ trong khung: chuyển sang phần riêng trước khi thay
-    subprocess.run([sys.executable, "-B", "-c", "import canh; canh.giu_khung()"], cwd=CANH, check=True)
-(VIEC / "CLAUDE.md").write_text(dien(KHUNG / "cong-viec" / "CLAUDE.md"))
-(VIEC / ".claude" / "settings.json").write_text(dien(KHUNG / "canh-giu" / "quyen.json"))
-for x in ("quy-trinh", "ky-nang", "nguyen-ly", "agent-phu.md"):         # bản sáng 28/12/2026 để khung ngay dưới _skill/
+if (CANH / "ban-goc").is_dir():          # người dùng lỡ sửa hay để đồ trong phần mặc định: chuyển sang phần riêng trước khi thay
+    subprocess.run([sys.executable, "-B", "-c", "import canh; canh.giu_mac_dinh()"], cwd=CANH, check=True)
+(VIEC / "CLAUDE.md").write_text(dien(MAU / "cong-viec" / "CLAUDE.md"))
+(VIEC / ".claude" / "settings.json").write_text(dien(MAU / "canh-giu" / "quyen.json"))
+for x in ("quy-trinh", "ky-nang", "nguyen-ly", "agent-phu.md"):         # bản sáng 28/12/2026 để phần mặc định ngay dưới _skill/
     p = VIEC / "_skill" / x
     if p.is_dir():
         shutil.rmtree(p)
@@ -153,15 +153,15 @@ for x in ("quy-trinh", "ky-nang", "nguyen-ly", "agent-phu.md"):         # bản 
 if (VIEC / "_skill" / "cua-ban").is_dir() and not (VIEC / "_skill" / "rieng").exists():
     (VIEC / "_skill" / "cua-ban").rename(VIEC / "_skill" / "rieng")
 (VIEC / "_skill" / "rieng").mkdir(parents=True, exist_ok=True)
-giu = VIEC / "_skill" / "khung"
+giu = VIEC / "_skill" / "mac-dinh"
 shutil.rmtree(giu, ignore_errors=True)
-shutil.copytree(KHUNG / "cong-viec" / "_skill" / "khung", giu)
-shutil.rmtree(CANH / "khung", ignore_errors=True)       # bản đối chiếu, để máy biết khung có bị đụng vào không
-shutil.copytree(giu, CANH / "khung" / "_skill" / "khung")
-shutil.copy(VIEC / "CLAUDE.md", CANH / "khung" / "CLAUDE.md")
+shutil.copytree(MAU / "cong-viec" / "_skill" / "mac-dinh", giu)
+shutil.rmtree(CANH / "ban-goc", ignore_errors=True)       # bản đối chiếu, để máy biết phần mặc định có bị đụng vào không
+shutil.copytree(giu, CANH / "ban-goc" / "_skill" / "mac-dinh")
+shutil.copy(VIEC / "CLAUDE.md", CANH / "ban-goc" / "CLAUDE.md")
 # Đồ của người dùng: chỉ tạo khi chưa có
 if not (VIEC / "QUY-DINH.md").exists():
-    shutil.copy(KHUNG / "cong-viec" / "QUY-DINH.md", VIEC / "QUY-DINH.md")
+    shutil.copy(MAU / "cong-viec" / "QUY-DINH.md", VIEC / "QUY-DINH.md")
 
 py = DICH / "thu-vien" / "bin" / "python"
 if not py.exists() or subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf, pptx"], capture_output=True).returncode:

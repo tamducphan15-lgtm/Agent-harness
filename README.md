@@ -1,8 +1,8 @@
 # Agent Harness
 
-Bộ khung giúp một người không biết gì về AI và code nhận được kết quả như người thạo AI. Bạn nói việc cần làm bằng lời thường. Phần mà người thạo vẫn làm bằng tay, như nêu rõ thế nào là xong, đòi nguồn, bắt kiểm lại, không gửi trùng, thì bộ khung làm thay.
+Bộ trợ lý giúp một người không biết gì về AI và code nhận được kết quả như người thạo AI. Bạn nói việc cần làm bằng lời thường. Phần mà người thạo vẫn làm bằng tay, như nêu rõ thế nào là xong, đòi nguồn, bắt kiểm lại, không gửi trùng, thì bộ này làm thay.
 
-Chạy trên Claude Code. Repo chỉ chứa khung. Tài liệu của bạn nằm trong folder `tro-ly-ai` trên máy bạn, không bao giờ lên đây.
+Chạy trên Claude Code. Repo chỉ chứa phần mặc định. Tài liệu của bạn nằm trong folder `tro-ly-ai` trên máy bạn, không bao giờ lên đây.
 
 > Đã đo trên 26 tình huống văn phòng giả lập, xem [Đã đo tới đâu](#đã-đo-tới-đâu). Chưa thử với người dùng thật.
 
@@ -41,23 +41,23 @@ Muốn thư cho ai đó khỏi phải bấm thì nói: "anh Tuấn kế toán l�
 
 Hãy hình dung bạn vừa nhận một nhân viên rất giỏi, nhưng chưa biết gì về tiệm của bạn.
 
-- **Phần khung** là nghề người đó mang theo khi vào làm: biết kiểm lại trước khi gửi, biết hỏi đúng lúc, biết làm từng bước. Ai thuê cũng nhận được như nhau.
+- **Phần mặc định** là nghề người đó mang theo khi vào làm: biết kiểm lại trước khi gửi, biết hỏi đúng lúc, biết làm từng bước. Ai thuê cũng nhận được như nhau.
 - **Phần riêng** là những gì người đó học được ở tiệm bạn: giá cả, khách quen, nếp làm việc. Càng làm lâu càng rành.
 
-Bộ khung này cho bạn phần nghề ngay từ ngày đầu. Phần riêng lớn dần khi bạn dùng.
+Bộ trợ lý này cho bạn phần nghề ngay từ ngày đầu. Phần riêng lớn dần khi bạn dùng.
 
 ### Từng thành phần là gì
 
 | Thành phần | Nói cho dễ hiểu | Để làm gì | Nó hoạt động thế nào | Của ai |
 |---|---|---|---|---|
-| **Cửa vào** `CLAUDE.md` | Người tiếp nhận | Hiểu bạn muốn gì và chọn đúng cách làm | Được đọc trọn mỗi khi bạn mở trợ lý. Bạn không phải bật | Khung |
-| **Quy trình** (19) | Bảng các bước cho một loại việc | Làm đủ bước, không sót | Gặp loại việc nào thì mở bảng đó ra làm theo. Ví dụ `gui-di`: chọn đúng người, xem đã gửi chưa, soi, gửi, đọc lại | Khung |
-| **Kỹ năng** (26) | Một tài lẻ | Một việc nhỏ mà nhiều quy trình cùng cần | Quy trình gọi tên thì mới dùng. Ví dụ `soi-lai`: nhờ một AI khác tìm lỗi | Khung |
-| **Nguyên lý** (23) | Thói quen của người làm việc giỏi | Làm cho đúng, dù là việc gì | Bước nào cần thì đọc lại. Ví dụ: mở tệp ra xem rồi mới nói là xong | Khung |
-| **Phần canh** `canh-giu/` | Két sắt, bảo vệ và camera | Giữ những điều không được sai | Là chương trình máy, không phải lời dặn. AI không cãi và không sửa được | Khung |
+| **Cửa vào** `CLAUDE.md` | Người tiếp nhận | Hiểu bạn muốn gì và chọn đúng cách làm | Được đọc trọn mỗi khi bạn mở trợ lý. Bạn không phải bật | Mặc định |
+| **Quy trình** (19) | Bảng các bước cho một loại việc | Làm đủ bước, không sót | Gặp loại việc nào thì mở bảng đó ra làm theo. Ví dụ `gui-di`: chọn đúng người, xem đã gửi chưa, soi, gửi, đọc lại | Mặc định |
+| **Kỹ năng** (26) | Một tài lẻ | Một việc nhỏ mà nhiều quy trình cùng cần | Quy trình gọi tên thì mới dùng. Ví dụ `soi-lai`: nhờ một AI khác tìm lỗi | Mặc định |
+| **Nguyên lý** (23) | Thói quen của người làm việc giỏi | Làm cho đúng, dù là việc gì | Bước nào cần thì đọc lại. Ví dụ: mở tệp ra xem rồi mới nói là xong | Mặc định |
+| **Phần canh** `canh-giu/` | Két sắt, bảo vệ và camera | Giữ những điều không được sai | Là chương trình máy, không phải lời dặn. AI không cãi và không sửa được | Mặc định |
 | **Quy định** `QUY-DINH.md` | Nội quy của tiệm bạn | Cho biết ở đây phải thế nào | Được đọc cùng cửa vào. Bạn nói "từ nay..." thì nó ghi thêm | **Riêng** |
 | **Nguồn** `_du-lieu/` | Tủ hồ sơ | Nơi tra giá, khách, chính sách | Phải mở ra đọc trước khi nói con số nào | **Riêng** |
-| **Cách làm riêng** `_skill/rieng/` | Bí quyết của tiệm | Cách làm chỉ tiệm bạn mới có | Có bản riêng thì dùng thay bản của khung | **Riêng** |
+| **Cách làm riêng** `_skill/rieng/` | Bí quyết của tiệm | Cách làm chỉ tiệm bạn mới có | Có bản riêng thì dùng thay bản mặc định | **Riêng** |
 | **Thứ đã làm ra** `_du-an/` | Kệ thành phẩm | Báo giá, hợp đồng đã làm | Lưu vào đây. Không lấy số từ đây để làm cái mới | **Riêng** |
 | **Sổ** `so.jsonl` | Nhật ký | Nhớ đã làm gì, gửi gì cho ai | Máy tự ghi sau mỗi việc | **Riêng** |
 
@@ -70,13 +70,13 @@ Cùng một việc gửi báo giá cho chị Hạnh:
 - **Kỹ năng** nói: cách nhờ một AI khác tìm lỗi trong thư. *Làm một việc nhỏ cho khéo.*
 - **Nguyên lý** nói: thấy lá thư trong hộp Đã gửi rồi hãy nói là đã gửi. *Làm việc gì cũng nên vậy.*
 
-Mẹo phân biệt: **đem câu đó sang một tiệm khác, bỏ hết tên và con số đi, nó còn đúng không?** Còn đúng thì là khung. Không thì là riêng.
+Mẹo phân biệt: **đem câu đó sang một tiệm khác, bỏ hết tên và con số đi, nó còn đúng không?** Còn đúng thì là mặc định. Không thì là riêng.
 
 Khi trái nhau thì theo điều cụ thể hơn: quy định của bạn, rồi cách làm riêng, rồi quy trình, rồi nguyên lý.
 
-### Khung đứng yên, phần riêng khôn lên
+### Mặc định đứng yên, phần riêng khôn lên
 
-| | Phần khung | Phần riêng |
+| | Phần mặc định | Phần riêng |
 |---|---|---|
 | **Đổi khi nào** | Gần như không, chỉ khi bạn cài bản mới | Mỗi khi bạn dặn, sửa lưng, hay đưa tài liệu |
 | **Ai được sửa** | Người giữ repo này | Trợ lý, theo lời bạn |
@@ -85,9 +85,9 @@ Khi trái nhau thì theo điều cụ thể hơn: quy định của bạn, rồi
 
 **Làm sao chắc là hai phần không lẫn vào nhau?** Không trông vào lời dặn, mà có ba lớp máy giữ:
 
-1. **Để riêng folder.** `_skill/khung/` và `_skill/rieng/`. Nhìn là biết của ai.
-2. **Khoá.** Trợ lý không ghi được vào khung. Bạn bảo nó sửa khung thì nó làm một bản riêng để dùng thay.
-3. **Kiểm mỗi lần mở.** Máy so khung với bản gốc. Tệp nào bị sửa hay bị xoá thì được trả lại, phần đã sửa cất sang `_skill/rieng/`. Đồ riêng để nhầm vào khung thì được chuyển ra. Không mất gì, và trợ lý báo bạn một câu.
+1. **Để riêng folder.** `_skill/mac-dinh/` và `_skill/rieng/`. Nhìn là biết của ai.
+2. **Khoá.** Trợ lý không ghi được vào phần mặc định. Bạn bảo nó sửa phần mặc định thì nó làm một bản riêng để dùng thay.
+3. **Kiểm mỗi lần mở.** Máy so phần mặc định với bản gốc. Tệp nào bị sửa hay bị xoá thì được trả lại, phần đã sửa cất sang `_skill/rieng/`. Đồ riêng để nhầm vào phần mặc định thì được chuyển ra. Không mất gì, và trợ lý báo bạn một câu.
 
 ### Bảo trì
 
@@ -100,11 +100,11 @@ Bạn nói **"bảo trì đi"**. Nó rà rồi đưa một danh sách nên giữ
 ```
 tro-ly-ai/
 ├─ cong-viec/                 folder của bạn
-│  ├─ CLAUDE.md               KHUNG   cửa vào
+│  ├─ CLAUDE.md               MẶC ĐỊNH cửa vào
 │  ├─ QUY-DINH.md             riêng   quy định cho mọi việc, người trong nhà
 │  ├─ _tha-vao-day/           riêng   tài liệu mới, xếp xong thì trống
 │  ├─ _skill/
-│  │  ├─ khung/               KHUNG   19 quy trình, 26 kỹ năng, 23 nguyên lý
+│  │  ├─ mac-dinh/            MẶC ĐỊNH 19 quy trình, 26 kỹ năng, 23 nguyên lý
 │  │  └─ rieng/               riêng   cách làm của bạn, nhật ký bảo trì
 │  ├─ _du-lieu/               riêng   nguồn nhiều việc cùng dùng
 │  └─ ban-hang/               riêng   một việc, bạn đặt tên
@@ -112,9 +112,9 @@ tro-ly-ai/
 │     ├─ _du-lieu/            nguồn: bảng giá, danh sách khách
 │     ├─ _du-an/              thứ đã làm ra
 │     └─ _skill/              cách làm và cách kiểm của riêng việc này
-└─ canh-giu/                  KHUNG   phần canh, trợ lý không sửa được
-   ├─ canh.py                 cổng gửi, sổ, khoá, bản chụp, giữ khung
-   ├─ khung/                  bản gốc để đối chiếu
+└─ canh-giu/                  MẶC ĐỊNH phần canh, trợ lý không sửa được
+   ├─ canh.py                 cổng gửi, sổ, khoá, bản chụp, giữ phần mặc định
+   ├─ ban-goc/                bản gốc để đối chiếu
    ├─ so, so.jsonl            tra sổ, và sổ của bạn (riêng)
    └─ lay-lai, kho.git        lấy bản cũ, và kho bản cũ của bạn (riêng)
 ```
@@ -134,7 +134,7 @@ Lời dặn thì AI có thể quên. Code thì không, nhưng code không hiểu
 | Quy định có khoá không bị phạm trong thư gửi đi | So chữ. Phạm thì trả về kèm quy định bị phạm |
 | Không tự nới cổng | Gỡ khoá, sửa quy định tuyệt đối, thêm người trong nhà thì bạn phải bấm |
 | Lỡ xoá, lỡ sửa vẫn lấy lại được | Chụp folder trước mỗi lượt |
-| Khung không bị sửa, không lẫn đồ riêng | Khoá quyền ghi, và so với bản gốc mỗi lần mở |
+| Phần mặc định không bị sửa, không lẫn đồ riêng | Khoá quyền ghi, và so với bản gốc mỗi lần mở |
 | Không kết thúc bằng lời hứa "để mình báo lại" | Câu trả lời chỉ có lời hứa thì bắt viết kết quả ngay |
 | Code AI viết không làm hại máy | Vùng cách ly của Claude Code: không mạng, không thấy tệp riêng. Vì vậy lệnh máy chạy luôn, không hỏi bạn |
 
@@ -156,14 +156,14 @@ Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ 
 
 ## Đã đo tới đâu
 
-Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm khung, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, quy định và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả.
+Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm bộ này, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, quy định và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả.
 
 | Lượt trọn vẹn | Sonnet, tình huống đã biết | Sonnet, bộ kín | Haiku, đã biết | Haiku, bộ kín |
 |---|---|---|---|---|
 | Người mới, Claude Code thường | 25/36 | 39/42 | 21/36 | 23/28 |
 | Người thạo AI, Claude Code thường | 27/36 | 42/42 | chưa chạy | 28/28 |
 | Người mới, chỉ code canh và vài dòng chỉ dẫn | 36/36 | 40/42 | 29/36 | 27/28 |
-| **Người mới, bộ khung này** | **36/36** | **42/42** | **33/36** | **28/28** |
+| **Người mới, bộ trợ lý này** | **36/36** | **42/42** | **33/36** | **28/28** |
 
 - **Hơn Claude Code thường rõ nhất** khi gửi trùng, máy tắt ngang, dọn và sửa tài liệu, và ở model yếu.
 - **Số lần phải bấm** bằng đúng số thư và lịch gửi đi. Claude Code thường hỏi nhiều gấp khoảng năm lần.
@@ -174,7 +174,7 @@ Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình
 
 - **Sao lưu.** Bộ cài hỏi muốn lưu ra đâu, chọn một folder trên ổ ngoài hoặc OneDrive. Mỗi ngày một tệp zip, giữ 14 bản, bốn ngày không có bản mới thì trợ lý báo. Đổi chỗ thì xoá `canh-giu/noi-sao-luu` rồi chạy lại bộ cài. Lấy lại thì mở tệp zip, chép thứ cần vào `cong-viec`.
 - **Nối ứng dụng.** Gmail, Drive, Lịch: vào claude.ai, **Settings > Connectors**, bấm Connect, mở lại trợ lý.
-- **Cập nhật.** Tải ZIP mới rồi cài lại. Quy định, tài liệu và cách làm bạn tự thêm không bị đụng. Phần khung được thay mới. Lỡ sửa gì trong khung thì phần sửa được cất sang `_skill/rieng/`.
+- **Cập nhật.** Tải ZIP mới rồi cài lại. Quy định, tài liệu và cách làm bạn tự thêm không bị đụng. Phần mặc định được thay mới. Lỡ sửa gì trong phần mặc định thì phần sửa được cất sang `_skill/rieng/`.
 
 ## Giấy phép
 
