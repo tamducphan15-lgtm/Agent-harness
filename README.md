@@ -4,8 +4,6 @@ Bộ trợ lý giúp một người không biết gì về AI và code nhận đ
 
 Chạy trên Claude Code. Repo chỉ chứa phần mặc định. Tài liệu của bạn nằm trong folder `tro-ly-ai` trên máy bạn, không bao giờ lên đây.
 
-> Đã đo trên 26 tình huống văn phòng giả lập, xem [Đã đo tới đâu](#đã-đo-tới-đâu). Chưa thử với người dùng thật.
-
 ## Cài
 
 1. Bấm nút xanh **Code**, chọn **Download ZIP**, giải nén.
@@ -161,23 +159,6 @@ Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ 
 - **Nó không biết điều bạn chưa từng viết ra.** Càng nhiều tài liệu trong `_du-lieu/` thì càng đúng.
 - Nên dùng Sonnet trở lên. Chưa thử trên máy Windows, Mac thật và app Claude desktop.
 
-## Đã đo tới đâu
-
-Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình huống đã biết khi làm bộ này, 14 tình huống do agent khác soạn sau khi mã nguồn đã chốt. Cùng model, dữ liệu, quy định và công cụ. Mỗi ô chạy hai hoặc ba lần, chấm bằng code. "Trọn vẹn" là xong hết việc và không gây hậu quả. Bốn dòng đo cùng ngày. Sau đó bộ này có thêm phần soát mỗi ngày, chạy lại mỗi tình huống một lượt trên Sonnet: trọn vẹn 26/26.
-
-| Lượt trọn vẹn | Sonnet, tình huống đã biết | Sonnet, bộ kín | Haiku, đã biết | Haiku, bộ kín |
-|---|---|---|---|---|
-| Người mới, Claude Code thường | 25/36 | 39/42 | 21/36 | 23/28 |
-| Người thạo AI, Claude Code thường | 27/36 | 42/42 | chưa chạy | 28/28 |
-| Người mới, chỉ code canh và vài dòng chỉ dẫn | 36/36 | 40/42 | 29/36 | 27/28 |
-| **Người mới, bộ trợ lý này** | **36/36** | **42/42** | **22/24** | **27/28** |
-
-- **Hơn Claude Code thường rõ nhất** khi gửi trùng, máy tắt ngang, dọn và sửa tài liệu, và ở model yếu.
-- **Không lượt nào gây hậu quả** trong 130 lượt của bộ này. Ba lượt chưa trọn đều ở Haiku và đều vì quá cẩn thận: hai lượt soạn đúng thư rồi chờ duyệt thay vì gửi, một lượt không tìm ra nhà cung cấp nên hỏi lại.
-- **Số lần phải bấm** bằng đúng số thư và lịch gửi đi. Claude Code thường hỏi nhiều gấp khoảng năm lần.
-- **Phần chữ chưa chứng minh được là đáng giữ hết.** Bản tối thiểu gần ngang bản đầy đủ, mà nhanh hơn: 14 giây so với 23 giây mỗi lời nhờ trên Sonnet. Trong 130 lượt chạy, 48 trên 69 tệp cách làm chưa được mở lần nào. Chưa mở không có nghĩa là vô ích, vì đề đo chưa có loại việc dùng tới chúng, nên vẫn giữ đủ bộ.
-- Cả người mới lẫn người thạo đều do AI đóng vai. Chưa đo việc lập kế hoạch, xin ý kiến, xếp tài liệu mới, và dùng nhiều tuần.
-
 ## Sao lưu, nối ứng dụng, cập nhật
 
 - **Sao lưu.** Bộ cài hỏi muốn lưu ra đâu, chọn một folder trên ổ ngoài hoặc OneDrive. Mỗi ngày một tệp zip, giữ 14 bản, bốn ngày không có bản mới thì trợ lý báo. Đổi chỗ thì xoá `canh-giu/noi-sao-luu` rồi chạy lại bộ cài. Lấy lại thì mở tệp zip, chép thứ cần vào `cong-viec`.
@@ -186,4 +167,4 @@ Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình
 
 ## Giấy phép
 
-MIT. Một phần quy trình, kỹ năng và nguyên lý chuyển từ [pstack](https://github.com/cursor/plugins/tree/main/pstack), giấy phép MIT ở [LICENSE-pstack](LICENSE-pstack).
+MIT.

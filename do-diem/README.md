@@ -14,6 +14,6 @@ Dành cho người sửa phần mặc định. Người dùng bình thường kh
 ## Quy tắc khi sửa phần mặc định
 
 1. **Chỉ thứ dùng chung mới vào phần mặc định.** Bỏ hết tên ngành, tên khách, con số đi mà điều đó vẫn đúng và vẫn có ích cho người làm nghề khác thì được vào. Không thì là phần riêng của ai đó.
-2. **Viết tiêu chí trước khi chạy.** Kém đi so với mốc dưới đây thì không đưa lên.
+2. **Viết tiêu chí trước khi chạy.** Kém đi so với lần chạy ngay trước đó thì không đưa lên.
 3. **Bớt được thì bớt.** Điều nào bỏ đi mà kết quả không đổi, qua đề có dùng tới nó, thì bỏ.
 4. Lỗi thật gặp khi dùng thì thêm một phép thử bắt được nó trước, rồi mới sửa.
