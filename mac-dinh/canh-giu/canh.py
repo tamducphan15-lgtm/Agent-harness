@@ -234,28 +234,43 @@ def giu_mac_dinh():
     return bao
 
 
-def nhac_bao_tri():
-    """Mỗi tuần nhắc nhiều nhất một lần, chỉ khi có gì đáng làm."""
+def soat_ngay():
+    """Chạy mỗi lần mở và lời nhờ đầu tiên của ngày mới. Người dùng nghe mỗi chuyện một lần. Trợ lý thì lần nào cũng được nhắc, tới khi chuyện đó được xử lý."""
+    nay, co = dt.date.today(), []
+    for p in tep_quy_dinh():
+        for d in p.read_text(errors="replace").splitlines() if "luu-tru" not in p.parts else []:
+            han = []
+            for n, t, m in re.findall(r"(?:hết|đến|tới|hạn)\s+(?:ngày\s+)?(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", d.lower()):
+                with contextlib.suppress(ValueError):
+                    han.append(dt.date(int(m), int(t), int(n)))
+            if d.lstrip().startswith("- ") and han and max(han) < nay:
+                co.append(f"quy định đã qua ngày ghi trong đó, ở {p.relative_to(VIEC)}: {gon(d.strip('- '), 200)}")
+    for kiem in sorted(VIEC.rglob("_skill/kiem/*.md")):
+        chu = kiem.read_text(errors="replace")
+        co += [f"{p.name} đã đổi sau khi viết bộ kiểm {kiem.relative_to(VIEC)}" for p in tep_nguon() if p.name in chu and p.stat().st_mtime > kiem.stat().st_mtime + 86400]
+    da = {y for x in doc_so() if x["buoc"] == "soat" for y in x["y"]}
+    moi = [x for x in co if x not in da]
+    ghi(buoc="soat", y=moi)
+    ra = "Máy soát thấy, đọc kỹ chỗ đó trước khi dùng, đừng hứa với ai theo điều đã quá hạn:\n" + "\n".join("- " + x for x in co[:12]) if co else ""
+    if moi:
+        ra += "\nNgười dùng chưa biết: " + "; ".join(moi[:5]) + ". Cuối câu trả lời, báo họ một câu và hỏi muốn bỏ, gia hạn, hay sửa. Đừng tự sửa."
+    return ra, [x for x in co if x not in moi]
+
+
+def nhac_bao_tri(con):
+    """Mỗi tuần nhắc nhiều nhất một lần, chỉ khi có gì đáng làm. con: điều đã báo ở lần soát trước mà vẫn chưa xử lý."""
     nay, ds = dt.datetime.now(), doc_so()
     if any(x["buoc"] == "nhac-bao-tri" and x["luc"] > f"{nay - dt.timedelta(days=7):%Y-%m-%d %H:%M:%S}" for x in ds):
         return []
     cu = lambda p: (nay - dt.datetime.fromtimestamp(p.stat().st_mtime)).days
-    ra = []
+    ra = ["vẫn chưa xử lý: " + x for x in con]
     for p in tep_quy_dinh():
         dong = [d for d in p.read_text(errors="replace").splitlines() if d.lstrip().startswith("- ")]
         if len(dong) > 40:
             ra.append(f"{p.relative_to(VIEC)} đã dài {len(dong)} quy định")
-        for d in dong:
-            if m := re.search(r"(?:hết|đến|tới|hạn)\s+(?:ngày\s+)?(\d{1,2})/(\d{1,2})/(\d{4})", d.lower()):
-                with contextlib.suppress(ValueError):
-                    if dt.date(int(m[3]), int(m[2]), int(m[1])) < nay.date():
-                        ra.append(f"quy định đã quá hạn: {gon(d, 100)}")
     nguon = tep_nguon()
     if lau := [p.name for p in nguon if cu(p) > 180]:
         ra.append(f"{len(lau)} nguồn hơn sáu tháng chưa sửa: " + ", ".join(lau[:5]))
-    for kiem in sorted(VIEC.rglob("_skill/kiem/*.md")):
-        if any(p.stat().st_mtime > kiem.stat().st_mtime + 86400 for p in (kiem.parents[2] / "_du-lieu").rglob("*") if p.is_file()):
-            ra.append(f"nguồn đã đổi sau bộ kiểm {kiem.relative_to(VIEC)}")
     so = VIEC / "_skill" / "rieng" / "bao-tri.tsv"
     moc = dt.datetime.fromtimestamp(so.stat().st_mtime) if so.is_file() else None
     nho = [x["luc"] for x in ds if x["buoc"] == "nho" and (not moc or x["luc"] > f"{moc:%Y-%m-%d %H:%M:%S}")]
@@ -359,7 +374,10 @@ def mo_phien(d):
     ghi(buoc="mo", phien=d["session_id"])
     if tra_lai:
         ra.append("Phần mặc định vừa được giữ lại nguyên bản, nói cho người dùng một câu: " + "; ".join(tra_lai))
-    if can := nhac_bao_tri():
+    soat, con = soat_ngay()
+    if soat:
+        ra.append(soat)
+    if can := nhac_bao_tri(con):
         ra.append("Đến lúc bảo trì. Cuối câu trả lời đầu tiên, nhắc một câu và hỏi có làm không, đừng tự làm:\n" + "\n".join("- " + x for x in can))
     if x := loi_sao_luu():
         ra.append(x)
@@ -390,6 +408,8 @@ def main():
         sau_lenh(d, sk.endswith("Failure"))
     elif sk == "UserPromptSubmit":
         chup(d["prompt"])
+        if not any(x["buoc"] == "soat" and x["luc"][:10] == f"{dt.date.today()}" for x in doc_so()[-3000:]):          # cửa sổ để mở qua đêm
+            print(f"Đã sang ngày mới. Bây giờ là {dt.datetime.now():%H:%M ngày %d/%m/%Y}.\n" + soat_ngay()[0])
         ghi(buoc="nho", phien=d["session_id"], chu=d["prompt"][:3000])
     elif sk == "Stop" and not d.get("stop_hook_active") and chi_hua(d.get("last_assistant_message") or ""):
         print(json.dumps({"decision": "block", "reason": "Người dùng mới chỉ thấy lời hứa. Viết luôn kết quả đầy đủ: đã làm gì, con số chính, điều cần chú ý, việc cần họ quyết."}, ensure_ascii=False))

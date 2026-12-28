@@ -91,7 +91,14 @@ Khi trái nhau thì theo điều cụ thể hơn: quy định của bạn, rồi
 
 ### Bảo trì
 
-Phần riêng lớn lên thì cũng phải dọn. Khi có gì đáng làm, ví dụ quy định hết hạn, bảng giá lâu không cập nhật, bộ kiểm cũ hơn bảng giá, trợ lý nhắc bạn, mỗi tuần nhiều nhất một lần.
+Phần riêng lớn lên thì cũng phải dọn. Có hai nhịp:
+
+| Nhịp | Xem gì | Bạn phải làm gì |
+|---|---|---|
+| **Mỗi ngày, máy tự soát** khi bạn mở hoặc nhờ việc đầu tiên trong ngày | Quy định qua ngày hết hạn, bảng giá đổi mà cách kiểm chưa đổi theo | Không có gì thì máy im. Có thì trợ lý báo một câu, mỗi chuyện một lần |
+| **Bảo trì đầy đủ**, nhắc nhiều nhất mỗi tuần một lần | Quy định trùng hay trái nhau, tài liệu lâu không sửa, việc và lỗi lặp lại | Đọc bảng rồi chọn |
+
+Quy định có thời hạn thì nói đủ ngày, tháng, năm: "tặng thảm đến hết 31/12/2026". Máy chỉ nhận ra khi có đủ ba số.
 
 Bạn nói **"bảo trì đi"**. Nó rà rồi đưa một danh sách nên giữ, sửa, bỏ gì, kèm việc bạn hay nhờ lặp lại nên thành cách làm sẵn. Bạn chọn thì nó mới làm.
 

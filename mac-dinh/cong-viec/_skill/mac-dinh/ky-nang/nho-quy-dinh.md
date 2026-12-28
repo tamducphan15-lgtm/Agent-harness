@@ -11,9 +11,10 @@
    3. **Bắt được.** Thêm vào mục kiểm hoặc mục `Hay sai` trong tờ kiểm của việc đó.
    4. **Dặn.** Một dòng `- ...`, đọc riêng vẫn hiểu, kèm lý do nếu họ có nói. Đã dặn mà còn sai thì thêm một ví dụ sai vào chính dòng đó.
 3. Chỗ đặt: việc nào cần thì ở việc đó. Nhiều việc cùng cần thì ở gốc. Trái một quy định ở trên thì ghi `(thay cho: nguyên văn quy định cũ)`. Quy định ở trên ghi "tuyệt đối" thì không thay được, nói với họ.
-4. Đã có quy định nói cùng chuyện thì sửa dòng đó, đừng thêm dòng thứ hai.
-5. Quy định do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.
-6. Mở lại tệp, đọc dòng vừa ghi.
+4. Có thời hạn thì ghi đủ ngày, tháng, năm, như `đến hết 31/12/2026`. Nhờ vậy máy tự báo khi qua ngày. Họ nói thiếu năm mà không rõ thì hỏi.
+5. Đã có quy định nói cùng chuyện thì sửa dòng đó, đừng thêm dòng thứ hai.
+6. Quy định do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.
+7. Mở lại tệp, đọc dòng vừa ghi.
 
 **Người trong nhà.** Họ bảo thư cho ai đó khỏi hỏi: thêm địa chỉ vào dòng `Người trong nhà:` ở `QUY-DINH.md` gốc. Họ sẽ phải bấm đồng ý một lần.
 
