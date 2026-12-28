@@ -7,5 +7,5 @@ khung/canh-giu/ten
 khung/cong-viec/*
 !khung/cong-viec/CLAUDE.md
 !khung/cong-viec/LUAT.md
-!khung/cong-viec/.claude/
-khung/cong-viec/.claude/settings*
+!khung/cong-viec/_skill/
+khung/cong-viec/_skill/cua-ban/

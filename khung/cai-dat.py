@@ -64,21 +64,16 @@ def nang_tu_ban_1():
     if luat:
         with open(VIEC / "LUAT.md", "a") as f:
             f.write("\n" + "\n".join(luat) + "\n")
-    skill = VIEC / ".claude" / "skills"
-    if skill.is_dir():
-        for p in list(skill.iterdir()):
-            if p.is_symlink():
-                p.unlink()
-    for p in sorted(VIEC.rglob("_skill/*/SKILL.md")):           # Claude Code tự nạp skill nằm ở .claude/skills
-        if not (skill / p.parent.name).exists():
-            skill.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(p.parent), str(skill / p.parent.name))
+    skill = VIEC / ".claude" / "skills"                         # bản 1 nối skill trong cây vào đây bằng đường tắt
+    for p in [p for p in skill.iterdir() if p.is_symlink()] if skill.is_dir() else []:
+        p.unlink()
+    for p in [p for p in (VIEC / "_skill").iterdir() if p.is_dir()] if (VIEC / "_skill").is_dir() else []:         # skill dùng chung của người dùng
+        (VIEC / "_skill" / "cua-ban").mkdir(exist_ok=True)
+        p.rename(VIEC / "_skill" / "cua-ban" / p.name)
     tep = VIEC / ".claude" / "settings.local.json"
     if tep.is_file():
         phep = json.loads(tep.read_text()).get("permissions", {}).get("allow", [])
         tep.write_text(json.dumps({"permissions": {"allow": phep}}, ensure_ascii=False, indent=2) + "\n")
-    if (VIEC / "_tha-vao-day").is_dir() and not (VIEC / "tha-vao-day").exists():
-        (VIEC / "_tha-vao-day").rename(VIEC / "tha-vao-day")
     if so and (so / "da-lam-ngoai.csv").is_file():              # không có sổ cũ thì trợ lý sẽ tưởng là chưa gửi
         with open(so / "da-lam-ngoai.csv", newline="") as f, open(CANH / "so.jsonl", "a") as g:
             for i, o in enumerate(csv.reader(f)):
@@ -99,9 +94,9 @@ def nang_tu_ban_1():
 moi = not VIEC.exists()
 if (CANH / "hooks").is_dir():
     if not VIEC.is_dir():
-        sys.exit(f"Bản đang cài quá cũ. Đổi tên folder {DICH} rồi cài lại, sau đó thả tài liệu cũ vào folder tha-vao-day.")
+        sys.exit(f"Bản đang cài quá cũ. Đổi tên folder {DICH} rồi cài lại, sau đó thả tài liệu cũ vào folder _tha-vao-day.")
     nang_tu_ban_1()
-for p in (CANH, VIEC / "tha-vao-day", VIEC / ".claude" / "skills"):
+for p in (CANH, VIEC / "_tha-vao-day", VIEC / ".claude", VIEC / "_skill"):
     p.mkdir(parents=True, exist_ok=True)
 
 hoi = sys.stdin.isatty()
@@ -131,8 +126,10 @@ for x in ("canh.py", "so", "lay-lai", "mo"):
     (CANH / x).chmod(0o755)
 (VIEC / "CLAUDE.md").write_text(dien(KHUNG / "cong-viec" / "CLAUDE.md"))
 (VIEC / ".claude" / "settings.json").write_text(dien(KHUNG / "canh-giu" / "quyen.json"))
-for p in (KHUNG / "cong-viec" / ".claude" / "skills").iterdir():
-    shutil.copytree(p, VIEC / ".claude" / "skills" / p.name, dirs_exist_ok=True)
+shutil.copy(KHUNG / "cong-viec" / "_skill" / "agent-phu.md", VIEC / "_skill" / "agent-phu.md")
+for x in ("quy-trinh", "ky-nang", "nguyen-ly"):             # thay trọn folder, để tệp khung đã bỏ không còn sót
+    shutil.rmtree(VIEC / "_skill" / x, ignore_errors=True)
+    shutil.copytree(KHUNG / "cong-viec" / "_skill" / x, VIEC / "_skill" / x)
 # Đồ của người dùng: chỉ tạo khi chưa có
 if not (VIEC / "LUAT.md").exists():
     shutil.copy(KHUNG / "cong-viec" / "LUAT.md", VIEC / "LUAT.md")
@@ -147,7 +144,7 @@ if not py.exists() or subprocess.run([str(py), "-c", "import docx, openpyxl, rep
 
 man = Path.home() / "Desktop"
 if man.is_dir() and not os.environ.get("TRONG_WINDOWS"):        # Windows do cai-dat-windows.ps1 tạo
-    for ten, toi in (("Tha tai lieu vao day", VIEC / "tha-vao-day"), ("Tai lieu tro ly", VIEC)):
+    for ten, toi in (("Tha tai lieu vao day", VIEC / "_tha-vao-day"), ("Tai lieu tro ly", VIEC)):
         if (man / ten).is_symlink():
             (man / ten).unlink()
         if not (man / ten).exists():

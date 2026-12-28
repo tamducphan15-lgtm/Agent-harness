@@ -1,0 +1,22 @@
+# Nhớ luật
+
+Để người dùng không phải nhắc lần thứ hai.
+
+1. Đọc `LUAT.md` gốc và của việc liên quan, và `../canh-giu/so --chuyen "từ khoá"`: điều này đã được dặn chưa?
+2. **Chọn bậc cao nhất dùng được:**
+   1. **Không sai được nữa.** Giá riêng, địa chỉ, hạn mức của một khách: sửa thẳng trong bảng ở `_du-lieu/`.
+   2. **Máy chặn.** Nhận ra được bằng chữ, và đã sai lần hai, hoặc người dùng nói là không bao giờ được sai. Thêm khoá vào cuối dòng luật:
+      - `[khoá: cấm "hoàn tiền 100%", "bao đậu"]`
+      - `[khoá: có "báo giá" thì phải có "hiệu lực 15 ngày"]`
+   3. **Bắt được.** Thêm vào mục kiểm hoặc mục `Hay sai` trong tờ kiểm của việc đó.
+   4. **Dặn.** Một dòng `- ...`, đọc riêng vẫn hiểu, kèm lý do nếu họ có nói. Đã dặn mà còn sai thì thêm một ví dụ sai vào chính dòng đó.
+3. Chỗ đặt: việc nào cần thì ở việc đó. Nhiều việc cùng cần thì ở gốc. Trái một luật ở trên thì ghi `(thay cho: nguyên văn luật cũ)`. Luật ở trên ghi "tuyệt đối" thì không thay được, nói với họ.
+4. Đã có luật nói cùng chuyện thì sửa dòng đó, đừng thêm dòng thứ hai.
+5. Luật do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.
+6. Mở lại tệp, đọc dòng vừa ghi.
+
+**Người trong nhà.** Họ bảo thư cho ai đó khỏi hỏi: thêm địa chỉ vào dòng `Người trong nhà:` ở `LUAT.md` gốc. Họ sẽ phải bấm đồng ý một lần.
+
+Khoá so đúng chữ, không hiểu nghĩa: cấm "hoàn tiền 100%" thì "trả lại toàn bộ" vẫn lọt. Giới hạn bằng số như giảm tối đa 8% không khoá được, người soi trước khi gửi sẽ giữ. Nói điều này khi họ tưởng khoá rồi là yên tâm.
+
+**Trả lời:** đã nhớ câu gì, dùng cho việc nào, giữ bằng cách nào, thay câu nào.

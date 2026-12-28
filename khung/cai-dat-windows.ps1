@@ -48,6 +48,6 @@ $L = $Sh.CreateShortcut((Join-Path $Man "Tai lieu tro ly.lnk"))
 $L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly-ai\cong-viec"
 $L.Save()
 $L = $Sh.CreateShortcut((Join-Path $Man "Tha tai lieu vao day.lnk"))
-$L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly-ai\cong-viec\tha-vao-day"
+$L.TargetPath = "\\wsl.localhost\$May" + ($Nha -replace "/", "\") + "\tro-ly-ai\cong-viec\_tha-vao-day"
 $L.Save()
 Write-Host "`nXONG. Ngoài màn hình có ba biểu tượng: 'Tro ly' để mở, 'Tha tai lieu vao day' để đưa tài liệu cho trợ lý, 'Tai lieu tro ly' để xem tệp." -ForegroundColor Green

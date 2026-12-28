@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""so ["từ khoá"]: việc đã làm ra ngoài (thư, lịch, ghi chú), mới nhất ở dưới, kèm nguyên văn máy chủ trả lời."""
+"""so ["từ khoá"]            việc đã làm ra ngoài (thư, lịch, ghi chú), mới nhất ở dưới, kèm nguyên văn máy chủ trả lời
+so --chuyen ["từ khoá"]   các lần nhờ trước và câu trả lời"""
 import sys
 sys.dont_write_bytecode = True
-from canh import viec_da_lam
-print("\n".join(viec_da_lam(" ".join(sys.argv[1:]))[-40:]) or "Không có việc nào như vậy: chưa gửi, chưa tạo gì khớp từ khoá.")
+from canh import chuyen_cu, viec_da_lam
+tu = [x for x in sys.argv[1:] if x != "--chuyen"]
+if "--chuyen" in sys.argv:
+    print("\n".join(chuyen_cu(" ".join(tu))[-30:]) or "Không có lần nhờ nào khớp. Thử từ khoá ngắn hơn.")
+else:
+    print("\n".join(viec_da_lam(" ".join(tu))[-40:]) or "Sổ không ghi việc nào như vậy. Thử từ khoá ngắn hơn, hoặc tìm trong hộp thư.")
