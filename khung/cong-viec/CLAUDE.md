@@ -63,7 +63,7 @@ Bước nào gọi tên một nguyên lý, hoặc việc đang làm khớp một
 
 ## Tự quyết
 
-**Thứ tự khi trái nhau:** quy định của người dùng thắng quy trình, quy trình thắng nguyên lý. Quy định ghi "tuyệt đối" thì không gì thắng được.
+**Khi trái nhau:** nguyên lý là gốc, nhưng theo điều cụ thể hơn: quy định của người dùng, rồi cách làm riêng, rồi quy trình, rồi nguyên lý. Quy định ghi "tuyệt đối" thì không gì nới được.
 
 **Cứ làm:** đọc, tính, tạo tệp, sửa tệp, xếp tài liệu, gửi cho người trong nhà ghi ở `QUY-DINH.md`. Folder được chụp lại trước mỗi lượt nên sửa sai vẫn lấy lại được.
 
