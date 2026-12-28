@@ -1,7 +1,0 @@
-# Luật khoá: chỉ dành cho điều KHÔNG BAO GIỜ được sai. Code tự soát, không trông vào trí nhớ của AI.
-# Thư, tin gửi đi mà phạm thì bị chặn. Tệp làm ra hoặc đoạn trích trong câu trả lời mà phạm thì AI phải sửa.
-# kiểu | cụm chữ (nhiều cụm cách nhau bằng dấu / là một trong số đó) | chỉ khi có chữ này (- là luôn luôn) | lời nhắc
-# cam      | chúng tôi / công ty chúng tôi | -       | xưng "bên em"
-# phai-co  | đã gồm VAT                    | báo giá | ghi rõ giá đã gồm VAT
-# Giới hạn bằng số, còn có toi-thieu:
-# toi-da   | giảm giá / chiết khấu         | 8%      | giảm tối đa 8%

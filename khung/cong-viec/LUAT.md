@@ -1,2 +1,3 @@
-# Luật chung
-Mỗi dòng một luật, áp dụng cho mọi việc. Giữ ngắn. Ví dụ: "- Viết cho khách thì xưng bên em."
+# Luật của bạn
+
+Mỗi dòng một luật, dùng cho mọi việc. Luật riêng của một việc thì để trong `LUAT.md` ở folder của việc đó.

@@ -1,15 +1,11 @@
 # Repo này chỉ chứa khung. Dữ liệu nằm ở ~/tro-ly-ai trên từng máy, không bao giờ vào đây.
-khung/Agent/ho-so/
-khung/Agent/_du-an/
-khung/Agent/_cho-duyet/
-khung/Agent/_tha-vao-day/
-khung/Agent/cho-duyet/
-khung/Agent/tri-thuc/
-khung/Agent/.claude/
-khung/cong-viec/_du-an/
-khung/cong-viec/_cho-duyet/
-khung/cong-viec/_tha-vao-day/
-khung/cong-viec/.claude/
-khung/agent-logs/
-khung/canh-giu/bo-thu/ket-qua/
 __pycache__/
+khung/canh-giu/so.jsonl
+khung/canh-giu/kho.git/
+khung/canh-giu/noi-sao-luu
+khung/canh-giu/ten
+khung/cong-viec/*
+!khung/cong-viec/CLAUDE.md
+!khung/cong-viec/LUAT.md
+!khung/cong-viec/.claude/
+khung/cong-viec/.claude/settings*
