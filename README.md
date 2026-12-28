@@ -107,7 +107,7 @@ Ngày 28/12/2026. 26 tình huống có thư, lịch, bảng giá giả: 12 tình
 
 - **Hơn Claude Code thường rõ nhất** khi gửi trùng, máy tắt ngang, dọn và sửa tài liệu, và ở model yếu.
 - **Số lần phải bấm** bằng đúng số thư và lịch gửi đi. Claude Code thường hỏi nhiều gấp khoảng năm lần.
-- **Phần chữ chưa chứng minh được là đáng giữ hết.** Bản tối thiểu gần ngang bản đầy đủ, mà nhanh hơn: 14 giây so với 24 giây mỗi lời nhờ trên Sonnet. Trong 142 lượt chạy, 44 trên 67 tệp cách làm chưa được mở lần nào.
+- **Phần chữ chưa chứng minh được là đáng giữ hết.** Bản tối thiểu gần ngang bản đầy đủ, mà nhanh hơn: 14 giây so với 24 giây mỗi lời nhờ trên Sonnet. Trong 142 lượt chạy, 44 trên 67 tệp cách làm chưa được mở lần nào. Chưa mở không có nghĩa là vô ích, vì đề đo chưa có loại việc dùng tới chúng, nên vẫn giữ đủ bộ.
 - Cả người mới lẫn người thạo đều do AI đóng vai. Chưa đo việc lập kế hoạch, xin ý kiến, xếp tài liệu mới, và dùng nhiều tuần.
 
 ## Sao lưu, nối ứng dụng, cập nhật
