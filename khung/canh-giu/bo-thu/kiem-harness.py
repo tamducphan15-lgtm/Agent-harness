@@ -779,7 +779,7 @@ try:
     TL = "Dạ em tính xong rồi ạ: tổng tiền của đơn này là 12.500.000 đồng, đã gồm VAT, giao trong tuần sau."
     noi("tính giúp đơn này", sid="c7"); dat_ai(); la("câu đúng: kiểm xong thì hiện nguyên văn", man(TL, "c7"), (TL, {}))
     dat_ai(loi=[{"trich": "tổng tiền của đơn này là 12.500.000 đồng", "vi": "đúng ra là 11.500.000"}]); r = man(TL, "c7")
-    la("câu sai: không hiện chữ nào, trợ lý bị bắt viết lại, biết là người dùng chưa thấy", (r[0], r[1].get("decision"), "11.500.000" in r[1]["reason"], "CHƯA thấy" in r[1]["reason"]), ("", "block", True, True))
+    la("câu sai: không hiện chữ nào, trợ lý bị bắt viết lại, biết là người dùng chưa thấy", (r[0], r[1].get("decision"), "11.500.000" in r[1]["reason"], "Đang viết lại" in r[1]["reason"]), ("", "block", True, True))
     la("viết lại y hệt câu cũ thì vẫn bị giữ", man(TL, "c7")[0], ""); r = man(TL, "c7"); la("sửa hai lần vẫn bị nghi thì hiện ra kèm lời báo, không giấu", (r[0].startswith(TL), "vẫn còn nghi" in r[0], "decision" in r[1]), (True, True, False))
     noi("ừ", sid="c7"); la("câu nói giữa chừng, chưa phải câu trả lời: hiện luôn", man("Để em mở bảng giá xem đã.", "c7", stop=False)[0], "Để em mở bảng giá xem đã.")
     n0 = so_goi(); man("Chào anh, em đây ạ.", "c7"); la("chuyện phiếm không số liệu thì không tốn lượt AI", so_goi() - n0, 0)

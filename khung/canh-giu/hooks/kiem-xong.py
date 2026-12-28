@@ -157,8 +157,7 @@ def kiem_luot(d, sid, cuoi):
             ph["da_nhac"] += 1
             ghi_json(tep_phien(sid), ph)
             ds = "\n- " + "\n- ".join(vd)
-            ra = {"decision": "block", "reason": f"Câu trả lời có chỗ sai nên được giữ lại, trợ lý đang viết lại:{ds}\n(Trợ lý: người dùng CHƯA thấy bản vừa rồi. Tra hoặc tính lại, rồi viết trọn câu trả lời đúng, "
-                  "đừng nhắc tới bản kia hay việc bị giữ lại. Chắc chắn chỗ nào bị bắt nhầm thì giữ ý cũ và nói rõ lấy từ đâu.)" if giu_duoc else
+            ra = {"decision": "block", "reason": f"Đang viết lại cho đúng, bạn chưa cần đọc gì:{ds}" if giu_duoc else
                   f"Bản vừa rồi có chỗ cần sửa, trợ lý đang sửa lại:{ds}\n(Trợ lý: tra hoặc tính lại rồi viết lại trọn bản đúng. Câu đầu nói ngắn gọn đã sửa gì, để người dùng biết bỏ bản trên.)"}
         elif vd:            # sửa mãi chưa xong thì phải nói ra, không được lặng lẽ cho qua
             ra["ghi" if giu_duoc else "systemMessage"] = "⚠ Người soát vẫn còn nghi, bạn nên xem lại: " + "; ".join(vd)
