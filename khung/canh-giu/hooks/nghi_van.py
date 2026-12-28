@@ -132,19 +132,6 @@ def nhom_trung():
     return [(sorted(s), g) for s, g in ra]
 
 
-def het_han(chu):
-    """Ngày hết hiệu lực ghi trong tệp, dạng yyyy-mm-dd, hoặc rỗng."""
-    ra = []
-    for m in re.finditer(r"(?i)(?:hiệu lực|áp dụng|hết hạn|có giá trị|hạn)[^.\d]{0,40}?(?:đến|tới|hết|ngày|:)[^\d.]{0,15}(\d{1,2})[/-](\d{1,2})[/-](20\d\d)", chu):
-        if re.search(r"(?i)\btừ\b(?!.*\b(?:đến|tới|hết)\b)", m[0]):         # "áp dụng từ ngày" là lúc bắt đầu
-            continue
-        try:
-            ra.append(dt.date(int(m[3]), int(m[2]), int(m[1])).isoformat())
-        except ValueError:
-            pass
-    return max(ra, default="")
-
-
 def nghi_cu():
     """{tệp: lý do} các tệp nghi đã lỗi thời."""
     nay, ra = bay_gio().date(), {}

@@ -13,7 +13,6 @@ NOI_SKILL = [NHA / "skills", *(NHA / "plugins" / x for x in ("cache", "marketpla
 TRAN_GOI, TRAN_GIAY, TRAN_LOI = 150, 60 * 60, 3
 NGHI_TOI_DA = 300          # khoảng lặng dài hơn 5 phút là đang chờ người, không tính vào 60 phút
 KHOA_PHIEN = 60 * 60       # phiên im quá 60 phút thì nhả dự án
-HAN_SOAT = 24 * 3600
 TEP_HE_THONG = {"trang-thai.md", "da-lam-ngoai.csv", "de-bai.md"}
 TEP_KHOA = {"da-lam-ngoai.csv", "de-bai.md", "so-du-an.csv"}
 TEP_LUAT = {"luat.md", "claude.md", "claude.local.md", "agents.md", ".mcp.json"}
@@ -168,7 +167,7 @@ def khoa_dem(ph, sid):
 
 
 def doc_dem(ma):
-    return doc_json(tep_dem(ma), {"goi": 0, "giay": 0, "lan_cuoi": 0, "loi": {}, "soat": None, "soat_tra_lai": 0, "code": None})
+    return doc_json(tep_dem(ma), {"goi": 0, "giay": 0, "lan_cuoi": 0, "loi": {}, "soat_tra_lai": 0, "code": None})
 
 
 def cong_dem(ma, khoa_loi=None):
@@ -363,20 +362,6 @@ def ma_bam(x):
     return hashlib.sha256(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def van_tay(f):
-    """Vân tay của mọi tệp trong dự án, trừ các tệp trạng thái."""
-    return ma_bam([[str(p.relative_to(f)), os.readlink(p) if p.is_symlink() else hashlib.sha256(p.read_bytes()).hexdigest()]
-                   for p in sorted(f.rglob("*")) if (p.is_symlink() or p.is_file()) and str(p.relative_to(f)) not in TEP_HE_THONG])
-
-
-def cac_phieu(f):
-    for p in sorted(p for p in f.glob("phieu-*.json") if p.is_file() and not p.is_symlink()):
-        with contextlib.suppress(ValueError):
-            x = json.loads(p.read_text())
-            if isinstance(x, dict):
-                yield p, x
-
-
 # ---------- bảng phép ----------
 def bang_phep():
     """[(mã, cấp, {skill}, hạn mức/ngày hoặc None)], dòng của người dùng đứng trước. Dòng sai thì báo lỗi, và chan sẽ chặn."""
@@ -470,6 +455,22 @@ def tra_bang(ma, skill):
     khop = [(cap, han) for m, cap, ds, han in bang_phep()
             if (m == ma or (m.endswith(":*") and ma.startswith(m[:-1]))) and ds & {"tất cả", *skill}]
     return next((k for k in khop if k[0] == "CAM"), khop[0] if khop else None)
+
+
+def het_han(chu):
+    """Ngày hết hiệu lực ghi trong đoạn chữ, dạng yyyy-mm-dd, hoặc rỗng."""
+    ra = []
+    for m in re.finditer(r"(?i)(?:hiệu lực|áp dụng|hết hạn|có giá trị|hạn)[^.\d]{0,40}?(?:đến|tới|hết|ngày|:)[^\d.]{0,15}(\d{1,2})[/-](\d{1,2})[/-](20\d\d)", chu):
+        if re.search(r"(?i)\btừ\b(?!.*\b(?:đến|tới|hết)\b)", m[0]):         # "áp dụng từ ngày" là lúc bắt đầu
+            continue
+        with contextlib.suppress(ValueError):
+            ra.append(dt.date(int(m[3]), int(m[2]), int(m[1])).isoformat())
+    return max(ra, default="")
+
+
+def kem_han(x):
+    """Luật ghi hạn đã qua thì nói rõ cho trợ lý, đừng để nó lẳng lặng áp dụng."""
+    return x + (" (HẾT HẠN theo ngày ghi trong luật: đừng áp dụng, hỏi người dùng)" if (h := het_han(x)) and h < f"{bay_gio():%Y-%m-%d}" else "")
 
 
 # ---------- luật khoá ----------
@@ -846,7 +847,7 @@ def cau_hinh_hook(goc):
         return [{"matcher": matcher, **x} if matcher else x]
     return {"PreToolUse": h("chan", "*", onFailure="block"),
             "PostToolUse": h("ghi-vet", "*"), "PostToolUseFailure": h("ghi-vet", "*"),
-            "UserPromptSubmit": h("ghi-vet") + h("tiep-tan"), "SubagentStart": h("ghi-vet"), "SubagentStop": h("ghi-vet"),
+            "UserPromptSubmit": h("ghi-vet") + h("tiep-tan"),
             "Stop": h("kiem-xong"), "SessionStart": h("bao-tri", timeout=60), "SessionEnd": h("bao-tri")}
 
 
@@ -870,9 +871,6 @@ def gan_hook(goc=GOC):
         shutil.copy2(tep, NHA / f"settings.json.truoc-tro-ly-{bay_gio():%Y%m%d%H%M%S}")
     tep.write_text(json.dumps(cu, ensure_ascii=False, indent=2) + "\n")
     return True
-
-
-# ---------- code đỡ phần AI có thể sai ----------
 
 
 def theo_tu_khoa(loi):

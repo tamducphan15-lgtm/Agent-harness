@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 KHUNG = Path(__file__).resolve().parent
 DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly-ai").resolve()
 # Phần của khung: luôn thay bằng bản mới
-CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/nguoi-soat.md", "canh-giu/file-quyen.json", "canh-giu/bang-phep",
+CUA_KHUNG = ["canh-giu/hooks", "canh-giu/lenh", "canh-giu/file-quyen.json", "canh-giu/bang-phep",
              "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau", "canh-giu/bo-thu/chung",
              "canh-giu/mau-skill.md", "cong-viec/CLAUDE.md", "cong-viec/_cong-cu/mo-du-an", "cong-viec/_cong-cu/tra-cuu", "cong-viec/_cong-cu/tinh", "cong-viec/_cong-cu/xin-duyet", "cong-viec/_cong-cu/da-lam"]
 # Phần của người dùng: chỉ tạo khi chưa có, không bao giờ ghi đè
@@ -116,7 +116,8 @@ for x in CUA_KHUNG:
         b.write_text(a.read_text().replace("{TEN}", moc["ten"]))
     else:
         shutil.copyfile(a, b)
-(DICH / "cong-viec/_cong-cu/nhac-lai").unlink(missing_ok=True)        # công cụ của bản trước, không dùng nữa
+for x in (DICH / "cong-viec/_cong-cu/nhac-lai", DICH / "canh-giu/nguoi-soat.md"):        # đồ của bản trước, không dùng nữa
+    x.unlink(missing_ok=True)
 for x in CUA_BAN:
     if not (DICH / x).exists():
         (DICH / x).parent.mkdir(parents=True, exist_ok=True)
@@ -221,8 +222,9 @@ from chung import AGENT, CANH, NHA, THA, bay_gio, file_quyen, gan_hook, git, noi
 # Gắn vào Claude Code. Giữ nguyên mọi hook khác, chỉ thay phần của mình.
 nha = NHA
 gan_hook()
-(nha / "agents").mkdir(exist_ok=True)
-shutil.copyfile(CANH / "nguoi-soat.md", nha / "agents" / "nguoi-soat.md")
+cu_soat = nha / "agents" / "nguoi-soat.md"          # người soát kiểu cũ, giờ code tự gọi
+if cu_soat.is_file() and "Hook tự viết đề bài" in cu_soat.read_text(errors="replace"):
+    cu_soat.unlink()
 tep, quyen = AGENT / ".claude" / "settings.local.json", json.loads(file_quyen(DICH))
 if tep.exists():        # giữ những công cụ bạn đã chọn "đừng hỏi lại"
     quyen["permissions"]["allow"] = json.loads(tep.read_text()).get("permissions", {}).get("allow", [])

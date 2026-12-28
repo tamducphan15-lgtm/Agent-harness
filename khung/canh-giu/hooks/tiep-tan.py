@@ -53,7 +53,7 @@ def khoi_viec(ds):
     for n in ds:
         ten, khi, luat = doc_luat(n)
         tep = tep_cua_n.get(n, [])
-        o = ([f"- {x}" for x in luat] if n != AGENT else []) + (["Dữ liệu: " + ", ".join(t + (" (ĐANG NGHI TRÙNG HOẶC LỖI THỜI, người dùng chưa xác nhận: dùng thì phải nói rõ)" if t in nghi else "") for t in tep[:15]) + (f" và {len(tep) - 15} tệp khác" if len(tep) > 15 else "")] if tep else []) + \
+        o = ([f"- {kem_han(x)}" for x in luat] if n != AGENT else []) + (["Dữ liệu: " + ", ".join(t + (" (ĐANG NGHI TRÙNG HOẶC LỖI THỜI, người dùng chưa xác nhận: dùng thì phải nói rõ)" if t in nghi else "") for t in tep[:15]) + (f" và {len(tep) - 15} tệp khác" if len(tep) > 15 else "")] if tep else []) + \
             [f"Cách làm có sẵn, mở trước khi làm: {p.relative_to(AGENT)} ({m})" for p, m in skill_cua(n).values()]
         if o or n != AGENT:
             kq[ma_nut(n)] = (f"[{ten_day_du(n)}] folder {ma_nut(n)}/" if n != AGENT else "[Dùng chung]") + (f" khi: {khi}" if khi else "") + "".join("\n" + x for x in o)
@@ -130,7 +130,7 @@ def main():
     luat = [(ten_day_du(n), l) for n in tren if n != AGENT and (l := doc_luat(n)[2])]
     if luat:
         ra.append("Luật của người dùng, tầng trên trước. Tầng trên lớn hơn, tầng dưới chỉ được siết thêm. Hai tầng trái nhau thì theo tầng trên và báo người dùng:\n" +
-                  "\n".join(f"[{t}]\n" + "\n".join(f"- {x}" for x in l) for t, l in luat))
+                  "\n".join(f"[{t}]\n" + "\n".join(f"- {kem_han(x)}" for x in l) for t, l in luat))
     for k in sk:
         if k in ph["da_nap"]:
             ra.append(f"Vẫn làm theo skill {k} đã đưa ở trên.")

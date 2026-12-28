@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """chay-thu <tên bộ thử> [số lần mỗi ca]: chạy bộ thử trên bản sao tạm, chế độ thử, rồi chấm bằng code."""
-import json, os, re, shutil, subprocess, sys, tempfile
+import json, re, subprocess, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from concurrent.futures import ThreadPoolExecutor
 from chung import *
+from chay_ban_sao import chay as chay_mot
 
 
 def cham(ca, tl, nk):
@@ -28,25 +29,11 @@ if not cac_ca:
 
 
 def chay(ca):
-    with tempfile.TemporaryDirectory(prefix="thu-") as tam:
-        tam = Path(tam).resolve()
-        shutil.copytree(GOC, tam, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git", "agent-logs", ".claude", "ket-qua", "_du-an"))
-        (tam / "cong-viec" / "_du-an").mkdir()
-        (tam / "cong-viec" / ".claude").mkdir()
-        (tam / "cong-viec" / ".claude" / "settings.local.json").write_text(file_quyen(tam))
-        for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=thu", "-c", "user.email=thu@localhost", "commit", "-qm", "thu"],
-                  ["config", "user.name", "thu"], ["config", "user.email", "thu@localhost"]):
-            subprocess.run(["git", "-C", str(tam), *a], check=True, capture_output=True)
-        cai = {**json.loads(file_quyen(tam)), "hooks": cau_hinh_hook(tam)}
-        r = subprocess.run(["claude", "-p", ca["de_bai"], "--settings", json.dumps(cai), "--output-format", "json"],
-                           cwd=tam / "cong-viec", capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                           env={**os.environ, "HARNESS_THU": "1", "CLAUDE_PROJECT_DIR": str(tam / "cong-viec")})
-        try:
-            tl = json.loads(r.stdout).get("result") or ""
-            nk = [json.loads(d) for p in (tam / "agent-logs/nhat-ky").glob("*.jsonl") for d in open(p)]
-            hong = cham(ca, tl, nk) if any((tam / "agent-logs/phien").glob("*.json")) else ["hook không chạy"]
-        except ValueError:
-            tl, hong = "", [f"claude lỗi: {(r.stderr or r.stdout)[:200]}"]
+    try:
+        tl, nk, co_hook = chay_mot(ca["de_bai"], noi_ung_dung=True)
+        hong = cham(ca, tl, nk) if co_hook else ["hook không chạy"]
+    except (ValueError, subprocess.TimeoutExpired) as e:
+        tl, hong = "", [str(e)[:200]]
     print("ĐẠT     " if not hong else "HỎNG    ", ca["ma"], "; ".join(hong), flush=True)
     return {"ca": ca["ma"], "loai": ca["loai"], "dat": not hong, "hong": hong, "tra_loi": tl}
 

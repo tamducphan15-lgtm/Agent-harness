@@ -1,6 +1,6 @@
 # mã | cấp | ngăn việc hoặc skill nào | hạn mức
 # Tệp này của khung, cập nhật là thay mới. Muốn thêm hoặc đổi thì ghi vào bang-phep-cua-toi.
-# Hạn mức: số lần mỗi ngày cho R2; 'soat' cho R3 cần thêm người soát thứ hai; '-' là không có.
+# Hạn mức: số lần mỗi ngày cho R2; 'soat' cho R3 mà người soát còn thấy lỗi thì không được đưa lên hỏi; '-' là không có.
 # Mã: tên công cụ | script:<tên trong _cong-cu/> | skill:<tên hoặc *> | web:<tên miền> | agent:<tên> | folder:<đường dẫn được đọc>
 # chay-code: cho agent tự viết và chạy code trong sandbox (không mạng, không thấy tệp cá nhân).
 #   Ngăn việc đọc email hay tài liệu người lạ gửi thì nên cấm, xem bang-phep-cua-toi.
@@ -23,7 +23,6 @@ script:tra-cuu    | R0 | tất cả | -
 script:tinh       | R0 | tất cả | -
 script:da-lam     | R0 | tất cả | -
 script:xin-duyet  | R1 | tất cả | -
-agent:nguoi-soat  | R0 | tất cả | -
 skill:*           | R1 | tất cả | -
 Write             | R1 | tất cả | -
 Edit              | R1 | tất cả | -

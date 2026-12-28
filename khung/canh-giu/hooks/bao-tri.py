@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chung import *
 from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import goi_neu_can
+import bai_kiem, sao_luu
 
 
 def luu_git(canh_bao):
@@ -63,7 +64,6 @@ def hang_quy(cb):
             with open(p, "rb") as a, gzip.open(f"{p}.gz", "wb") as b:
                 shutil.copyfileobj(a, b)
             p.unlink()
-    cb.append(f"đầu quý: chép folder {GOC} sang ổ ngoài. Dữ liệu chỉ nằm trên máy này")
 
 
 def main():
@@ -76,6 +76,7 @@ def main():
             ph = doc_phien(sid)
             ph["ket_thuc"] = True
             ghi_json(tep_phien(sid), ph)
+        sao_luu.goi_nen()           # để bản hôm nay có cả việc vừa làm
         return
 
     cb = loi_bao(*giu_cay())            # trước mọi việc khác, để cây đã đúng
@@ -106,7 +107,7 @@ def main():
     nay = f"{bay_gio():%Y-%m-%d}"
     with khoa():
         moc = doc_json(LOGS / "bao-tri.json", {})
-        moi = {"ngay": nay, "thang": nay[:7], "quy": f"{nay[:4]}Q{(int(nay[5:7]) + 2) // 3}"}
+        moi = {"ngay": nay, "thang": nay[:7], "quy": f"{nay[:4]}Q{(int(nay[5:7]) + 2) // 3}", "model": d.get("model") or moc.get("model")}
         ghi_json(LOGS / "bao-tri.json", moi)
     tao_muc_luc()                                                                           # 3
     noi_skill()
@@ -122,6 +123,16 @@ def main():
     if cho and nguon == "startup":
         cb.append(f"có {cho} đề xuất chờ bạn duyệt: mở Tro ly, chọn số 2")
     goi_neu_can()           # thủ thư rà cây, chạy nền
+    if nguon == "startup":
+        sao_luu.goi_nen()
+        bai_kiem.goi_nen()
+        if ly := sao_luu.nhac_sao_luu():
+            cb.append(ly)
+            ghi_json(sao_luu.MOC_SL, {**doc_json(sao_luu.MOC_SL, {}), "nhac": bay_gio().timestamp()})
+        if (n := len(bai_kiem.toi_han())) and moc.get("ngay") != nay and bay_gio().weekday() == 0 or n and moc.get("thang") != moi["thang"]:
+            cb.append(f"{n} luật cần xem lại còn đúng không: mở Tro ly, chọn số 8")
+        if (m := d.get("model")) and moc.get("model") not in (None, m):
+            cb.append("Claude vừa đổi sang phiên bản khác. Nên kiểm tra nó còn nhớ các lời dặn không: mở Tro ly, chọn số 8")
     if cu := [p.name for p in tep_tha() if time.time() - p.lstat().st_ctime > 86400]:
         cb.append(f"{len(cu)} tài liệu trong _tha-vao-day/ quá một ngày chưa xếp: {', '.join(cu[:3])}. Mở Tro ly, chọn số 6")
     if hong := khoa_hong((CANH / "luat-khoa").read_text(errors="replace").splitlines() if (CANH / "luat-khoa").is_file() else []):

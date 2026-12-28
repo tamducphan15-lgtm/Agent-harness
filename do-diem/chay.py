@@ -48,7 +48,7 @@ def mot(K, phia, model, ca, lan):
     M = K / "may" / hashlib.md5(f"{phia}-{model}-{ca['id']}-{lan}".encode()).hexdigest()[:8]
     shutil.rmtree(M, ignore_errors=True); M.mkdir(parents=True)
     py = str(K / "goc/tro-ly-ai/thu-vien/bin/python")
-    env = {**{k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}, "CLAUDE_CONFIG_DIR": str(M / "cfg"), "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
+    env = {**{k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}, "CLAUDE_CONFIG_DIR": str(M / "cfg"), "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "HARNESS_TAT_THU_THU": "1"}
     (M / "cfg").mkdir()
     if phia == "khung":
         T, A = M / "tro-ly-ai", M / "tro-ly-ai/cong-viec"

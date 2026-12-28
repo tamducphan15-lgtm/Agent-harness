@@ -71,6 +71,18 @@ Hai phép đo dẫn tới cách chia vai hiện nay:
 
 Đọc cả 214 luật không làm Claude kém tuân luật hơn: 11 tình huống, 2 model, 2 lần, hai cách ngang nhau. Vì vậy cây nhỏ hơn mức đó thì bỏ tiếp tân.
 
+### Người soát độc lập có đáng không?
+
+90 lệnh gửi do một AI khác soạn, nửa đúng, nửa có đúng một lỗi thật: gửi nhầm người trùng tên, sai giá, sai giờ, quên điều chủ dặn, lộ công nợ khách khác...
+
+| | Bắt được lỗi | Báo oan |
+|---|---|---|
+| Haiku (15 lỗi) | 14/15 | 3/15 |
+| Sonnet, ngành nội thất | 29/30 | 0/30 |
+| Sonnet, ngành khác, không chỉnh gì thêm | 15/15 | 0/15 |
+
+Vì vậy người soát dùng Sonnet, khoảng 3 giây mỗi lần gửi. Lỗi trong đề đều rõ ràng, lỗi ngoài đời có thể khó thấy hơn.
+
 ## So với Claude Duet
 
 Claude Duet chạy trên đám mây theo tài khoản, không cài được vào bộ chấm này, nên **không có điểm số**. Bảng dưới so tính năng theo [tài liệu của Anthropic](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet), đọc ngày 27/12/2026. "Không nêu" là tài liệu không nói, không có nghĩa là Duet không có.

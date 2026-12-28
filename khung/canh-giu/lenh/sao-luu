@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""sao-luu: chọn nơi sao lưu, sao lưu ngay, lấy lại từ một bản sao lưu."""
+import os, re, shutil, sys, zipfile
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from chung import *
+from sao_luu import MOC_SL, NOI, cac_ban, loi_noi, noi_luu, sao_luu
+
+# Đồ của người dùng. Phần của khung thì giữ bản đang cài, không lấy lại bản cũ
+CUA_BAN = ("cong-viec/", "agent-logs/", "canh-giu/ban-cu/", "canh-giu/bo-thu/", "canh-giu/bang-phep-cua-toi", "canh-giu/luat-khoa")
+CUA_KHUNG = ("cong-viec/CLAUDE.md", "cong-viec/_cong-cu/", "cong-viec/.claude/", "canh-giu/bo-thu/kiem-harness.py", "canh-giu/bo-thu/_mau/", "canh-giu/bo-thu/chung/", "agent-logs/sao-luu.json")
+
+
+def chon_noi():
+    print("""
+Chọn một folder NẰM Ở NƠI KHÁC máy này thì mới an toàn khi hỏng ổ: ổ ngoài, USB, hoặc folder đồng bộ
+của Google Drive, OneDrive, iCloud trên máy (khi đó tài liệu của bạn sẽ được đưa lên tài khoản đám mây đó).
+Trên Windows nên chọn folder OneDrive trong ổ C, vì USB và ổ G của Google Drive thường không thấy được.
+Kéo folder thả vào đây rồi nhấn Enter. Enter không gõ gì để quay lại.""")
+    s = input("Folder: ").strip()
+    if not s:
+        return
+    cu = NOI.read_text() if NOI.is_file() else None
+    NOI.write_text(re.sub(r"\\(?=[ ()&'])", "", s) + "\n" if not re.match(r"[\"']?[A-Za-z]:", s) else s + "\n")
+    if ly := loi_noi(noi_luu()):
+        NOI.write_text(cu) if cu else NOI.unlink()
+        return print(f"Không dùng được: {ly}.")
+    ghi_json(MOC_SL, {**doc_json(MOC_SL, {}), "chon": bay_gio().timestamp(), "dau": None})
+    print("Đã nhớ. Từ giờ mỗi ngày dùng trợ lý là có một bản mới, bạn không phải làm gì.")
+    luu_ngay()
+
+
+def luu_ngay():
+    print("Đang sao lưu...")
+    try:
+        tep, n = sao_luu()
+    except (OSError, zipfile.BadZipFile) as e:
+        return print(f"CHƯA SAO LƯU ĐƯỢC: {e}.")
+    ghi_json(MOC_SL, {**doc_json(MOC_SL, {}), "xong": bay_gio().timestamp(), "tep": str(tep), "so": n, "loi": None})
+    print(f"Xong, đã mở ra kiểm lại: {tep} ({n} tệp, {tep.stat().st_size / 1e6:.1f} MB).")
+
+
+def lay_lai():
+    noi = noi_luu()
+    ban = cac_ban(noi) if noi and noi.is_dir() else []
+    if not ban:
+        return print("Không thấy bản sao lưu nào. Máy mới thì chọn mục 1 trước, trỏ tới folder đang chứa các bản sao lưu.")
+    print()
+    for i, (ngay, p) in enumerate(ban[:20], 1):
+        print(f"  {i}. {ngay}  ({p.stat().st_size / 1e6:.1f} MB)")
+    c = input("Gõ số bản muốn lấy lại, Enter để quay lại: ").strip()
+    if not c.isdigit() or not 0 < int(c) <= len(ban[:20]):
+        return
+    with zipfile.ZipFile(ban[int(c) - 1][1]) as z:
+        ten = [t for t in z.namelist() if t.startswith(CUA_BAN) and not t.startswith(CUA_KHUNG) and ".." not in Path(t).parts and not Path(t).is_absolute()]
+        if z.testzip() or not ten:
+            return print("Bản này bị hỏng, chọn bản khác.")
+        print(f"\nSẽ thay tài liệu, luật, dự án hiện tại bằng bản {ban[int(c) - 1][0]} ({len(ten)} tệp).\nBản hiện tại được cất ở canh-giu/ban-cu, không mất. Hãy đóng trợ lý trước.")
+        if input("Gõ chữ dong y để làm: ").strip().lower() not in ("dong y", "đồng ý"):
+            return print("Không đổi gì.")
+        cat = CANH / "ban-cu" / f"{bay_gio():%Y%m%d-%H%M%S}-truoc-khi-lay-lai"
+        for p in [q for q in AGENT.iterdir() if f"cong-viec/{q.name}" not in ("cong-viec/CLAUDE.md", "cong-viec/_cong-cu", "cong-viec/.claude")] + [CANH / "bang-phep-cua-toi", CANH / "luat-khoa"]:
+            if p.exists():
+                d = cat / p.relative_to(GOC)
+                d.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(p), str(d))
+        for t in ten:
+            z.extract(t, GOC)
+    for x in ("_du-an", "_du-lieu", "_skill", "_cho-duyet", "_tha-vao-day"):
+        (AGENT / x).mkdir(exist_ok=True)
+    (LOGS / "cay.json").unlink(missing_ok=True)          # cây vừa đổi là do người dùng muốn, đừng báo lỡ tay
+    tao_muc_luc(); noi_skill()
+    git("add", "-A"); git("commit", "-qm", f"Lấy lại từ bản sao lưu {ban[int(c) - 1][0]}")
+    print(f"Đã lấy lại {len(ten)} tệp. Mở trợ lý bằng số 1.")
+
+
+if __name__ == "__main__":
+    m, noi = doc_json(MOC_SL, {}), noi_luu()
+    print(f"\nNơi sao lưu: {noi or '(chưa chọn)'}" + (f"\nBản gần nhất: {dt.datetime.fromtimestamp(m['xong']):%H:%M %d/%m/%Y}, {m['so']} tệp" if m.get("xong") else "") + (f"\nLần gần đây bị lỗi: {m['loi']}" if m.get("loi") else ""))
+    print("  1  Chọn nơi sao lưu\n  2  Sao lưu ngay\n  3  Lấy lại từ một bản sao lưu")
+    {"1": chon_noi, "2": luu_ngay, "3": lay_lai}.get(input("Chọn số, Enter để quay lại: ").strip(), lambda: None)()

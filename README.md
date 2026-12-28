@@ -120,6 +120,20 @@ toi-thieu | cọc                        | 30%     | cọc ít nhất 30%
 
 Phạm thì không gửi được, dù trợ lý đang làm việc nào. Bản nháp hoặc tệp phạm thì trợ lý phải sửa trước khi đưa bạn. Dòng khoá viết sai mẫu thì không có tác dụng, lúc mở trợ lý sẽ báo.
 
+## Mỗi lời dặn là một bài kiểm
+
+Bạn duyệt một lời dặn mới thì máy tự soạn một bài kiểm, dựng lại đúng tình huống bạn vừa sửa lưng. Mở Tro ly, chọn số **8** để chạy. Trợ lý làm thử trên bản sao, có và không có lời dặn đó, không gửi gì ra ngoài:
+
+| Kết quả | Nghĩa là | Nên làm |
+|---|---|---|
+| Đạt | Có lời dặn thì đúng, bỏ đi thì sai | Giữ |
+| Vẫn sai | Có lời dặn mà vẫn làm sai | Viết lại rõ hơn, hoặc khoá nếu không được sai |
+| Có thể thừa | Ba lần không có lời dặn vẫn làm đúng | Bỏ cho gọn |
+
+Mỗi bài tốn khoảng 3 lượt hỏi trong hạn mức Claude của bạn, nên chỉ chạy khi bạn chọn. Claude đổi sang phiên bản khác thì trợ lý nhắc bạn kiểm lại.
+
+**Luật có hạn xem lại.** Luật sáu tháng chưa xem, luật ghi hạn đã qua, luật kiểm bị trượt hoặc thừa được gom ở số **8** để bạn giữ, sửa hay bỏ. Luật ghi hạn đã qua, như "khuyến mãi áp dụng đến hết 31/01/2027", thì trợ lý không tự áp dụng nữa mà hỏi bạn.
+
 ## Làm sao nó biết cần luật nào, skill nào
 
 - **Bình thường:** đầu mỗi cuộc trò chuyện, code đưa luật, danh sách tài liệu và cách làm của mọi việc cho trợ lý, chia theo từng việc. Không phải chờ. Bạn đổi luật giữa chừng thì chỉ phần đổi được đưa lại.
@@ -132,7 +146,7 @@ Bạn có thể gõ thẳng `/ten-skill`. Luật tuyệt đối không được 
 - **Trả lời như Claude bình thường.** Hỏi gì đáp nấy. Dự án chỉ được mở khi có tệp cần lưu.
 - **Đưa tệp cho trợ lý:** kéo thả tệp vào cửa sổ hoặc dán đường dẫn, tệp được chép vào dự án. Tài liệu dùng lâu dài (bảng giá, chính sách) thì bỏ vào `_du-lieu`.
 - **Tự soát con số trong tệp.** Số nào không có trong tài liệu, trong lời bạn, cũng không tính ra được thì trợ lý phải kiểm lại trước khi đưa bạn. Nguồn của từng số nằm ở `nguon.md` cùng dự án.
-- **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng.
+- **Gửi, sửa, xoá ở bên ngoài thì hỏi bạn từng lần**, kèm ý kiến của người soát độc lập, và cảnh báo nếu địa chỉ hoặc con số lạ, hoặc có thể bị gửi trùng. Bước soát chậm thêm khoảng 3 giây.
 - **Code chạy trong vùng cách ly:** không có mạng, không thấy tệp cá nhân của bạn, có điểm khôi phục trước mỗi lần chạy. Vùng này giảm rủi ro chứ không tuyệt đối, nên cấm chạy code với skill đọc email hay tài liệu người lạ gửi.
 - **Mai làm tiếp được.** Mở phiên mới, nói "làm tiếp việc hôm qua". Hỏi "gửi thư cho chị Hạnh chưa" thì nó tra sổ đã gửi.
 - **Tìm tệp vừa làm:** mở Tro ly, chọn số **5**.
@@ -154,6 +168,7 @@ Cần cả hai thì **AI đọc ra dữ kiện, code kiểm dữ kiện, bạn q
 | Nguyên tắc | Giữ bằng cách nào |
 |---|---|
 | Không tự gửi, tự sửa luật và dữ liệu | Code chặn và hỏi bạn. Thẻ hỏi hiện đủ người nhận, nội dung, không cắt bớt. Dài quá thì chuyển sang số **2** |
+| Lệnh gửi phải đúng | Một AI không tham gia làm soát lại: người nhận, con số, lời bạn dặn, luật, thông tin của khách khác. Code gọi nó trước mọi lần gửi, và kiểm chỗ nó trích có thật |
 | Đã gửi, đã lưu là thật | Dòng "✓" do code nói, chỉ hiện khi việc đã xảy ra. AI nói đã lưu mà không có dòng này là chưa lưu |
 | Con số trong tệp phải có nguồn | Code truy từng số về tài liệu, lời bạn hoặc phép tính, ghi vào `nguon.md` |
 | Phép tính viết ra phải đúng | Code tính lại "20 × 1.250.000 = ...", sai thì bắt sửa |
@@ -176,8 +191,17 @@ Bản cũ có `tri-thuc/`, `viec/`, `bai-hoc.md` hoặc `luat/` thì bộ cài t
 ## Dữ liệu nằm ở đâu
 
 - Mac, Linux: `tro-ly-ai` trong folder người dùng. Windows: biểu tượng **Tai lieu tro ly**.
-- Chỉ có trên máy đó, hai máy không tự đồng bộ. Hỏng ổ cứng là mất, nên thỉnh thoảng chép cả folder `tro-ly-ai` sang ổ ngoài.
+- Chỉ có trên máy đó, hai máy không tự đồng bộ.
 - Xoá nhầm thì lấy lại được, vì mỗi ngày có một điểm khôi phục lưu bằng git ngay trong folder đó.
+
+## Sao lưu
+
+Mở Tro ly, chọn số **7**, kéo thả một folder vào, chỉ làm một lần. Nên chọn ổ ngoài, USB, hoặc folder Google Drive, OneDrive trên máy (khi đó tài liệu của bạn sẽ lên tài khoản đám mây đó).
+
+- Mỗi ngày bạn dùng trợ lý là có một bản nén mới, tự mở ra kiểm lại. Giữ 14 ngày gần nhất và mỗi tháng một bản trong một năm.
+- Ba ngày liền không sao lưu được, ví dụ quên cắm ổ, thì trợ lý báo kèm lý do. Chưa chọn nơi thì mỗi tuần nhắc một lần.
+- **Trên Windows** nên chọn folder nằm trên ổ có sẵn, ví dụ folder OneDrive trong ổ C. USB mới cắm và ổ G của Google Drive thường không thấy được từ trợ lý.
+- Lấy lại: cũng ở số **7**. Máy mới thì cài trợ lý trước, rồi trỏ tới folder đang chứa các bản sao lưu. Tài liệu đang có được cất lại, không mất.
 
 ## Thêm skill
 

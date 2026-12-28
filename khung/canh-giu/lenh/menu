@@ -18,6 +18,8 @@ while true; do
   4  Cho một dự án làm thêm một lượt
   5  Mở tệp trợ lý vừa làm
   6  Xếp tài liệu vừa thả vào (hỏi bạn trước khi chuyển)
+  7  Sao lưu, lấy lại từ bản sao lưu
+  8  Kiểm tra và xem lại các lời dặn
   0  Thoát
 M
   read -rp "Chọn số rồi nhấn Enter: " c || exit 0
@@ -28,6 +30,8 @@ M
     4) read -rp "Mã dự án (ví dụ DA-0001): " ma; "$L/them-luot" "$ma" ;;
     5) python3 -B "$L/mo-tep" ;;
     6) python3 -B "$L/../hooks/sap_xep.py" --hien; "$L/duyet" ;;
+    7) python3 -B "$L/sao-luu" ;;
+    8) python3 -B "$L/ra-luat" ;;
     0) exit 0 ;;
   esac
 done

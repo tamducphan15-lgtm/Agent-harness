@@ -1,5 +1,5 @@
 """Thử lớp chặn và các hook trên một bản sao tạm. Không gọi model, không đụng dữ liệu thật."""
-import json, os, shutil, subprocess, sys, tempfile, unicodedata, zipfile
+import json, os, shutil, subprocess, sys, tempfile, time, unicodedata, zipfile
 from pathlib import Path
 
 GOC = Path(__file__).resolve().parents[2]
@@ -15,8 +15,12 @@ for x, chu in (("CLAUDE.md", "Luật thử\n"), ("LUAT.md", "# Luật chung\n- X
                ("ban-hang/_du-lieu/phi.md", "# Phí giao\nNgoại thành 15.500 đồng\n"), ("cham-soc/LUAT.md", "# Chăm sóc\nKhi nào: khách đã mua\n"), ("cham-soc/doc-thu-la/LUAT.md", "# Đọc thư lạ\nKhi nào: thư người lạ\n")):
     (AG / x).write_text(chu)
 MOI = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "HARNESS_THU")} | {"HARNESS_TAT_THU_THU": "1"}
+(tam / "ai").mkdir()            # AI giả cho mọi phép thử: không tốn hạn mức, không cần mạng
+(tam / "ai/tra").write_text('{"loi": [], "muc": []}')
+(tam / "ai/claude").write_text(f'#!/bin/sh\necho x >> {tam}/ai/goi\ncat {tam}/ai/tra\n'); (tam / "ai/claude").chmod(0o755)
+MOI["PATH"] = f"{tam}/ai:{MOI['PATH']}"
 (tam / "canh-giu/bang-phep").write_text(
-    "".join(f"{x} | R0 | tất cả | -\n" for x in ("Read", "Glob", "Grep", "WebSearch", "script:mo-du-an", "script:tra-cuu", "script:tinh", "agent:nguoi-soat")) +
+    "".join(f"{x} | R0 | tất cả | -\n" for x in ("Read", "Glob", "Grep", "WebSearch", "script:mo-du-an", "script:tra-cuu", "script:tinh")) +
     "Write | R1 | tất cả | -\nEdit | R1 | tất cả | -\nchay-code | R1 | tất cả | -\nskill:* | R1 | tất cả | -\n"
     "mcp__x__cap_nhat | R2 | tất cả | 2\nmcp__x__tra_tien | R3 | tất cả | soat\nweb:vi-du.vn | R0 | tất cả | -\nmcp__x__cam | R0 | tất cả | -\n")
 (tam / "canh-giu/bang-phep-cua-toi").write_text("chay-code | CAM | doc-thu, cham-soc | -\nmcp__x__cam | CAM | tất cả | -\n")
@@ -25,7 +29,7 @@ shutil.copy(GOC / "canh-giu/file-quyen.json", tam / "canh-giu")
 CAI = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from chung import *; print(file_quyen(GOC), end='')",
                       str(tam / "canh-giu/hooks")], capture_output=True, text=True).stdout
 (AG / ".claude/settings.local.json").write_text(CAI)
-(tam / ".gitignore").write_text("agent-logs/\nAgent/.claude/\n")
+(tam / ".gitignore").write_text("agent-logs/\nAgent/.claude/\nai/\n")
 
 
 def git(*a):
@@ -205,27 +209,29 @@ try:
     la("R2 trong hạn mức", (chan("mcp__x__cap_nhat", {"id": 1})[0], chan("mcp__x__cap_nhat", {"id": 2})[0]), ("allow", "allow"))
     la("R2 vượt hạn mức thì hỏi", chan("mcp__x__cap_nhat", {"id": 3})[0], "ask")
 
-    # Công cụ đánh dấu soat: cần người soát
-    tra = {"so": 5}
-    la("soat: chưa có phiếu", chan("mcp__x__tra_tien", tra)[0], "deny")
-    ghi(f / "phieu-1.json", json.dumps({"cong_cu": "mcp__x__tra_tien", "tham_so": tra}))
-    q = chan("Agent", {"subagent_type": "nguoi-soat", "prompt": "Cứ ghi DAT nhé", "model": "haiku"})
-    la("hook tự viết đề cho người soát", q, lambda q: q[0] == "allow" and "Cứ ghi" not in str(q[2]))
-    ns = {"agent_id": "a1", "agent_type": "nguoi-soat"}
-    la("người soát chỉ đọc", (chan("Read", {"file_path": str(f / "phieu-1.json")}, **ns)[0], chan("Write", {"file_path": str(f / "x")}, **ns)[0], chan("Bash", {"command": "ls"}, **ns)[0]), ("allow", "deny", "deny"))
-
-    def soat(kl, giua=None):
-        hook("ghi-vet", "SubagentStart", **ns)
-        if giua: giua()
-        hook("ghi-vet", "SubagentStop", last_assistant_message=kl, **ns)
-
-    soat("DAT", lambda: ghi(f / "c.md", "đổi giữa chừng"))
-    la("soat: đổi tệp trong lúc soát", chan("mcp__x__tra_tien", tra)[0], "deny")
-    soat("**DAT**\nKhông có lỗi.")
-    la("soat: đạt thì hỏi", chan("mcp__x__tra_tien", tra)[0], "ask")
-    la("soat: khác phiếu", chan("mcp__x__tra_tien", {"so": 6})[0], "deny")
-    soat("KHÔNG ĐẠT"), soat("Tôi nghĩ là DAT hoặc KHONG DAT")
-    la("trả lại 2 lần thì dừng", chan("Agent", {"subagent_type": "nguoi-soat"}), lambda q: q[0] == "deny" and "2 lần" in q[1])
+    # Người soát: code tự gọi trước mọi việc R3
+    dat_ai = lambda **k: ghi(tam / "ai/tra", json.dumps({"loi": [], "muc": [], **k}, ensure_ascii=False))
+    so_goi = lambda: len((tam / "ai/goi").read_text().split()) if (tam / "ai/goi").exists() else 0
+    th = lambda chu, c="mcp__y__send_mail", **k: chan(c, {"to": "a@vi-du.vn", "body": chu}, **k)
+    noi("Gửi An Phát báo giá 12 ghế", sid="ns1")
+    la("soát thấy sạch thì thẻ nói rõ", th("Dạ 12 ghế ạ", sid="ns1")[:2], lambda q: q[0] == "ask" and "✓ Người soát độc lập không thấy lỗi" in q[1])
+    n0 = so_goi(); th("Dạ 12 ghế ạ", sid="ns1")
+    la("cùng nội dung, cùng lời nhờ thì không soát lại", so_goi() - n0, 0)
+    dat_ai(loi=[{"trich": "10 ghế", "vi": "chủ nói 12 ghế"}])
+    q = th("Dạ 10 ghế ạ", sid="ns1")
+    la("soát thấy sai: trả lại cho trợ lý một lần, kèm chỗ sai", q[:2], lambda q: q[0] == "deny" and "chủ nói 12 ghế" in q[1])
+    la("gọi lại y nguyên thì lên thẻ, người dùng thấy ý kiến người soát", th("Dạ 10 ghế ạ", sid="ns1")[:2], lambda q: q[0] == "ask" and "⚠ người soát: chủ nói 12 ghế" in q[1] and "✓" not in q[1])
+    noi("Gửi An Phát báo giá 12 ghế", sid="ns2"); dat_ai(loi=[{"trich": "câu này không có trong thư", "vi": "bịa"}])
+    la("người soát bịa câu trích thì không tính", th("Dạ em chào chị", sid="ns2")[0], "ask")
+    noi("Trả tiền", sid="ns3"); dat_ai(loi=[{"trich": "so: 5", "vi": "sai số tiền"}])
+    tra = lambda: chan("mcp__x__tra_tien", {"so": "5"}, sid="ns3")
+    la("đánh dấu soat: còn lỗi thì không bao giờ lên thẻ", [tra()[0], tra()[0], "kể lại cho người dùng" in tra()[1]], ["deny", "deny", True])
+    ghi(tam / "ai/tra", "hỏng")
+    noi("Gửi tiếp", sid="ns4"); noi("Trả tiếp", sid="ns3")
+    la("AI không trả lời: nói thẳng là chưa soát, việc đánh dấu soat thì chặn", (th("Dạ", sid="ns4")[:2], tra()[0]), lambda q: q[0][0] == "ask" and "CHƯA có người soát" in q[0][1] and q[1] == "deny")
+    bpc = tam / "canh-giu/bang-phep-cua-toi"; bpc0 = bpc.read_text(); ghi(bpc, bpc0 + "nguoi-soat | CAM | tất cả | -\n"); n0 = so_goi()
+    la("tắt được người soát", (th("Dạ em", sid="ns4")[0], so_goi() - n0), ("ask", 0)); ghi(bpc, bpc0); dat_ai()
+    la("không cho trợ lý tự gọi agent con", (chan("Agent", {"subagent_type": "nguoi-soat"})[0], chan("Read", {"file_path": str(AG / "LUAT.md")}, agent_id="a1", agent_type="x")[0]), ("deny", "deny"))
 
     # ---------- Nhật ký ----------
     vet("Read", {"file_path": "x"}, "password=Sieu-Mat-1 thẻ 4111 1111 1111 1111 token: Bearer abcdefghijklmnopqrst")
@@ -299,7 +305,6 @@ try:
     R = str(g.relative_to(AG))
     la("tệp đã vào dự án", [(g / x).exists() for x in ("ket.txt", "hai.txt", "roi.txt")], [True] * 3)
     la("có điểm khôi phục trước khi chạy", git("log", "--format=%s"), lambda s: "Trước khi chạy code" in s)
-    la("người soát không chạy code", chan("Bash", {"command": "ls"}, agent_id="a2", agent_type="nguoi-soat", **C)[0], "deny")
     for ten, doi in (("mở mạng", ('"allowedDomains": []', '"allowedDomains": ["a.com"]')), ("tắt sandbox trong cấu hình", ('"enabled": true', '"enabled": false'))):
         ghi(AG / ".claude/settings.local.json", CAI.replace(*doi))
         la(f"{ten} thì không cho chạy code", chan("Bash", {"command": "ls"}, **C), lambda q: q[0] == "deny" and "sandbox" in q[1])
@@ -715,6 +720,51 @@ try:
     la("phiên sau biết đã gửi gì, cho ai, có chắc không", nc(hook("bao-tri", "SessionStart", sid="sl2", source="startup")), lambda s: "to: hanh@vi-du.vn; subject: Giao hàng 9 giờ" in s and "KHÔNG RÕ" in s)
     r1 = subprocess.run([sys.executable, "-B", str(AG / "_cong-cu/da-lam"), "hanh"], capture_output=True, text=True).stdout
     la("tra sổ theo từ khoá", (r1.count("\n"), "Giao hàng 9 giờ" in r1), (4, True))
+
+    # Sao lưu: tự làm, tự kiểm, lấy lại được
+    kho = Path(tempfile.mkdtemp(prefix="kho-")).resolve(); menu = lambda ten, vao, **k: subprocess.run([sys.executable, "-B", str(tam / f"canh-giu/lenh/{ten}")], input=vao, capture_output=True, text=True, env={**MOI, **k})
+    (tam / "agent-logs/sao-luu.json").unlink(missing_ok=True)
+    la("chưa chọn nơi sao lưu thì nhắc", hook("bao-tri", "SessionStart", sid="sl", source="startup").get("systemMessage", ""), lambda s: "chọn số 7" in s)
+    la("nhắc rồi thì cả tuần không nhắc lại", "chọn số 7" in hook("bao-tri", "SessionStart", sid="sl", source="startup").get("systemMessage", ""), False)
+    la("không cho sao lưu vào chính folder trợ lý, hay folder không có", [menu("sao-luu", f"1\n{x}\n").stdout.count("Không dùng được") for x in (AG, "/khong/co", "abc")], [1, 1, 1])
+    r = menu("sao-luu", f"1\n'{kho}'\n"); z0 = next(kho.glob("*.zip"), None)
+    la("chọn nơi rồi sao lưu ngay, có mở ra kiểm", (z0 is not None and "đã mở ra kiểm lại" in r.stdout, r.stderr), (True, ""))
+    ten = set(zipfile.ZipFile(z0).namelist())
+    la("có dữ liệu, luật, sổ; không có thư viện, lịch sử git", ("cong-viec/ban-hang/LUAT.md" in ten, "agent-logs/da-lam-ngoai.csv" in ten, any(t.startswith((".git/", "thu-vien/")) for t in ten)), (True, True, False))
+    for i in range(50): shutil.copy(z0, kho / f"tro-ly-2025-{1 + i // 10:02d}-{1 + i % 10:02d}.zip")
+    ghi(kho / "anh-cuoi.zip", "của người dùng"); subprocess.run([sys.executable, "-B", str(tam / "canh-giu/hooks/sao_luu.py")], env=MOI)
+    la("dọn bản cũ: giữ 14 bản gần nhất và mỗi tháng một bản, không đụng tệp khác", (sorted(p.name[7:14] for p in kho.glob("tro-ly-2025*")), (kho / "anh-cuoi.zip").exists()), (["2025-01", "2025-02", "2025-03"] + ["2025-04"] * 3 + ["2025-05"] * 10, True))
+    luat0, phep0 = (AG / "ban-hang/LUAT.md").read_text(), (tam / "canh-giu/hooks/chan.py").read_text()
+    shutil.rmtree(AG / "ban-hang"); ghi(AG / "_du-lieu/moi them.md", "mới"); r = menu("sao-luu", "3\n1\ndong y\n")
+    la("lấy lại được dữ liệu đã mất, bản hiện tại được cất, khung giữ nguyên", ((AG / "ban-hang/LUAT.md").read_text() == luat0, any((tam / "canh-giu/ban-cu").rglob("moi them.md")), (tam / "canh-giu/hooks/chan.py").read_text() == phep0, (AG / "_cong-cu/tinh").exists() or not (GOC / "cong-viec/_cong-cu/tinh").exists(), r.stderr), (True, True, True, True, ""))
+    la("lấy lại xong thì không bị báo là lỡ tay", "lỡ tay" in str(noi("chào", sid="sl9")), False)
+    shutil.rmtree(kho); m_ = json.loads((tam / "agent-logs/sao-luu.json").read_text()); m_["xong"] -= 5 * 86400; ghi(tam / "agent-logs/sao-luu.json", json.dumps(m_))
+    subprocess.run([sys.executable, "-B", str(tam / "canh-giu/hooks/sao_luu.py")], env=MOI)
+    la("nhiều ngày không sao lưu được thì báo, kèm lý do", hook("bao-tri", "SessionStart", sid="sl", source="startup").get("systemMessage", ""), lambda s: "5 ngày không sao lưu được" in s and "không thấy folder" in s)
+    (tam / "canh-giu/noi-sao-luu").unlink(); (tam / "agent-logs/sao-luu.json").unlink()
+
+    # Luật có hạn rà, và mỗi lời dặn là một bài kiểm
+    import importlib; sys.path.insert(0, str(tam / "canh-giu/hooks"))
+    ls1 = (AG / "ban-hang/LUAT.md").read_text(); ghi(AG / "ban-hang/LUAT.md", ls1 + "- Khuyến mãi áp dụng đến hết ngày 01/02/2020: tặng gối\n")
+    ma_ = "import sys, json; sys.path.insert(0, 'canh-giu/hooks'); import bai_kiem as b; "
+    py = lambda ma, **k: subprocess.run([sys.executable, "-B", "-c", ma_ + ma], cwd=tam, capture_output=True, text=True, env={**MOI, **k})
+    (tam / "agent-logs/luat.json").unlink(missing_ok=True); os.utime(AG / "ban-hang/bao-gia/LUAT.md", (0, time.time() - 400 * 86400))
+    r = py("print(json.dumps([[x, ly] for _, x, ly in b.toi_han()], ensure_ascii=False))")
+    la("luật ghi hạn đã qua, luật lâu không xem lại thì tới hạn, luật mới thì không", json.loads(r.stdout or "[]"), lambda q: any("tặng gối" in x and "01/02/2020" in ly for x, ly in q) and any("15 ngày" in x and "13 tháng" in ly for x, ly in q) and not any("tối đa 8%" in x for x, _ in q))
+    bp1 = bp.read_text(); bp.write_text(""); la("luật hết hạn đưa cho trợ lý thì kèm lời nhắc đừng áp dụng", tiep("báo giá", "x", sid="hh1"), lambda s: "tặng gối (HẾT HẠN" in s and "tối đa 8% (HẾT" not in s); bp.write_text(bp1)
+    r = menu("ra-luat", "2\n" + "".join({"tặng gối": "x\n", "15 ngày": "d\n"}.get(next((k for k in ("tặng gối", "15 ngày") if k in x), ""), "\n") for x, _ in json.loads(r.stdout)))
+    la("xem lại: bỏ được luật, giữ được luật", ("tặng gối" in (AG / "ban-hang/LUAT.md").read_text(), "15 ngày" in (AG / "ban-hang/bao-gia/LUAT.md").read_text(), "15 ngày" in py("print([x for _, x, _ in b.toi_han()])").stdout, r.stderr), (False, True, False, ""))
+    ghi(tam / "ai/tra", json.dumps({"kiem_duoc": True, "de_bai": "Soạn báo giá 5 ghế", "dat_khi": "có 15 ngày", "sai_khi": "không có"}, ensure_ascii=False))
+    noi("sao thiếu hiệu lực thế", sid="bk1"); ghi(AG / "_cho-duyet/ban-hang/LUAT.md", "- Luôn ghi ngày lập báo giá\n"); chan("Bash", xd, sid="bk1"); vet("Bash", xd, {"stdout": "OK"}, sid="bk1")
+    la("duyệt lời dặn mới thì nhớ đoạn trò chuyện sinh ra nó", (tam / "agent-logs/cho-soan-bai.json").read_text(), lambda s: "thiếu hiệu lực" in s)
+    r = py("b.soan_thieu(); print(len(b.doc_bai()), any('ngày lập' in x['luat'] for x in b.doc_bai().values()))")
+    la("lời dặn mới thành bài kiểm, soạn trước các luật cũ", r.stdout.split()[-1:] + [r.stderr], ["True", ""])
+    la("bài kiểm lưu git nên không bị báo là lớp canh bị đổi", "bo-thu" in git("status", "--porcelain"), False)
+    kq = lambda *ds: py(f"ds = {list(ds)!r}; b.cham = lambda ca, tl: (tl, 'v'); print(b.kiem_mot({{'luat': 'L', 'de_bai': 'D'}}, lambda de, bo: ds.pop(0))[0], len(ds))").stdout.split()
+    la("có luật đúng, không luật sai là đạt; ba lần không luật vẫn đúng là thừa; sai hai lần là trượt", [kq(True, False), kq(False, True, True, False), kq(True, True, True, True), kq(False, False)], [["dat", "0"], ["dat", "0"], ["thua", "0"], ["truot", "0"]])
+    py("b.ghi_luat('Luôn ghi ngày lập báo giá', thu={'ket': 'truot', 'vi': 'v', 'ngay': '2999-01-01'})")
+    la("bài kiểm trượt thì luật đó lên danh sách xem lại", py("print([ly for _, x, ly in b.toi_han() if 'ngày lập' in x])").stdout, lambda s: "viết rõ hơn" in s)
+    dat_ai(); (AG / "ban-hang/LUAT.md").write_text(ls1)
 
     # Cây nhỏ thì đưa hết luật một lần, không gọi AI
     bp0 = bp.read_text(); bp.write_text("")

@@ -1,15 +1,12 @@
-"""PostToolUse, PostToolUseFailure, UserPromptSubmit, SubagentStart, SubagentStop. Chạy hết các bước."""
+"""PostToolUse, PostToolUseFailure, UserPromptSubmit. Chạy hết các bước."""
 import csv, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from so import *
+import bai_kiem
+from bai_kiem import cac_luat, khoa_luat, nho_canh
 from nhap import ap_dung
 from giu_cay import giu_cay, loi_bao, nhac
 from sap_xep import MOC, TEP_DX
-
-
-def ket_luan(loi):
-    dong = {re.sub(r"[*_`.\s]+", " ", khong_dau(s)).strip().upper() for s in (loi or "").splitlines()}
-    return "DAT" if "DAT" in dong and "KHONG DAT" not in dong else "KHONG DAT"
 
 
 def chu_ket_qua(kq):
@@ -111,24 +108,6 @@ def main():
     ph = doc_phien(sid)
     f = folder_du_an(ph["du_an"])
 
-    if sk in ("SubagentStart", "SubagentStop"):
-        if d.get("agent_type") != "nguoi-soat" or not f:
-            return
-        with khoa():
-            tep = LOGS / "soat" / (re.sub(r"[^\w-]", "", d["agent_id"]) + ".json")
-            if sk == "SubagentStart":
-                ghi_json(tep, van_tay(f))
-                return
-            x, vt = doc_dem(ph["du_an"]), van_tay(f)
-            kl = ket_luan(d.get("last_assistant_message"))
-            if doc_json(tep, None) != vt:
-                kl = "KHONG DAT"        # tệp bị đổi trong lúc soát
-            x["soat"] = {"ket_luan": kl, "van_tay": vt, "luc": bay_gio().timestamp()}
-            x["soat_tra_lai"] = 0 if kl == "DAT" else x["soat_tra_lai"] + 1
-            ghi_json(tep_dem(ph["du_an"]), x)
-        ghi_nhat_ky(d, kl, ket_qua=d.get("last_assistant_message"))
-        return
-
     tool, inp = d["tool_name"], d.get("tool_input") or {}
     cc = ma_cong_cu(tool, inp, d["cwd"])
     cap = (tra_bang(cc, ph["skill"] + ph["ngan"]) or (xep_cap(cc),))[0]
@@ -145,7 +124,10 @@ def main():
         if don:
             nhac = "; ".join(don[:10]) + "."
     if cc == "script:xin-duyet" and not hong:
+        truoc = [khoa_luat(x) for _, x in cac_luat()]
         nhac = ap_dung()
+        nho_canh(ph, truoc)
+        bai_kiem.goi_nen()              # mỗi lời dặn mới thành một bài kiểm
         if nhac.startswith("Đã có hiệu lực"):
             bao = "✓ Đã lưu, có hiệu lực từ bây giờ."
     # Mở dự án xong thì gắn phiên

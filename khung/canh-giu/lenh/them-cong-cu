@@ -58,7 +58,7 @@ for ma in ds:
         if not han.isdigit():
             print("Việc R2 phải có hạn mức, bỏ qua.")
             continue
-    if cap == "R3" and input("Có cần thêm một người soát (AI thứ hai) đọc lại trước khi hỏi bạn? Nên có với thanh toán, đăng công khai. (c/k) ").strip().lower() == "c":
+    if cap == "R3" and input("Mọi lệnh gửi đều có AI độc lập soát lại. Với công cụ này, còn lỗi thì chặn luôn thay vì chỉ cảnh báo? Nên có với thanh toán, đăng công khai. (c/k) ").strip().lower() == "c":
         han = "soat"
     them.append(f"{ma:<17} | {cap} | {loai} | {han}")
 if them:
