@@ -146,7 +146,7 @@ Lời dặn thì AI có thể quên. Code thì không, nhưng code không hiểu
 | Phần mặc định không bị sửa, không lẫn đồ riêng | Khoá quyền ghi, và so với bản gốc mỗi lần mở |
 | Không kết thúc bằng lời hứa "để mình báo lại" | Câu trả lời chỉ có lời hứa thì bắt viết kết quả ngay |
 | Mục lục `_du-lieu/` khớp với folder thật | Máy viết lại khi mở, mỗi lần bạn nhờ, và cuối mỗi lượt. AI không phải đếm |
-| Nguồn ghi cho từng việc còn đúng chỗ | Mỗi lần mở, máy thử từng đường dẫn trong mục Nguồn. Mất thì trợ lý phải tìm lại hoặc báo bạn. Tệp có đúng nội dung không thì vẫn do AI và bạn |
+| Nguồn ghi cho từng việc còn đúng chỗ | Mỗi lần bạn nhờ, máy thử từng đường dẫn trong mục Nguồn. Tệp chỉ đổi tên, đổi chỗ, giống hệt từng byte, thì máy tự sửa đường dẫn và báo bạn. Bị xoá, bị sửa, hoặc có hai tệp giống nhau thì chỉ báo, không tự chọn. Tệp có đúng nội dung không thì vẫn do AI và bạn |
 | Không để lại tệp lệnh tạm, không để tệp nằm rải trong `_du-an/` | Cuối lượt máy tìm tệp mới sinh ra sai chỗ, có thì bắt dọn. Tệp phải giữ lại thì lượt sau nhắc thêm một lần |
 | Code AI viết không làm hại máy | Vùng cách ly của Claude Code: không mạng, không thấy tệp riêng. Vì vậy lệnh máy chạy luôn, không hỏi bạn |
 
