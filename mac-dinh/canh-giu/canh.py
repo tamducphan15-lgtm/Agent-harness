@@ -236,7 +236,7 @@ def cac_viec():
 
 def dong_viec(p, chu):
     dau = lambda dat, thieu: next((d.strip("# ") for d in chu.splitlines() if dat(d)), thieu)
-    o = [dau(str.strip, "chưa có QUY-DINH.md"), dau(lambda d: d.lower().startswith("khi nào"), ""), "" if re.search(r"(?mi)^#+ *nguồn", chu) else "chưa có mục Nguồn"]
+    o = [dau(str.strip, "chưa có QUY-DINH.md"), dau(lambda d: d.lower().startswith("khi nào"), ""), "" if re.search(r"(?ims)^#+[ \t]*nguồn\b(?:(?!^#).)*?^[ \t]*[-*][ \t]*\S", chu) else "chưa có mục Nguồn"]
     return f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in o if x)
 
 
@@ -438,6 +438,14 @@ def soat_ngay():
     return ra, [x for x in co if x not in moi]
 
 
+def cho_gui_luon():
+    """Lựa chọn "don't ask again" ở khung hỏi tiếng Anh ghi vào đây. Người dùng dễ bấm nhầm mà không biết là từ nay thư có thể đi thẳng."""
+    with contextlib.suppress(OSError, ValueError, AttributeError):
+        phep = json.loads((VIEC / ".claude" / "settings.local.json").read_text()).get("permissions", {}).get("allow", [])
+        return [x for x in phep if isinstance(x, str) and ra_ngoai(x.split("(")[0])]
+    return []
+
+
 def nhac_bao_tri(con):
     """Mỗi tuần nhắc nhiều nhất một lần, chỉ khi có gì đáng làm. con: điều đã báo ở lần soát trước mà vẫn chưa xử lý."""
     nay, ds = dt.datetime.now(), doc_so()
@@ -513,7 +521,7 @@ def truoc_lenh(d):
     if nhan and nhan <= trong_nha():
         return "allow", ""
     the = ["Việc này ra khỏi máy bạn và không rút lại được."] + [f"{e}: {tu_dau(e, ds)}" for e in sorted(nhan)[:6]]
-    the += [f"LƯU Ý, hai ngày qua đã có: {gon(x, 420)}" for x in [x for x in viec_da_lam()[:-1] if x[:16] > hom_kia[:16] and any(e in x.lower() for e in nhan)][-3:]]
+    the += [f"LƯU Ý, hai ngày qua đã có: {gon(x, 420)}" for x in [x for x in viec_da_lam()[:-1] if x[:16] > hom_kia[:16] and "| CHƯA CHẠY, người dùng không đồng ý |" not in x and any(e in x.lower() for e in nhan)][-3:]]
     chat = [gon(re.sub(r"\[kh.{1,3}:.*?\]", "", d.strip("-* ")), 160) for p in tep_quy_dinh() for d in p.read_text(errors="replace").splitlines() if "tuyệt đối" in d.lower()]
     return "ask", "\n".join(the + (["Quy định tuyệt đối của bạn: " + " / ".join(chat[:4])] if chat else []))
 
@@ -567,6 +575,8 @@ def mo_phien(d):
         ra.append(f"Lượt này chưa trả lời xong, máy có thể đã tắt ngang, hoặc cửa sổ khác đang làm ({x['luc'][:16]}). Người dùng nhờ: \"{gon(x['chu'], 600)}\"")
         ghi(buoc="nhac", phien=x["phien"])
     ghi(buoc="mo", phien=d["session_id"])
+    if x := cho_gui_luon():
+        ra.append("Người dùng từng chọn \"don't ask again\" nên các việc này có thể ra ngoài mà không hỏi: " + ", ".join(x) + ". Báo họ một câu. Muốn hỏi lại từng lần thì gõ /permissions rồi xoá dòng đó. Chỉ cho một người khỏi hỏi thì ghi vào dòng Người trong nhà.")
     if tra_lai:
         ra.append("Phần mặc định vừa được giữ lại nguyên bản, nói cho người dùng một câu: " + "; ".join(tra_lai))
     soat, con = soat_ngay()
@@ -587,7 +597,7 @@ def chi_hua(chu):
     if "\n" in chu or len(chu) > 330:            # có xuống dòng là đã có nội dung thật
         return False
     cuoi = re.split(r"[.!?;:]\s+", chu.rstrip(".!…: "))[-1].lower()
-    return bool(re.search(r"\b(đang|giờ|sẽ|xin)\b.{0,60}\b(báo|tóm tắt|tổng kết|tổng hợp|viết|soạn|ghi|trình bày)\b|ngay đây$", cuoi))
+    return bool(re.search(r"\b(đang|giờ|sẽ|xin)\b.{0,60}\b(báo|tóm tắt|tổng kết|tổng hợp|viết|soạn|ghi|trình bày|(?:gửi|đưa)(?: cho)? (?:bạn|anh|chị))\b|\bxong\b(?: thì| là)? (?:mình|em|tôi)\b.{0,40}\b(?:báo|gửi|đưa)\b|ngay đây$", cuoi))
 
 
 def main():
