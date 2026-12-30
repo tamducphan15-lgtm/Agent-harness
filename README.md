@@ -21,6 +21,10 @@ Thấy chữ **XONG** là dùng được. Cần tài khoản Claude trả phí h
 
 Mở biểu tượng **Tro ly** ngoài màn hình rồi nói bình thường. Không có lệnh phải nhớ, không có chế độ phải bật.
 
+**Lần đầu mở**, máy hỏi vài câu tiếng Anh, có bản chỉ dẫn tiếng Việt hiện ra trước. Chỗ dễ vấp nhất là **Trust this folder?**: máy chọn sẵn "No, exit". Đồng ý thì nhấn mũi tên xuống để chọn "Yes, I trust this folder", rồi mới nhấn Enter.
+
+**Khung hỏi khi gửi thư** cũng bằng tiếng Anh: `1. Yes` là đồng ý lần này, `3. No` hoặc phím Esc là không. Đừng chọn `2`, vì đó là từ nay không hỏi nữa.
+
 1. **Thả tài liệu** vào **Tha tai lieu vao day** ngoài màn hình: bảng giá, danh sách khách, vài báo giá cũ. Nói "xếp giúp". Nó xếp rồi báo đã để gì ở đâu.
 2. **Nhờ việc.** "Chị Hạnh An Phát hỏi giá 5 ghế xoay, trả lời giúp." Thư gửi ra ngoài thì khung hỏi hiện lên, bạn đọc rồi bấm.
 3. **Sửa lưng một lần.** "Từ nay báo giá nào cũng ghi hiệu lực 15 ngày."
@@ -144,7 +148,7 @@ Lời dặn thì AI có thể quên. Code thì không, nhưng code không hiểu
 | Không tự nới cổng | Gỡ khoá, sửa quy định tuyệt đối, thêm người trong nhà thì bạn phải bấm |
 | Lỡ xoá, lỡ sửa vẫn lấy lại được | Chụp folder trước mỗi lượt |
 | Phần mặc định không bị sửa, không lẫn đồ riêng | Khoá quyền ghi, và so với bản gốc mỗi lần mở |
-| Không kết thúc bằng lời hứa "để mình báo lại" | Câu trả lời chỉ có lời hứa thì bắt viết kết quả ngay |
+| Không kết thúc bằng lời hứa "để mình báo lại" | Câu trả lời chỉ có lời hứa thì bắt viết kết quả ngay. Người soi và agent phụ luôn chạy trong cùng lượt, không chạy nền |
 | Mục lục của `_du-lieu/`, `_du-an/`, từng việc và `_skill/` khớp với folder thật | Máy viết lại khi mở, mỗi lần bạn nhờ, và cuối mỗi lượt. AI không phải đếm |
 | Nguồn ghi cho từng việc còn đúng chỗ | Mỗi lần bạn nhờ, máy thử từng đường dẫn trong mục Nguồn. Tệp chỉ đổi tên, đổi chỗ, giống hệt từng byte, thì máy tự sửa đường dẫn và báo bạn. Bị xoá, bị sửa, hoặc có hai tệp giống nhau thì chỉ báo, không tự chọn. Tệp có đúng nội dung không thì vẫn do AI và bạn |
 | Ứng dụng lỗi thì không nói nhầm là "không có" | Ứng dụng báo lỗi là máy nhắc trợ lý ngay. Ứng dụng chưa nối thì chỉ có lời dặn |
@@ -162,6 +166,7 @@ Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ 
 ## Nên biết trước
 
 - **Khoá không hiểu nghĩa.** Cấm "hoàn tiền 100%" thì "trả lại toàn bộ" vẫn lọt. Giới hạn bằng số như giảm tối đa 8% không khoá được, một AI khác soi trước khi gửi sẽ giữ.
+- **Lỡ chọn "don't ask again"** ở khung gửi thì mỗi lần mở, máy nhắc trợ lý báo bạn, kèm cách bỏ.
 - **Vẫn nên đọc thư trước khi bấm.** Người soi cũng là AI.
 - **Trợ lý sửa thẳng** tài liệu khi bạn nhờ, và xếp tài liệu mới luôn không hỏi. Muốn quay lại thì nói.
 - **Tệp vừa tạo rồi xoá trong cùng một lượt** thì không lấy lại được.

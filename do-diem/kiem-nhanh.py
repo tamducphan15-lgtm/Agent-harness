@@ -393,6 +393,36 @@ dung("đọc được thì im", not m.goi("PostToolUse", tool_name="mcp__v__sear
 ra = m.goi("PostToolUse", tool_name="Skill", tool_use_id="e4", tool_input={"skill": "xlsx"}, tool_response={"success": True})
 dung("mở kỹ năng của Claude thì nhắc theo quy trình", "chỉ là đồ nghề" in ra and json.loads(ra)["hookSpecificOutput"]["hookEventName"] == "PostToolUse", ra)
 
+# lỗi gặp khi giả lập với Claude thật, 30/12/2026
+dung("hứa kiểu 'giờ gửi bạn kết quả' cũng bị bắt", '"block"' in m.goi("Stop", last_assistant_message="Mình đã làm xong bảng tính, thử công thức thì khớp, giờ gửi bạn kết quả."))
+dung("gửi xong thật thì không bị bắt oan", '"block"' not in m.goi("Stop", last_assistant_message="Đã gửi chị Hạnh báo giá 5 ghế, tổng 5.937.500 đồng."))
+dung("hứa kiểu 'soi xong mình gửi bạn' cũng bị bắt", '"block"' in m.goi("Stop", last_assistant_message="Mình đang soi lại báo giá. Soi xong mình gửi bạn kết quả."))
+dung("nói đã làm xong thì không bị bắt oan", '"block"' not in m.goi("Stop", last_assistant_message="Đã sửa xong giá ghế, mình ghi thêm vào quy định của việc Báo giá."))
+# hook đổi run_in_background không có tác dụng với cửa sổ thật (thử 30/12/2026), chỉ biến này mới giữ được agent phụ chạy trong lượt
+dung("agent phụ không chạy nền", json.loads((m.viec / ".claude/settings.json").read_text())["env"]["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] == "1")
+(DA / "trong").mkdir()
+(DA / "trong/QUY-DINH.md").write_text("# Trống\nKhi nào: x\n\n## Nguồn\n\n## Khác\n- không phải nguồn\n")
+m.goi("UserPromptSubmit", phien="x1", prompt="gửi")
+dung("mục Nguồn để trống thì vẫn là chưa có", "_du-an/trong/: Trống | Khi nào: x | chưa có mục Nguồn" in (DA / "_MUC-LUC.md").read_text())
+m.lenh("mcp__v__send_mail", {"to": "tu-choi@la.example", "body": "a"})
+m.goi("UserPromptSubmit", prompt="thôi")
+dung("lần bị từ chối không bị kể là đã có", "LƯU Ý" not in m.lenh("mcp__v__send_mail", {"to": "tu-choi@la.example", "body": "b"})[1])
+SL = m.viec / ".claude/settings.local.json"
+SL.write_text(json.dumps({"permissions": {"allow": ["WebSearch", "mcp__v__search_mail", "mcp__v__send_mail"]}}))
+dau = m.goi("SessionStart", phien="x2")
+dung("lỡ cho gửi luôn thì báo, quyền đọc thì thôi", "không hỏi: mcp__v__send_mail." in dau, dau[-900:])
+SL.unlink()
+
+# tệp mo: chưa tin folder thì chỉ dẫn, thoát ra thì cho thử lại, không tự chọn thay người
+import shutil
+(T / "bin").mkdir()
+(T / "bin/claude").write_text('#!/bin/bash\necho GOI >> "$HOME/goi"\n[ "$(wc -l < "$HOME/goi")" -lt 2 ] && exit 1\nprintf \'{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\' "$PWD" > "$HOME/.claude.json"\n')
+(T / "bin/claude").chmod(0o755)
+mo = lambda vao: subprocess.run([str(m.g / "canh-giu/mo")], input=vao, capture_output=True, text=True, timeout=20, env={"HOME": str(T), "PATH": f"{T}/bin:{os.environ['PATH']}"})
+r = mo("\n\n\n")
+dung("lần đầu có chỉ dẫn tiếng Việt, thoát nhầm thì mở lại được", r.stdout.count("LẦN ĐẦU MỞ TRỢ LÝ") == 2 and r.returncode == 0 and (T / "goi").read_text().count("GOI") == 2, r.stdout[-300:] + r.stderr)
+dung("đã tin rồi thì mở thẳng", "LẦN ĐẦU" not in mo("").stdout)
+
 # mục Nguồn không bị coi là quy định, bảo trì biết tới nguồn và mục lục
 import shutil
 (T / "bt").mkdir()
