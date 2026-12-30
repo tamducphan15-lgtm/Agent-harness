@@ -93,8 +93,8 @@ Phần riêng lớn lên thì cũng phải dọn. Có hai nhịp:
 
 | Nhịp | Xem gì | Bạn phải làm gì |
 |---|---|---|
-| **Mỗi ngày, máy tự soát** khi bạn mở hoặc nhờ việc đầu tiên trong ngày | Quy định qua ngày hết hạn, bảng giá đổi mà cách kiểm chưa đổi theo | Không có gì thì máy im. Có thì trợ lý báo một câu, mỗi chuyện một lần |
-| **Bảo trì đầy đủ**, nhắc nhiều nhất mỗi tuần một lần | Quy định trùng hay trái nhau, tài liệu lâu không sửa, việc và lỗi lặp lại | Đọc bảng rồi chọn |
+| **Mỗi ngày, máy tự soát** khi bạn mở hoặc nhờ việc đầu tiên trong ngày | Quy định hoặc nguồn qua ngày ghi trong đó, bảng giá đổi mà cách kiểm chưa đổi theo | Không có gì thì máy im. Có thì trợ lý báo một câu, mỗi chuyện một lần |
+| **Bảo trì đầy đủ**, nhắc nhiều nhất mỗi tuần một lần | Quy định trùng hay trái nhau, việc chưa ghi nguồn, nguồn đang dùng mà lâu không sửa, cách làm chưa ghi khi nào dùng, việc và lỗi lặp lại | Đọc bảng rồi chọn |
 
 Quy định có thời hạn thì nói đủ ngày, tháng, năm: "tặng thảm đến hết 31/12/2026". Máy chỉ nhận ra khi có đủ ba số.
 
@@ -108,7 +108,7 @@ tro-ly-ai/
 │  ├─ CLAUDE.md               MẶC ĐỊNH cửa vào
 │  ├─ QUY-DINH.md             riêng   quy định cho mọi việc, người trong nhà
 │  ├─ _tha-vao-day/           riêng   tài liệu mới, xếp xong thì trống
-│  ├─ _skill/
+│  ├─ _skill/                 có mục lục mọi cách làm
 │  │  ├─ mac-dinh/            MẶC ĐỊNH 20 quy trình, 26 kỹ năng, 23 nguyên lý
 │  │  └─ rieng/               riêng   cách làm của bạn, nhật ký bảo trì
 │  ├─ _du-lieu/               riêng   tài liệu bạn đưa, nhiều việc cùng dùng

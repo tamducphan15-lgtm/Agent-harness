@@ -1,4 +1,4 @@
-"""Bốn việc giao cho code, vì lời dặn không bảo đảm được: cổng gửi ra ngoài, sổ việc đã gửi, quy định có khoá, bản chụp folder.
+"""Những việc giao cho code, vì lời dặn không bảo đảm được: cổng gửi ra ngoài, sổ, quy định có khoá, bản chụp folder, mục lục, đường dẫn nguồn, dọn cuối lượt.
 Claude Code gọi tệp này ở từng sự kiện. Mọi thứ suy ra từ một sổ chỉ thêm dòng (so.jsonl), không có tệp trạng thái nào khác."""
 import contextlib, datetime as dt, fcntl, hashlib, html, json, os, re, subprocess, sys, unicodedata, zipfile
 from pathlib import Path
@@ -290,17 +290,36 @@ def viet_muc_luc():
     if (VIEC / "_du-an").is_dir():
         viet(VIEC / "_du-an", "các việc", [f"Tổng: {len(viec)} việc.", "", *dong], viec)
     if (VIEC / "_skill").is_dir():
-        than = [f"Tổng: {len(rieng)} cách làm riêng.", "", "## Riêng", "", *(d if ":" in d else d + "(chưa ghi khi nào dùng)" for d in map(dong_cach, rieng))]
+        than = [f"Tổng: {len(rieng)} cách làm riêng.", "", "## Riêng", "", *(dong_cach(p) + ("" if ":" in dong_cach(p) or "kiem" in p.parts else "(chưa ghi khi nào dùng)") for p in rieng)]
         for nhom in ("quy-trinh", "ky-nang", "nguyen-ly"):
             than += ["", f"## Mặc định, {nhom}", ""] + [f"- {p.stem}: {gon(next(iter(p.read_text(errors='replace').splitlines()), '').strip('# '))}" for p in sorted((VIEC / "_skill" / "mac-dinh" / nhom).glob("*.md"))]
         viet(VIEC / "_skill", "cách làm", than, True)
 
 
+DUONG_DAN = re.compile(r"`([^`\n]*_du-lieu/[^`\n]*)`")
+
+
+def la_nguon(dong):
+    """Dòng chỉ chỗ lấy số, không phải một quy định."""
+    return bool(DUONG_DAN.search(dong))
+
+
+def goc_cua(p):
+    """Đường dẫn trong một tệp có thể tính từ cong-viec, hoặc từ folder nào chứa tệp đó."""
+    return [c for c in p.parents if c == VIEC or VIEC in c.parents]
+
+
 def nguon_mat():
-    """[(tệp quy định, đường dẫn)]: `_du-lieu/...` ghi trong QUY-DINH.md mà không còn trên folder thật."""
-    return [(p, x) for p in tep_quy_dinh() if "luu-tru" not in p.parts
-            for x in dict.fromkeys(re.findall(r"`([^`\n]*_du-lieu/[^`\n]*)`", p.read_text(errors="replace")))
-            if not re.search(r"[<>*]|\.\.\.|…", x) and not (VIEC / x).exists() and not (p.parent / x).exists()]
+    """[(tệp, đường dẫn)]: `_du-lieu/...` ghi trong quy định, cách làm riêng, tờ kiểm mà không còn trên folder thật."""
+    return [(p, x) for p in [*tep_quy_dinh(), *cach_rieng()] if "luu-tru" not in p.parts
+            for x in dict.fromkeys(DUONG_DAN.findall(p.read_text(errors="replace")))
+            if not re.search(r"[<>*]|\.\.\.|…", x) and not any((c / x).exists() for c in goc_cua(p))]
+
+
+def nguon_dang_dung():
+    """Tệp được ghi làm nguồn ở một việc nào đó, trừ dòng ghi là không dùng."""
+    return {c / x for p in tep_quy_dinh() if "luu-tru" not in p.parts for d in p.read_text(errors="replace").splitlines() if "không dùng" not in d.lower()
+            for x in DUONG_DAN.findall(d) for c in goc_cua(p) if (c / x).is_file()}
 
 
 def ma_cu(p):
@@ -314,7 +333,7 @@ def ma_cu(p):
 
 def cho_moi(p, x):
     """Tệp nguồn duy nhất giống hệt từng byte tệp cũ, hoặc None. Phân vân thì None, để người chọn."""
-    ma = {m for g in {VIEC, p.parent} if (m := ma_cu(g / x))}
+    ma = {m for g in goc_cua(p) if (m := ma_cu(g / x))}
     if len(ma) != 1:
         return None
     ma = ma.pop()
@@ -343,7 +362,7 @@ def giu_nguon(phien):
         ra.append("Tệp nguồn đã đổi tên hoặc đổi chỗ, nội dung y nguyên. Máy đã sửa đường dẫn trong mục Nguồn, báo người dùng một câu:\n" + "\n".join("- " + x for x in sua))
     if moi := [x for x in mat if x not in da]:
         ghi(buoc="nguon", phien=phien, y=moi)
-        ra.append("Nguồn ghi trong quy định mà không còn ở chỗ đó, và máy không tìm được đúng một tệp giống hệt. Tìm xem nó đổi thành tệp nào, hỏi người dùng rồi mới sửa đường dẫn. Đừng tự thay bằng tệp khác:\n" + "\n".join("- " + x for x in moi[:20]))
+        ra.append("Nguồn ghi trong quy định, cách làm hoặc tờ kiểm mà không còn ở chỗ đó, và máy không tìm được đúng một tệp giống hệt. Tìm xem nó đổi thành tệp nào, hỏi người dùng rồi mới sửa đường dẫn. Đừng tự thay bằng tệp khác:\n" + "\n".join("- " + x for x in moi[:20]))
     return "\n\n".join(ra)
 
 
@@ -406,7 +425,7 @@ def soat_ngay():
                 with contextlib.suppress(ValueError):
                     han.append(dt.date(int(m), int(t), int(n)))
             if d.lstrip().startswith("- ") and han and max(han) < nay:
-                co.append(f"quy định đã qua ngày ghi trong đó, ở {p.relative_to(VIEC)}: {gon(d.strip('- '), 200)}")
+                co.append(f"{'nguồn' if la_nguon(d) else 'quy định'} đã qua ngày ghi trong đó, ở {p.relative_to(VIEC)}: {gon(d.strip('- '), 200)}")
     for kiem in sorted(VIEC.rglob("_skill/kiem/*.md")):
         chu = kiem.read_text(errors="replace")
         co += [f"{p.name} đã đổi sau khi viết bộ kiểm {kiem.relative_to(VIEC)}" for p in tep_nguon() if p.name in chu and p.stat().st_mtime > kiem.stat().st_mtime + 86400]
@@ -427,12 +446,15 @@ def nhac_bao_tri(con):
     cu = lambda p: (nay - dt.datetime.fromtimestamp(p.stat().st_mtime)).days
     ra = ["vẫn chưa xử lý: " + x for x in con]
     for p in tep_quy_dinh():
-        dong = [d for d in p.read_text(errors="replace").splitlines() if d.lstrip().startswith("- ")]
+        dong = [d for d in p.read_text(errors="replace").splitlines() if d.lstrip().startswith("- ") and not la_nguon(d)]
         if len(dong) > 40:
             ra.append(f"{p.relative_to(VIEC)} đã dài {len(dong)} quy định")
-    nguon = tep_nguon()
-    if lau := [p.name for p in nguon if cu(p) > 180]:
-        ra.append(f"{len(lau)} nguồn hơn sáu tháng chưa sửa: " + ", ".join(lau[:5]))
+    if lau := sorted(p.name for p in nguon_dang_dung() if cu(p) > 180):          # chỉ nguồn đang dùng: kho có nhiều giấy tờ vốn không đổi
+        ra.append(f"{len(lau)} nguồn đang dùng hơn sáu tháng chưa sửa: " + ", ".join(lau[:5]))
+    if thieu := [p.name for p, chu in cac_viec() if "chưa có" in dong_viec(p, chu)]:
+        ra.append(f"{len(thieu)} việc thiếu QUY-DINH.md hoặc mục Nguồn: " + ", ".join(thieu[:5]))
+    if thieu := [p.name for p in cach_rieng() if "kiem" not in p.parts and ":" not in dong_cach(p)]:
+        ra.append(f"{len(thieu)} cách làm riêng chưa ghi khi nào dùng: " + ", ".join(thieu[:5]))
     so = VIEC / "_skill" / "rieng" / "bao-tri.tsv"
     moc = dt.datetime.fromtimestamp(so.stat().st_mtime) if so.is_file() else None
     nho = [x["luc"] for x in ds if x["buoc"] == "nho" and (not moc or x["luc"] > f"{moc:%Y-%m-%d %H:%M:%S}")]

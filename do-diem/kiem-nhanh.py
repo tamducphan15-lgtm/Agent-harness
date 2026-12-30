@@ -37,6 +37,46 @@ for p, s in [(MAU / "CLAUDE.md", cua), *buoc.items()]:
 dung("QUY-DINH.md của phần mặc định phải trống", not re.search(r"(?m)^- ", (MAU / "QUY-DINH.md").read_text()))
 
 
+# ---------- đồng bộ: đổi một chỗ mà quên chỗ khác thì lộ ra ở đây ----------
+# Cơ chế: mọi nơi phải biết tới nó. Thêm cơ chế mới thì thêm một dòng.
+DOC, QT, KN = "README.md", "quy-trinh/", "ky-nang/"
+DONG_BO = {
+    "_MUC-LUC.md": ["CLAUDE.md", DOC, "canh.py", "chay.py", "agent-phu.md", QT + "xep-tai-lieu", QT + "don-dep", QT + "sap-xep-lai", QT + "bao-tri", QT + "tra-loi", KN + "hieu-viec"],
+    "## Nguồn": ["CLAUDE.md", QT + "lam-moi", QT + "tra-loi", QT + "xep-tai-lieu", QT + "don-dep", QT + "sap-xep-lai", QT + "bao-tri", KN + "nho-quy-dinh", KN + "bo-chu-thua", KN + "tao-cach-kiem", KN + "giu-cach-kiem", KN + "hieu-viec"],
+    "Zone.Identifier": ["canh.py", QT + "xep-tai-lieu"],
+    "--day-du": ["CLAUDE.md", "so", KN + "vi-sao"],
+    "luu-tru": ["canh.py", QT + "xep-tai-lieu", QT + "don-dep"],
+    "SKILL.md": ["canh.py", QT + "cai-ky-nang"],
+    "bao-tri.tsv": ["canh.py", QT + "bao-tri"],
+}
+CG = REPO / "mac-dinh/canh-giu"
+cho = lambda x: {"CLAUDE.md": MAU / "CLAUDE.md", DOC: REPO / DOC, "canh.py": CG / "canh.py", "so": CG / "so", "chay.py": REPO / "do-diem/chay.py", "agent-phu.md": MAU / "_skill/mac-dinh/agent-phu.md"}.get(x) or MAU / "_skill/mac-dinh" / f"{x}.md"
+for x, noi_biet in DONG_BO.items():
+    for n in noi_biet:
+        dung(f"đồng bộ: {n} chưa nhắc tới {x}", x in cho(n).read_text())
+doc = (REPO / DOC).read_text()
+for ten, k in (("quy trình", "quy-trinh"), ("kỹ năng", "ky-nang"), ("nguyên lý", "nguyen-ly")):
+    so_ghi = re.findall(rf"(?i)\*\*{ten}\*\* \((\d+)\)|(\d+) {ten}", doc)
+    dung(f"README ghi đúng số {ten}", len(so_ghi) >= 2 and all(int(a or b) == len(nhom[k]) for a, b in so_ghi), so_ghi)
+canh, so_lenh, quyen = (CG / "canh.py").read_text(), (CG / "so").read_text(), json.loads((CG / "quyen.json").read_text())
+for p, s in [(REPO / DOC, doc), (MAU / "CLAUDE.md", cua), *buoc.items()]:
+    dung(f"{p.name}: folder việc phải viết là _du-an/<việc>/", not re.search(r"(?<!_du-an/)<(?:tên )?việc>/", s))
+    for x in re.findall(r"\.\./canh-giu/([\w.-]+)", s):
+        dung(f"{p.name} gọi {x} không có thật", (CG / x).is_file())
+    for x in re.findall(r"canh-giu/so[^`\n]*?(--[\w-]+)(?: (--[\w-]+))?", s):
+        dung(f"{p.name} gọi so với {x} không có thật", all(f'"{y}"' in so_lenh for y in x if y))
+    for a, b, x in re.findall(r"bước (\d+)(?: và (\d+))? của `([a-z-]+)`", s):
+        t = (MAU / f"_skill/mac-dinh/quy-trinh/{x}.md").read_text()
+        dung(f"{p.name} nhắc bước không có trong {x}", all(f"\n{n}. " in t for n in (a, b) if n))
+for p, s in buoc.items():
+    so_buoc = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", s)]
+    dung(f"{p.name} đánh số bước không liền", all(b in (a + 1, 1) for a, b in zip(so_buoc, so_buoc[1:])), so_buoc)
+for x in set(re.findall(r'ghi\(buoc="([\w-]+)"', canh)) | {"tra", "loi"}:
+    dung(f"sổ ghi {x} mà không ai đọc", len(re.findall(rf'(?<!buoc=)"{x}"', canh)) >= 1)
+for x in quyen["hooks"]:
+    dung(f"canh.py chưa xử lý sự kiện {x}", f'"{x}"' in canh or x.startswith("PostToolUse") and "PostToolUse" in canh)
+
+
 # ---------- code: cài thật vào folder tạm ----------
 def cai(nha, **them):
     g = nha / "tro-ly-ai"
@@ -87,7 +127,7 @@ for x in ("moi", "sang-nay", "ban-1"):
 m = May(cai(T / "moi"))
 qd = m.viec / "QUY-DINH.md"
 (m.viec / "ban-hang/_du-lieu").mkdir(parents=True)
-(m.viec / "ban-hang/QUY-DINH.md").write_text("# Bán hàng\nKhi nào: báo giá\n\n- Hiệu lực 15 ngày.\n")
+(m.viec / "ban-hang/QUY-DINH.md").write_text("# Bán hàng\nKhi nào: báo giá\n\n- Hiệu lực 15 ngày.\n\n## Nguồn\n- Khách: `_du-lieu/khach.csv`\n")
 (m.viec / "ban-hang/_du-lieu/khach.csv").write_text("Hạnh,hanh@anphat.example\n")
 qd.write_text(qd.read_text().rstrip() + ' tuan@nha.example\n\n- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\n- Ghi thời hạn. [khóa: có "báo giá" thì phải có "hiệu lực 15 ngày"]\n- Xưng em.\n')
 dau = m.goi("SessionStart")
@@ -152,6 +192,7 @@ dung("phần mặc định nguyên vẹn thì im", "Phần mặc định vừa" 
 # bảo trì
 SO = m.g / "canh-giu/so.jsonl"
 SO.write_text("".join(d + "\n" for d in SO.read_text().splitlines() if "nhac-bao-tri" not in d))
+(R / "cua-toi.md").write_text("Khi nào: x\n")
 (R / "bao-gia-si.md").write_text("Khi nào: khách mua sỉ\nThay cho: lam-moi\n")
 dung("không có gì đáng làm thì không nhắc", "Đến lúc bảo trì" not in m.goi("SessionStart", phien="s4"))
 qd.write_text(qd.read_text() + "- Khuyến mãi đến hết 31/01/2020.\n")
@@ -337,6 +378,39 @@ for i in range(90):
 dau = m.goi("SessionStart", phien="w2")
 dung("quá nhiều thì đầu phiên chỉ tới mục lục, mục lục thì đủ", "mục nữa, xem _du-an/_MUC-LUC.md" in dau and "mục nữa, xem _skill/_MUC-LUC.md" in dau and "viec 89" in (DA / "_MUC-LUC.md").read_text() and "cach-89.md" in (m.viec / "_skill/_MUC-LUC.md").read_text())
 dung("mục lục không bị tính là cách làm riêng hay đồ lạ trong phần mặc định", "- _skill/_MUC-LUC.md" not in dau and "Phần mặc định vừa" not in dau)
+
+# mục Nguồn không bị coi là quy định, bảo trì biết tới nguồn và mục lục
+import shutil
+(T / "bt").mkdir()
+b = May(cai(T / "bt"))
+V, TU = b.viec, "Đến lúc bảo trì"
+(V / "_du-lieu").mkdir()
+(V / "_du-an/viec").mkdir(parents=True)
+for i in range(50):
+    (V / f"_du-lieu/n{i}.csv").write_text(str(i))
+    os.utime(V / f"_du-lieu/n{i}.csv", (cu, cu))
+QV = V / "_du-an/viec/QUY-DINH.md"
+nguon_moi = "".join(f"- Số {i}: `_du-lieu/n{i}.csv`\n" for i in range(45))
+QV.write_text("# Việc\nKhi nào: x\n\n- Quy định A.\n\n## Nguồn\n" + nguon_moi + "- Giá: `_du-lieu/n1.csv`, dùng đến 31/12/2020\n")
+dau = b.goi("SessionStart", phien="b1")
+dung("nhiều dòng nguồn không bị nhắc là nhiều quy định", TU in dau and "đã dài" not in dau, dau[-900:])
+dung("nguồn quá ngày thì nói là nguồn", "nguồn đã qua ngày ghi trong đó" in dau and "quy định đã qua ngày" not in dau, dau[-900:])
+dung("nhắc nguồn cũ thì chỉ kể nguồn đang dùng", "45 nguồn đang dùng hơn sáu tháng" in dau, dau[-900:])
+SB = b.g / "canh-giu/so.jsonl"
+SB.write_text("")
+QV.write_text("# Việc\nKhi nào: x\n\n## Nguồn\n- Không dùng: `_du-lieu/n1.csv`, vì cũ\n")
+dung("kho nhiều giấy tờ cũ mà không việc nào dùng thì không nhắc", TU not in b.goi("SessionStart", phien="b2"))
+QV.write_text("# Việc\nKhi nào: x\n")
+(V / "_skill/rieng/abc.md").write_text("chữ\n")
+dau = b.goi("SessionStart", phien="b3")
+dung("bảo trì nhắc việc thiếu nguồn và cách làm thiếu lúc dùng", "1 việc thiếu QUY-DINH.md hoặc mục Nguồn: viec" in dau and "1 cách làm riêng chưa ghi khi nào dùng: abc.md" in dau, dau[-700:])
+(V / "_du-an/viec/_skill/kiem").mkdir(parents=True)
+(V / "_du-an/viec/_du-lieu").mkdir()
+(V / "_du-an/viec/_du-lieu/con.csv").write_text("x")
+(V / "_du-an/viec/_skill/kiem/bao-gia.md").write_text("## Làm ra bằng đường nào\nTừ `_du-lieu/mat.csv` và `_du-lieu/con.csv`\n")
+ra = b.goi("UserPromptSubmit", phien="b3", prompt="x")
+dung("tờ kiểm trỏ tới tệp đã mất thì báo, tệp riêng của việc còn thì thôi", "kiem/bao-gia.md ghi _du-lieu/mat.csv" in ra and "con.csv" not in ra, ra)
+dung("tờ kiểm không bị đòi ghi lúc dùng", "bao-gia.md (chưa ghi" not in (V / "_skill/_MUC-LUC.md").read_text())
 
 # nâng cấp: đồ của người dùng không được mất
 g = T / "sang-nay/tro-ly-ai"
