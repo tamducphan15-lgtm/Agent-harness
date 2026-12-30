@@ -49,14 +49,14 @@ Bộ trợ lý này cho bạn phần nghề ngay từ ngày đầu. Phần riên
 | Thành phần | Nói cho dễ hiểu | Để làm gì | Nó hoạt động thế nào | Của ai |
 |---|---|---|---|---|
 | **Cửa vào** `CLAUDE.md` | Người tiếp nhận | Hiểu bạn muốn gì và chọn đúng cách làm | Được đọc trọn mỗi khi bạn mở trợ lý. Bạn không phải bật | Mặc định |
-| **Quy trình** (19) | Bảng các bước cho một loại việc | Làm đủ bước, không sót | Gặp loại việc nào thì mở bảng đó ra làm theo. Ví dụ `gui-di`: chọn đúng người, xem đã gửi chưa, soi, gửi, đọc lại | Mặc định |
+| **Quy trình** (20) | Bảng các bước cho một loại việc | Làm đủ bước, không sót | Gặp loại việc nào thì mở bảng đó ra làm theo. Ví dụ `gui-di`: chọn đúng người, xem đã gửi chưa, soi, gửi, đọc lại | Mặc định |
 | **Kỹ năng** (26) | Một tài lẻ | Một việc nhỏ mà nhiều quy trình cùng cần | Quy trình gọi tên thì mới dùng. Ví dụ `soi-lai`: nhờ một AI khác tìm lỗi | Mặc định |
 | **Nguyên lý** (23) | Thói quen của người làm việc giỏi | Làm cho đúng, dù là việc gì | Bước nào cần thì đọc lại. Ví dụ: mở tệp ra xem rồi mới nói là xong | Mặc định |
 | **Phần canh** `canh-giu/` | Két sắt, bảo vệ và camera | Giữ những điều không được sai | Là chương trình máy, không phải lời dặn. AI không cãi và không sửa được | Mặc định |
 | **Quy định** `QUY-DINH.md` | Nội quy của tiệm bạn | Cho biết ở đây phải thế nào | Được đọc cùng cửa vào. Bạn nói "từ nay..." thì nó ghi thêm | **Riêng** |
 | **Nguồn** `_du-lieu/` | Tủ hồ sơ | Nơi tra giá, khách, chính sách | Phải mở ra đọc trước khi nói con số nào | **Riêng** |
 | **Cách làm riêng** `_skill/rieng/` | Bí quyết của tiệm | Cách làm chỉ tiệm bạn mới có | Có bản riêng thì dùng thay bản mặc định | **Riêng** |
-| **Thứ đã làm ra** `_du-an/` | Kệ thành phẩm | Báo giá, hợp đồng đã làm | Lưu vào đây. Không lấy số từ đây để làm cái mới | **Riêng** |
+| **Thứ đã làm ra** `_du-an/` | Kệ thành phẩm | Báo giá, hợp đồng đã làm | Mỗi việc một folder con. Lưu vào đây. Không lấy số từ đây để làm cái mới | **Riêng** |
 | **Sổ** `so.jsonl` | Nhật ký | Nhớ đã làm gì, gửi gì cho ai | Máy tự ghi sau mỗi việc | **Riêng** |
 
 ### Dễ nhầm nhất: quy định, quy trình, kỹ năng, nguyên lý
@@ -109,20 +109,23 @@ tro-ly-ai/
 │  ├─ QUY-DINH.md             riêng   quy định cho mọi việc, người trong nhà
 │  ├─ _tha-vao-day/           riêng   tài liệu mới, xếp xong thì trống
 │  ├─ _skill/
-│  │  ├─ mac-dinh/            MẶC ĐỊNH 19 quy trình, 26 kỹ năng, 23 nguyên lý
+│  │  ├─ mac-dinh/            MẶC ĐỊNH 20 quy trình, 26 kỹ năng, 23 nguyên lý
 │  │  └─ rieng/               riêng   cách làm của bạn, nhật ký bảo trì
-│  ├─ _du-lieu/               riêng   nguồn nhiều việc cùng dùng
-│  └─ ban-hang/               riêng   một việc, bạn đặt tên
-│     ├─ QUY-DINH.md          khi nào dùng, quy định của việc này
-│     ├─ _du-lieu/            nguồn: bảng giá, danh sách khách
-│     ├─ _du-an/              thứ đã làm ra
-│     └─ _skill/              cách làm và cách kiểm của riêng việc này
+│  ├─ _du-lieu/               riêng   tài liệu bạn đưa, nhiều việc cùng dùng
+│  └─ _du-an/                 riêng   mỗi việc một folder con
+│     └─ ban-hang/            một việc, tên đổi được
+│        ├─ QUY-DINH.md       khi nào dùng, quy định của việc này
+│        ├─ bao-gia-....docx  thứ đã làm ra
+│        ├─ _du-lieu/         nguồn chỉ việc này dùng, nếu có
+│        └─ _skill/           cách làm và cách kiểm của riêng việc này, nếu có
 └─ canh-giu/                  MẶC ĐỊNH phần canh, trợ lý không sửa được
    ├─ canh.py                 cổng gửi, sổ, khoá, bản chụp, giữ phần mặc định
    ├─ ban-goc/                bản gốc để đối chiếu
    ├─ so, so.jsonl            tra sổ, và sổ của bạn (riêng)
    └─ lay-lai, kho.git        lấy bản cũ, và kho bản cũ của bạn (riêng)
 ```
+
+Bản trước để folder việc ngay trong `cong-viec/`. Folder đó vẫn dùng được, cài bản mới không chuyển đi đâu cả.
 
 Việc xếp thành cây, cách làm xếp phẳng. Thứ đặt ở việc cha thì việc con dùng được. Quy định của việc con thay được quy định ở trên khi ghi rõ thay dòng nào, trừ dòng ghi "tuyệt đối".
 
@@ -141,6 +144,7 @@ Lời dặn thì AI có thể quên. Code thì không, nhưng code không hiểu
 | Lỡ xoá, lỡ sửa vẫn lấy lại được | Chụp folder trước mỗi lượt |
 | Phần mặc định không bị sửa, không lẫn đồ riêng | Khoá quyền ghi, và so với bản gốc mỗi lần mở |
 | Không kết thúc bằng lời hứa "để mình báo lại" | Câu trả lời chỉ có lời hứa thì bắt viết kết quả ngay |
+| Không để lại tệp lệnh tạm, không để tệp nằm rải trong `_du-an/` | Cuối lượt máy tìm tệp mới sinh ra sai chỗ, có thì bắt dọn. Tệp phải giữ lại thì lượt sau nhắc thêm một lần |
 | Code AI viết không làm hại máy | Vùng cách ly của Claude Code: không mạng, không thấy tệp riêng. Vì vậy lệnh máy chạy luôn, không hỏi bạn |
 
 Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ nói, trợ lý tự ghi:
@@ -157,6 +161,8 @@ Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ 
 - **Trợ lý sửa thẳng** tài liệu khi bạn nhờ, và xếp tài liệu mới luôn không hỏi. Muốn quay lại thì nói.
 - **Tệp vừa tạo rồi xoá trong cùng một lượt** thì không lấy lại được.
 - **Nó không biết điều bạn chưa từng viết ra.** Càng nhiều tài liệu trong `_du-lieu/` thì càng đúng.
+- **Trợ lý không tự tải được từ GitHub**, vì lệnh máy bị chặn mạng để giữ an toàn. Cần tải thì nó đưa bạn một dòng lệnh để dán.
+- **Không kèm LibreOffice.** Công thức Excel có kết quả khi bạn mở tệp bằng Excel.
 - Nên dùng Sonnet trở lên. Chưa thử trên máy Windows, Mac thật và app Claude desktop.
 
 ## Sao lưu, nối ứng dụng, cập nhật

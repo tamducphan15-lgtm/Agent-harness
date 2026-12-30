@@ -189,6 +189,48 @@ SO.write_text(xua + (json.dumps({"luc": "2024-02-02 08:00:00", "buoc": "nho", "p
 dung("sổ dài thì nói còn bao nhiêu dòng chưa in", "--tat-ca" in m.chay("so", "--chuyen") and len(m.chay("so", "--chuyen", "--tat-ca").splitlines()) >= 4000)
 dung("sổ rất dài vẫn tra ra việc cũ", "xua@xua.example" in m.chay("so", "xua"))
 
+# lỗi gặp khi dùng thật, 30/12/2026
+DA = m.viec / "_du-an"
+for x in ("mo-hinh/_du-lieu", "mo-hinh/luu-tru", "mo-hinh/ban-ve", "chua-dat-ten"):
+    (DA / x).mkdir(parents=True)
+(DA / "mo-hinh/QUY-DINH.md").write_text("# Mô hình\nKhi nào: tính hiệu quả\n")
+(DA / "mo-hinh/_du-lieu/gia.csv").write_text("x\n")
+(m.viec / "ban-hang/_du-lieu/khach.csv:Zone.Identifier").write_text("[ZoneTransfer]\n")
+(R / "tai-chinh/soi-bang/them").mkdir(parents=True)
+(R / "tai-chinh/soi-bang/SKILL.md").write_text("---\nname: soi\ndescription: x\n---\nKhi nào: soi bảng tính\n")
+(R / "tai-chinh/soi-bang/them/phu-luc.md").write_text("tài liệu kèm")
+dau = m.goi("SessionStart", phien="t1")
+dung("việc trong _du-an được liệt kê, kể cả thiếu QUY-DINH.md", "_du-an/mo-hinh/: Mô hình | Khi nào: tính hiệu quả" in dau and "_du-an/chua-dat-ten/: chưa có" in dau, dau[:900])
+dung("folder con của sản phẩm và luu-tru không bị coi là việc", "mo-hinh/ban-ve" not in dau and "mo-hinh/luu-tru" not in dau, dau[:900])
+dung("việc xếp kiểu cũ ở gốc vẫn thấy", "- ban-hang/: Bán hàng" in dau)
+dung("nguồn riêng của việc vẫn là nguồn", "_du-an/mo-hinh/_du-lieu/gia.csv" in dau)
+dung("tệp rác của Windows không vào danh sách nguồn", "Zone.Identifier" not in dau)
+dung("kỹ năng đã cài thì chỉ kể tệp chính", "soi-bang/SKILL.md" in dau and "Khi nào: soi bảng tính" in dau and "phu-luc.md" not in dau)
+
+(DA / "mo-hinh/cua-nguoi-dung.py").write_text("có sẵn từ trước")
+m.goi("UserPromptSubmit", phien="t1", prompt="tải giúp bộ mẫu")
+dung("tệp có sẵn của người dùng thì không nhắc", not m.goi("Stop", phien="t1", last_assistant_message="Đã xem xong, có 3 mẫu."))
+(DA / "~$bang.xlsx").write_text("khoá tạm của Excel")
+(DA / ".DS_Store").write_text("x")
+dung("tệp bản chụp bỏ qua thì không nhắc", not m.goi("Stop", phien="t1", last_assistant_message="Xong rồi."))
+m.goi("UserPromptSubmit", phien="t1", prompt="tải tiếp")
+(m.viec / "tai.sh").write_text("x")
+(DA / "bang.xlsx").write_text("x")
+(R / "tai-chinh/soi-bang/soi.py").write_text("x")
+ra = m.goi("Stop", phien="t1", last_assistant_message="CÂU ĐẦU: đã soạn lệnh và bảng.")
+dung("tệp lệnh và tệp rải trong _du-an thì bắt dọn, kỹ năng thì không", '"block"' in ra and "tai.sh" in ra and "_du-an/bang.xlsx" in ra and "soi.py" not in ra and "cua-nguoi-dung" not in ra, ra)
+dung("nhắc một lần rồi cho dừng", not m.goi("Stop", phien="t1", last_assistant_message="CÂU HAI: giữ tai.sh cho bạn chạy.", stop_hook_active=True))
+ra = m.chay("so", "--chuyen", "tải tiếp")
+dung("sổ giữ cả câu trả lời trước khi bị nhắc dọn", "CÂU ĐẦU" in ra and "CÂU HAI" in ra, ra)
+dung("máy báo agent phụ xong thì không làm mất lời nhắc", not m.goi("UserPromptSubmit", phien="t1", prompt="<task-notification>\nxong"))
+dung("lượt sau nhắc tệp lệnh còn sót", "tai.sh" in m.goi("UserPromptSubmit", phien="t1", prompt="chạy xong rồi"))
+dung("rồi thôi, không nhắc mãi", "tai.sh" not in m.goi("UserPromptSubmit", phien="t1", prompt="nhắn thêm lúc đang làm"))
+m.goi("Stop", phien="t1", last_assistant_message="Dài " + "a" * 5000 + " cuối-câu-dài")
+dung("thông báo của máy không thành lời nhờ", "task-notification" not in m.chay("so", "--chuyen", "--tat-ca"))
+dung("nhắn thêm khi đang làm thì lần trước không bị ghi là bỏ dở", "xem lần nhờ kế tiếp" in m.chay("so", "--chuyen", "chạy xong rồi"))
+dung("câu trả lời dài được giữ và tìm được", "cuối-câu-dài" in m.chay("so", "--chuyen", "--day-du", "cuối-câu-dài"))
+dung("đang chờ soi mà bị bắt viết thì không bị ép nêu kết luận", "chưa nêu con số" in m.goi("Stop", phien="t1", last_assistant_message="Đang soi, giờ mình tóm tắt cho bạn."))
+
 # nâng cấp: đồ của người dùng không được mất
 g = T / "sang-nay/tro-ly-ai"
 cai(T / "sang-nay")
