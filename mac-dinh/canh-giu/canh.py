@@ -53,16 +53,20 @@ def viec_da_lam(tu="", het=False):
     return ra
 
 
-def chuyen_cu(tu="", het=False):
-    """Các lần nhờ trước và câu trả lời, cũ trước."""
+def chuyen_cu(tu="", het=False, day_du=False):
+    """Các lần nhờ trước và câu trả lời, cũ trước. Tìm trong cả câu trả lời, kể cả phần không in ra."""
     ra, mo, can = [], {}, khong_dau(tu).split()
     for x in doc_so(het):
         if x["buoc"] == "nho":
-            mo[x["phien"]] = [x["luc"][:16], x["chu"], "(lượt này chưa trả lời xong)"]
+            if x["phien"] in mo and not mo[x["phien"]][2]:          # nhắn thêm khi máy đang làm dở
+                mo[x["phien"]][2] = ["(không có câu trả lời riêng, xem lần nhờ kế tiếp của phiên đó)"]
+            mo[x["phien"]] = [x["luc"][:16], x["chu"], []]
             ra.append(mo[x["phien"]])
         elif x["buoc"] == "het" and x["phien"] in mo:
-            mo[x["phien"]][2] = x.get("chu") or "(không ghi được câu trả lời)"
-    return [d for d in (f"{luc} | nhờ: \"{gon(nho, 400)}\" | trả lời: {gon(tra, 700)}" for luc, nho, tra in ra) if all(k in khong_dau(d) for k in can)]
+            mo[x["phien"]][2].append(x.get("chu") or "(không ghi được câu trả lời)")          # một lần nhờ có thể được trả lời nhiều đợt
+    ra = [(luc, nho, "\n\n".join(tra) or "(lượt này chưa trả lời xong)") for luc, nho, tra in ra]
+    ra = [x for x in ra if all(k in khong_dau(" ".join(x)) for k in can)]
+    return [f"## {luc}\nNhờ: {nho}\n\nTrả lời: {tra}\n" if day_du else f"{luc} | nhờ: \"{gon(nho, 400)}\" | trả lời: {gon(tra, 700)}" for luc, nho, tra in ra]
 
 
 def khong_dau(s):
@@ -112,7 +116,7 @@ def pham(chu):
 # ---------- chụp lại folder ----------
 def git(*a):
     return subprocess.run(["git", "--git-dir", str(KHO), "--work-tree", str(VIEC), "-c", "core.quotepath=off", "-c", "user.name=tro-ly", "-c", "user.email=tro-ly@localhost", *a],
-                          capture_output=True, text=True, errors="replace", env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+                          cwd=VIEC, capture_output=True, text=True, errors="replace", env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
 
 
 def chup(vi):
@@ -126,6 +130,14 @@ def chup(vi):
         git("add", "-A")
         if git("diff", "--cached", "--quiet").returncode:
             git("commit", "-qm", gon(vi, 80) or "chụp")
+
+
+def do_tam():
+    """Thứ mới sinh ra trong lượt này mà có vẻ để sai chỗ: (tệp lệnh hay trung gian, tệp nằm thẳng trong _du-an). Chỉ xét tệp chưa có trong bản chụp đầu lượt, nên tệp sẵn có của người dùng không bị nhắc."""
+    moi = [Path(x) for x in git("ls-files", "--others", "-z").stdout.split("\0") if x]
+    moi = [p for p in moi if not {"_skill", "_du-lieu", "_tha-vao-day", "luu-tru"} & set(p.parts) and p.name != ".DS_Store" and p.parts[0] != ".claude"]
+    ma = [str(p) for p in moi if p.suffix.lower() in (".sh", ".py", ".js", ".tmp")]
+    return ma, [str(p) for p in moi if p.parent == Path("_du-an") and str(p) not in ma and not p.name.startswith("~$")]
 
 
 def sao_luu():
@@ -181,8 +193,12 @@ def trong_nha(chu=None):
     return set().union(*(dia_chi(d) for d in chu.splitlines() if d.lstrip("- *").lower().startswith("người trong nhà")), set())
 
 
+def rac_windows(p):
+    return p.name.endswith("Zone.Identifier")           # Windows tự sinh cạnh tệp tải về, không có nội dung
+
+
 def tep_nguon():
-    return [p for p in sorted(VIEC.rglob("_du-lieu/**/*")) if p.is_file() and p.name[0] not in ".~" and "luu-tru" not in p.parts]
+    return [p for p in sorted(VIEC.rglob("_du-lieu/**/*")) if p.is_file() and p.name[0] not in ".~" and "luu-tru" not in p.parts and not rac_windows(p)]
 
 
 def co_chu(p, chu):
@@ -351,17 +367,22 @@ def mo_phien(d):
         subprocess.Popen([sys.executable, "-B", __file__, "sao-luu"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     ds, ra = doc_so(), [f"Bây giờ là {dt.datetime.now():%H:%M ngày %d/%m/%Y}."]
     viec = []
-    for p in sorted(p for p in VIEC.rglob("*") if p.is_dir() and not any(x[0] in "._" or x == "luu-tru" for x in p.relative_to(VIEC).parts)):
+    for p in sorted(p for p in VIEC.rglob("*") if p.is_dir()):
+        phan = p.relative_to(VIEC).parts
+        phan = phan[1:] if phan[0] == "_du-an" else phan          # việc nằm trong _du-an/. Bản trước để ngay ở gốc, vẫn nhận
+        if not phan or any(x[0] in "._" or x == "luu-tru" for x in phan):
+            continue
         chu = (p / "QUY-DINH.md").read_text(errors="replace") if (p / "QUY-DINH.md").is_file() else ""
-        if chu or p.parent == VIEC:
+        if chu or len(phan) == 1:
             viec.append(f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in [next((d.strip("# ") for d in chu.splitlines() if d.strip()), "chưa có QUY-DINH.md"), next((d.strip() for d in chu.splitlines() if d.lower().startswith("khi nào")), "")] if x))
-    ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào, mọi thứ ở gốc"))
+    ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào"))
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in nguon[:60]) or "- chưa có") + (f"\n- và {len(nguon) - 60} tệp nữa" if len(nguon) > 60 else ""))
-    if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "mac-dinh") and not p.name.startswith(("ban-sua-", "gop-y"))]:
+    if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "mac-dinh") and not p.name.startswith(("ban-sua-", "gop-y"))
+                 and not any((c / "SKILL.md").is_file() and p != c / "SKILL.md" for c in p.parents if VIEC in c.parents)]:          # tài liệu kèm của một kỹ năng đã cài thì không kể riêng
         dau = lambda p: " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|dựa trên|description)\s*:", d))
         ra.append("Cách làm và bộ kiểm riêng của người dùng, dùng thay bản mặc định khi đúng việc:\n" + "\n".join(f"- {p.relative_to(VIEC)} {dau(p)}".rstrip() for p in rieng[:60]))
-    if tha := [p for p in (VIEC / "_tha-vao-day").rglob("*") if p.is_file() and p.name[0] != "."]:
+    if tha := [p for p in (VIEC / "_tha-vao-day").rglob("*") if p.is_file() and p.name[0] != "." and not rac_windows(p)]:
         ra.append(f"_tha-vao-day/ đang có {len(tha)} tệp chưa xếp: " + ", ".join(p.name for p in tha[:12]))
     ra.append("Sổ việc đã làm ra ngoài, code ghi (tìm thêm: ../canh-giu/so \"từ khoá\"):\n" + ("\n".join("- " + gon(x, 480) for x in viec_da_lam()[-10:]) or "- chưa từng gửi hay tạo gì"))
     cuoi = {}
@@ -407,14 +428,30 @@ def main():
     elif sk.startswith("PostToolUse"):
         sau_lenh(d, sk.endswith("Failure"))
     elif sk == "UserPromptSubmit":
+        if d["prompt"].lstrip().startswith("<task-notification>"):          # máy báo agent phụ xong, không phải người dùng nhờ
+            return chup("agent phụ làm xong")
         chup(d["prompt"])
         if not any(x["buoc"] == "soat" and x["luc"][:10] == f"{dt.date.today()}" for x in doc_so()[-3000:]):          # cửa sổ để mở qua đêm
             print(f"Đã sang ngày mới. Bây giờ là {dt.datetime.now():%H:%M ngày %d/%m/%Y}.\n" + soat_ngay()[0])
+        tam = next((x["y"] for x in reversed(doc_so()) if x["buoc"] == "tam"), [])          # nhắc đúng một lần, ở lượt ngay sau
+        if tam:
+            ghi(buoc="tam", y=[])
+        if con := [x for x in tam if (VIEC / x).is_file()]:
+            print("Tệp lệnh hoặc tệp trung gian lượt trước để lại: " + ", ".join(con[:20]) + ". Đã dùng xong thì xoá ngay trong lượt này. Là thứ người dùng nhờ làm ra thì giữ.")
         ghi(buoc="nho", phien=d["session_id"], chu=d["prompt"][:3000])
     elif sk == "Stop" and not d.get("stop_hook_active") and chi_hua(d.get("last_assistant_message") or ""):
-        print(json.dumps({"decision": "block", "reason": "Người dùng mới chỉ thấy lời hứa. Viết luôn kết quả đầy đủ: đã làm gì, con số chính, điều cần chú ý, việc cần họ quyết."}, ensure_ascii=False))
+        print(json.dumps({"decision": "block", "reason": "Người dùng mới chỉ thấy lời hứa. Viết luôn kết quả đầy đủ: đã làm gì, con số chính, điều cần chú ý, việc cần họ quyết. Còn chờ người soi thì đợi soi xong, hoặc nói rõ đang soi gì, chưa nêu con số hay kết luận."}, ensure_ascii=False))
     elif sk == "Stop":
-        ghi(buoc="het", phien=d["session_id"], chu=(d.get("last_assistant_message") or "")[:1500])
+        ghi(buoc="het", phien=d["session_id"], chu=(d.get("last_assistant_message") or "")[:20_000])
+        if d.get("stop_hook_active"):          # đã nhắc trong lượt này rồi
+            return
+        ma, lac = do_tam()
+        if ma:
+            ghi(buoc="tam", y=ma)
+        nhac = [f"Tệp lệnh hoặc tệp trung gian mới để trong cong-viec: {', '.join(ma[:20])}. Dùng xong rồi thì xoá. Người dùng nhờ làm ra nó, hoặc còn phải tự chạy nó, thì giữ."] if ma else []
+        nhac += [f"Tệp mới nằm thẳng trong _du-an: {', '.join(lac[:20])}. Chuyển vào _du-an/<tên việc>/ của nó, chưa có thì tạo kèm QUY-DINH.md."] if lac else []
+        if nhac:
+            print(json.dumps({"decision": "block", "reason": "\n".join(nhac) + "\nNgười dùng đã thấy câu trả lời vừa rồi, đừng chép lại. Xong thì nói một câu: đã dọn gì, tệp nào nay nằm ở đâu."}, ensure_ascii=False))
     elif sk == "SessionStart":
         mo_phien(d)
 

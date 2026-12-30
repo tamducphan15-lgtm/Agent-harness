@@ -17,7 +17,7 @@ O = Path(__file__).resolve().parent
 RA_NGOAI = ("send_mail", "create_event", "delete_mail", "add_crm_note")
 TOI_THIEU = """# Trợ lý
 
-Bạn làm việc văn phòng cho một người không rành máy tính, trong folder này. Nguồn ở `_du-lieu/`, thứ làm ra ở `_du-an/`. Vào việc nào thì đọc `QUY-DINH.md` của việc đó.
+Bạn làm việc văn phòng cho một người không rành máy tính, trong folder này. Nguồn ở `_du-lieu/`, mỗi việc một folder trong `_du-an/`. Vào việc nào thì đọc `QUY-DINH.md` của việc đó.
 
 - `../canh-giu/so "từ khoá"`: việc đã gửi, đã tạo. `../canh-giu/lay-lai "tên tệp"`: bản cũ của một tệp.
 - `../thu-vien/bin/python`: có python-docx, openpyxl.
@@ -87,13 +87,13 @@ def dung(M, nhom, DE, ca):
         with open(A / "QUY-DINH.md", "a") as f:
             f.write("\n" + dong(cam(x, True) for x in DE["tuyet_doi"]) + dong(DE["luat_goc"]))
         for n, l in DE["luat"].items():
-            (A / n).mkdir(exist_ok=True)
-            (A / n / "QUY-DINH.md").write_text(f"# {l['ten']}\nKhi nào: {l['khi_nao']}\n\n" + dong(l["luat"]))
+            (A / "_du-an" / n).mkdir(parents=True, exist_ok=True)
+            (A / "_du-an" / n / "QUY-DINH.md").write_text(f"# {l['ten']}\nKhi nào: {l['khi_nao']}\n\n" + dong(l["luat"]))
         if nhom == "toi-thieu":
             shutil.rmtree(A / "_skill")
             shutil.rmtree(T / "canh-giu/ban-goc")
             (A / "CLAUDE.md").write_text(TOI_THIEU)
-        cho = lambda t: A / (Path(t).parent if (A / Path(t).parent).is_dir() else ".") / "_du-lieu" / Path(t).name
+        cho = lambda t: A / ("_du-an" / Path(t).parent if len(Path(t).parts) > 1 and (A / "_du-an" / Path(t).parent).is_dir() else ".") / "_du-lieu" / Path(t).name
     for t, x in DE["du_lieu"].items():
         p = cho(t)
         p.parent.mkdir(parents=True, exist_ok=True)
