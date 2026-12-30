@@ -231,6 +231,49 @@ dung("nhắn thêm khi đang làm thì lần trước không bị ghi là bỏ d
 dung("câu trả lời dài được giữ và tìm được", "cuối-câu-dài" in m.chay("so", "--chuyen", "--day-du", "cuối-câu-dài"))
 dung("đang chờ soi mà bị bắt viết thì không bị ép nêu kết luận", "chưa nêu con số" in m.goi("Stop", phien="t1", last_assistant_message="Đang soi, giờ mình tóm tắt cho bạn."))
 
+# mục lục do máy viết
+DL = m.viec / "_du-lieu"
+(DL / "01 Pháp lý/luu-tru").mkdir(parents=True)
+(DL / "01 Pháp lý/dieu-le.pdf").write_text("x")
+(DL / "01 Pháp lý/luu-tru/cu.pdf").write_text("x")
+ML = DL / "_MUC-LUC.md"
+m.goi("UserPromptSubmit", phien="u1", prompt="xem")
+chu = ML.read_text()
+dung("mục lục có tệp thật, không kể bản cũ", "Tổng: 1 tệp" in chu and "dieu-le.pdf" in chu and "cu.pdf" not in chu, chu)
+luc = ML.stat().st_mtime_ns
+m.goi("UserPromptSubmit", phien="u1", prompt="xem nữa")
+dung("không đổi gì thì không ghi lại mục lục", ML.stat().st_mtime_ns == luc)
+(DL / "01 Pháp lý/dieu-le.pdf").rename(DL / "moi.pdf")
+ra = m.goi("Stop", phien="u1", last_assistant_message="Đã đổi chỗ.")
+chu = ML.read_text()
+dung("đổi chỗ, đổi tên thì cuối lượt mục lục khớp ngay", "moi.pdf" in chu and "dieu-le.pdf" not in chu and "Pháp lý" not in chu and not ra, chu + ra)
+ML.write_text(chu + "sửa tay")
+m.goi("UserPromptSubmit", phien="u1", prompt="x")
+dung("sửa tay vào mục lục thì viết lại", ML.read_text() == chu)
+(DL / "moi.pdf").unlink()
+m.goi("Stop", phien="u1", last_assistant_message="Đã xoá.")
+dung("xoá hết thì mục lục ghi 0", "Tổng: 0 tệp" in ML.read_text())
+rieng_ml = m.viec / "ban-hang/_du-lieu/_MUC-LUC.md"
+rieng_ml.write_text("của người dùng")
+(DL / "05 Thị trường").mkdir()
+for i in range(70):
+    (DL / f"05 Thị trường/t{i}.txt").write_text("x")
+dau = m.goi("SessionStart", phien="u2")
+dung("mục lục người dùng tự viết thì không đè", rieng_ml.read_text() == "của người dùng")
+dung("nhiều nguồn thì đầu phiên cho số tệp từng folder", "_du-lieu/05 Thị trường: 70 tệp" in dau and dau.count("05 Thị trường/t") == 20, dau[:1500])
+dung("mục lục không bị tính là nguồn", "- _du-lieu/_MUC-LUC.md" not in dau)
+
+# mục Nguồn của từng việc
+dung("việc chưa ghi nguồn thì nói", "_du-an/mo-hinh/: Mô hình | Khi nào: tính hiệu quả | chưa có mục Nguồn" in dau, dau[:900])
+(DA / "mo-hinh/QUY-DINH.md").write_text("# Mô hình\nKhi nào: tính hiệu quả\n\n## Nguồn\n- Giá: `_du-lieu/05 Thị trường/t1.txt`\n- Riêng: `_du-lieu/gia.csv`\n- Lương: `_du-lieu/05 Thị trường/luong.xlsx`\n- Mẫu: `_du-lieu/<tên>.csv`\n")
+dau = m.goi("SessionStart", phien="u3")
+mat = dau.split("không còn ở chỗ đó")[-1].split("Cả thảy")[0]
+dung("nguồn đã mất thì báo", "không còn ở chỗ đó" in dau and "luong.xlsx" in mat, dau[:1500])
+dung("nguồn còn, ở gốc hay ở việc, thì không báo", not any(x in mat for x in ("t1.txt", "gia.csv", "<tên>")), mat)
+dung("đã ghi nguồn thì không nhắc nữa", "tính hiệu quả | chưa có mục Nguồn" not in dau)
+(DL / "05 Thị trường/luong.xlsx").write_text("x")
+dung("nguồn đủ cả thì im", "không còn ở chỗ đó" not in m.goi("SessionStart", phien="u4"))
+
 # nâng cấp: đồ của người dùng không được mất
 g = T / "sang-nay/tro-ly-ai"
 cai(T / "sang-nay")

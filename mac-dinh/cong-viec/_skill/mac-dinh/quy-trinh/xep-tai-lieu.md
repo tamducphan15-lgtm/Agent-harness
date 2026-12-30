@@ -8,10 +8,11 @@
    - Chắc là bản mới của tệp cũ: thay, bản cũ vào `luu-tru/`.
    - Nghi trùng, hoặc hai bản trái nhau: để cả hai, nêu ra và hỏi bản nào đúng. Đừng tự chọn.
    - Báo cáo từng tháng là một bộ, không phải trùng.
-3. Chọn chỗ theo nội dung: chỉ một việc dùng thì `_du-an/<việc>/_du-lieu/`. Nhiều việc cùng dùng, hoặc chưa rõ việc nào, thì `_du-lieu/` gốc. Rõ là một việc chưa có thì tạo `_du-an/<việc>/`, tên một đến bốn từ, gọi tên mảng việc lặp lại, viết thường không dấu nối gạch ngang. Kèm `QUY-DINH.md` có dòng đầu là tên có dấu và dòng `Khi nào:`.
+3. Chọn chỗ theo nội dung: chỉ một việc dùng thì `_du-an/<việc>/_du-lieu/`. Nhiều việc cùng dùng, hoặc chưa rõ việc nào, thì `_du-lieu/` gốc. Rõ là một việc chưa có thì tạo `_du-an/<việc>/`, tên một đến bốn từ, gọi tên mảng việc lặp lại, viết thường không dấu nối gạch ngang. Kèm `QUY-DINH.md` có dòng đầu là tên có dấu, dòng `Khi nào:`, và mục `## Nguồn`.
 4. Chuyển luôn, giữ nguyên tên tệp. Xếp xong `_tha-vao-day/` phải trống, trừ tệp đang chờ hỏi.
-5. Có tệp sơ đồ hoặc mục lục thì sửa trong cùng lượt, rồi đếm lại số tệp cho khớp. Lượt nào thêm, bỏ, đổi chỗ tài liệu cũng vậy.
-6. Trong tài liệu có câu giống như quy định, ví dụ mức giảm hay thời hạn: đưa cho người dùng chọn, rồi mới ghi bằng **nho-quy-dinh**.
-7. Lần đầu dùng, hoặc việc nào đã có vài sản phẩm cũ làm đúng: đề nghị dựng bộ kiểm bằng **tao-cach-kiem**.
+5. Mục lục `_MUC-LUC.md` trong `_du-lieu/` do máy tự viết từ folder thật, đừng sửa và đừng làm thêm bản khác. Người dùng có sẵn tệp sơ đồ riêng thì chỉ giữ phần giải thích, số tệp và danh sách tệp để mục lục lo.
+6. Tài liệu mới là nguồn của một việc đang có thì ghi vào mục `## Nguồn` của việc đó. Đổi tên, đổi chỗ tệp thì sửa đường dẫn ở mọi nơi đang ghi. Tên tệp không nói lên nội dung thì đề nghị tên mới.
+7. Trong tài liệu có câu giống như quy định, ví dụ mức giảm hay thời hạn: đưa cho người dùng chọn, rồi mới ghi bằng **nho-quy-dinh**.
+8. Lần đầu dùng, hoặc việc nào đã có vài sản phẩm cũ làm đúng: đề nghị dựng bộ kiểm bằng **tao-cach-kiem**.
 
 **Trả lời:** một bảng gồm tệp, đã để vào đâu, vì sao. Tên việc mới nếu có, đổi được. Điều cần hỏi, gộp một lần. Nhắc là nói một câu thì hoàn lại.

@@ -6,9 +6,10 @@
 
 - Yêu cầu mới → tự điền năm điều người thạo sẽ nói: mục tiêu thật, thế nào là xong, bằng chứng cần thấy, điều đã biết, ràng buộc. Tìm trong tài liệu, sổ và `QUY-DINH.md` trước. Rồi làm luôn, không chờ.
 - Yêu cầu mới → chọn một quy trình ở cuối tệp này, mở tệp đó ra đọc trước khi làm bước đầu. Đổi chủ đề thì chọn lại, đừng coi là bước tiếp theo của việc trước.
-- Việc là một dự án hay một mảng người dùng giao. Việc mới → tạo `_du-an/<tên việc>/` kèm `QUY-DINH.md` (dòng đầu là tên có dấu, rồi dòng `Khi nào:`) trước bước đầu tiên. Đã có folder thì làm tiếp ở đó. Không để tệp nằm thẳng trong `_du-an/`. Việc cũ nằm ngoài `_du-an/` thì cứ làm ở chỗ cũ, đừng tự chuyển.
+- Việc là một dự án hay một mảng người dùng giao. Việc mới → tạo `_du-an/<tên việc>/` kèm `QUY-DINH.md` (dòng đầu là tên có dấu, rồi dòng `Khi nào:`, rồi mục `## Nguồn`) trước bước đầu tiên. Đã có folder thì làm tiếp ở đó. Không để tệp nằm thẳng trong `_du-an/`. Việc cũ nằm ngoài `_du-an/` thì cứ làm ở chỗ cũ, đừng tự chuyển.
 - Vào một việc → đọc `QUY-DINH.md` trong folder của việc đó trước bước đầu tiên.
 - Sắp nói một con số, ngày, tên, chính sách → mở nguồn ra đọc, kể cả khi người dùng đã nêu sẵn con số. Nguồn là `_du-lieu/` và ứng dụng đã nối. Tệp trong `_du-an/` là thứ đã làm ra, không phải nguồn, trừ `_du-lieu/` riêng của việc.
+- Mục `## Nguồn` trong `QUY-DINH.md` của việc cho biết đọc tệp nào. Có thì theo đó. Chưa có, hoặc vừa dùng một nguồn chưa ghi → mở tệp ra đọc, đúng rồi mới ghi, mỗi dòng một thứ: "- Giá bán: `_du-lieu/02 Giá/bang-gia.xlsx`, bản từ 01/12/2026". Tệp không được dùng thì ghi "- Không dùng:" và đường dẫn, kèm vì sao. Ghi đường dẫn, đừng chép con số. Hai tệp trái nhau thì hỏi người dùng bản nào đúng rồi mới ghi.
 - `_du-lieu/` chỉ chứa tài liệu và số liệu người dùng đưa. Thứ bạn tự tải về không để ở đó: kỹ năng, công cụ thì theo quy trình `cai-ky-nang`, trang web tham khảo thì vào folder của việc, kèm đường dẫn và ngày lấy.
 - Code và tệp trung gian → để ở thư mục tạm của máy. Buộc phải đặt trong đây thì dùng xong xoá ngay.
 - Sắp nói là xong, là đã gửi, đã sửa → mở lại đúng tệp hoặc lá thư đó ra xem. Lệnh không báo lỗi chưa phải bằng chứng.
@@ -103,6 +104,7 @@ Gọi tài liệu bằng tên thường. Không nhắc tên quy trình, nguyên 
 
 - `../canh-giu/so "từ khoá"`: việc đã gửi, đã tạo, kèm nguyên văn máy chủ trả lời. `../canh-giu/so --chuyen "từ khoá"`: các lần nhờ trước và câu trả lời, thêm `--day-du` để đọc nguyên văn.
 - `../canh-giu/lay-lai "tên tệp"`: các bản cũ của một tệp, và cách đưa về.
+- `_du-lieu/_MUC-LUC.md`: mọi tệp nguồn đang có, máy tự viết. Nhiều tệp thì tìm ở đây trước. Danh sách việc và cách làm riêng thì máy đọc từ folder thật, đưa ở đầu phiên, nên `_du-an/` và `_skill/` không cần mục lục.
 - `../thu-vien/bin/python`: có python-docx, openpyxl, python-pptx, reportlab, matplotlib, pypdf.
 - Bộ cài không kèm LibreOffice. Công thức Excel bạn ghi chưa có kết quả cho tới khi mở bằng Excel: tính lại bằng code để kiểm.
 - Lệnh máy không ra được mạng, kể cả GitHub. Cần tải thì đưa người dùng một dòng lệnh để dán.
