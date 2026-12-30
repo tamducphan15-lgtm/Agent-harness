@@ -204,8 +204,37 @@ def rac_windows(p):
     return p.name.endswith("Zone.Identifier")           # Windows tự sinh cạnh tệp tải về, không có nội dung
 
 
+MUC_LUC, DAU_MUC_LUC = "_MUC-LUC.md", "<!-- Máy tự viết từ folder thật. Đừng sửa tay, lượt sau máy viết lại. -->"
+
+
 def tep_nguon():
-    return [p for p in sorted(VIEC.rglob("_du-lieu/**/*")) if p.is_file() and p.name[0] not in ".~" and "luu-tru" not in p.parts and not rac_windows(p)]
+    return [p for p in sorted(VIEC.rglob("_du-lieu/**/*")) if p.is_file() and p.name[0] not in ".~" and "luu-tru" not in p.parts and not rac_windows(p) and p.name != MUC_LUC]
+
+
+def dem_folder(tep, goc):
+    """[(folder ngay dưới goc, số tệp)], tệp nằm thẳng trong goc xếp đầu."""
+    dem = {}
+    for p in tep:
+        phan = p.relative_to(goc).parts
+        dem[phan[0] if len(phan) > 1 else ""] = dem.get(phan[0] if len(phan) > 1 else "", 0) + 1
+    return sorted(dem.items())
+
+
+def viet_muc_luc():
+    """Mỗi _du-lieu/ một mục lục, viết từ folder thật nên không lệch được. Không đổi gì thì không ghi. Tệp trùng tên mà không phải của máy thì để yên."""
+    nguon = tep_nguon()
+    for goc in VIEC.rglob("_du-lieu"):
+        tep, dich = [p for p in nguon if goc in p.parents], goc / MUC_LUC
+        cu = dich.read_text(errors="replace") if dich.is_file() else ""
+        if not goc.is_dir() or not (tep or cu) or cu and not cu.startswith(DAU_MUC_LUC):
+            continue
+        ra = [DAU_MUC_LUC, "# Mục lục", "", f"Tổng: {len(tep)} tệp. Không kể bản cũ trong `luu-tru/`.", "", "| Folder | Số tệp |", "|---|---|"]
+        ra += [f"| {ten or '(để thẳng ở đây)'} | {n} |" for ten, n in dem_folder(tep, goc)]
+        for cha in sorted({p.parent for p in tep}):
+            ra += ["", f"## {cha.relative_to(goc) if cha != goc else '(để thẳng ở đây)'}", ""]
+            ra += [f"- {p.name} ({p.stat().st_size / 1024:,.0f} KB, sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in tep if p.parent == cha]
+        if (moi := "\n".join(ra) + "\n") != cu:
+            dich.write_text(moi)
 
 
 def co_chu(p, chu):
@@ -369,6 +398,7 @@ def sau_lenh(d, loi):
 
 def mo_phien(d):
     tra_lai = giu_mac_dinh()
+    viet_muc_luc()
     chup("mở phiên")
     if noi_sao_luu():
         subprocess.Popen([sys.executable, "-B", __file__, "sao-luu"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -384,7 +414,11 @@ def mo_phien(d):
             viec.append(f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in [next((d.strip("# ") for d in chu.splitlines() if d.strip()), "chưa có QUY-DINH.md"), next((d.strip() for d in chu.splitlines() if d.lower().startswith("khi nào")), "")] if x))
     ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào"))
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
-    ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in nguon[:60]) or "- chưa có") + (f"\n- và {len(nguon) - 60} tệp nữa" if len(nguon) > 60 else ""))
+    dau_nguon = nguon if len(nguon) <= 60 else nguon[:20]
+    ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in dau_nguon) or "- chưa có"))
+    if len(nguon) > 60:
+        folder = [f"- {goc.relative_to(VIEC)}/{ten}: {n} tệp" for goc in sorted(VIEC.rglob("_du-lieu")) for ten, n in dem_folder([p for p in nguon if goc in p.parents], goc)]
+        ra.append(f"Cả thảy {len(nguon)} tệp nguồn. Tìm tệp khác bằng {MUC_LUC} trong từng _du-lieu/:\n" + "\n".join(folder[:60]))
     if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "mac-dinh") and not p.name.startswith(("ban-sua-", "gop-y"))
                  and not any((c / "SKILL.md").is_file() and p != c / "SKILL.md" for c in p.parents if VIEC in c.parents)]:          # tài liệu kèm của một kỹ năng đã cài thì không kể riêng
         dau = lambda p: " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|dựa trên|description)\s*:", d))
@@ -435,6 +469,7 @@ def main():
     elif sk.startswith("PostToolUse"):
         sau_lenh(d, sk.endswith("Failure"))
     elif sk == "UserPromptSubmit":
+        viet_muc_luc()          # trước khi chụp, để bản chụp có mục lục đúng
         if d["prompt"].lstrip().startswith("<task-notification>"):          # máy báo agent phụ xong, không phải người dùng nhờ
             return chup("agent phụ làm xong")
         chup(d["prompt"])
@@ -450,6 +485,7 @@ def main():
         print(json.dumps({"decision": "block", "reason": "Người dùng mới chỉ thấy lời hứa. Viết luôn kết quả đầy đủ: đã làm gì, con số chính, điều cần chú ý, việc cần họ quyết. Còn chờ người soi thì đợi soi xong, hoặc nói rõ đang soi gì, chưa nêu con số hay kết luận."}, ensure_ascii=False))
     elif sk == "Stop":
         ghi(buoc="het", phien=d["session_id"], chu=(d.get("last_assistant_message") or "")[:20_000])
+        viet_muc_luc()
         if not d.get("stop_hook_active") and (nhac := nhac_don()):
             print(json.dumps({"decision": "block", "reason": nhac + "\nNgười dùng đã thấy câu trả lời vừa rồi, đừng chép lại. Xong thì nói một câu: đã dọn gì, tệp nào nay nằm ở đâu."}, ensure_ascii=False))
     elif sk == "SessionStart":

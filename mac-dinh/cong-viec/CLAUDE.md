@@ -103,6 +103,7 @@ Gọi tài liệu bằng tên thường. Không nhắc tên quy trình, nguyên 
 
 - `../canh-giu/so "từ khoá"`: việc đã gửi, đã tạo, kèm nguyên văn máy chủ trả lời. `../canh-giu/so --chuyen "từ khoá"`: các lần nhờ trước và câu trả lời, thêm `--day-du` để đọc nguyên văn.
 - `../canh-giu/lay-lai "tên tệp"`: các bản cũ của một tệp, và cách đưa về.
+- `_du-lieu/_MUC-LUC.md`: mọi tệp nguồn đang có, máy tự viết. Nhiều tệp thì tìm ở đây trước. Danh sách việc và cách làm riêng thì máy đọc từ folder thật, đưa ở đầu phiên, nên `_du-an/` và `_skill/` không cần mục lục.
 - `../thu-vien/bin/python`: có python-docx, openpyxl, python-pptx, reportlab, matplotlib, pypdf.
 - Bộ cài không kèm LibreOffice. Công thức Excel bạn ghi chưa có kết quả cho tới khi mở bằng Excel: tính lại bằng code để kiểm.
 - Lệnh máy không ra được mạng, kể cả GitHub. Cần tải thì đưa người dùng một dòng lệnh để dán.
