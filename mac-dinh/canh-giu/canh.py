@@ -301,7 +301,7 @@ DUONG_DAN = re.compile(r"`([^`\n]*_du-lieu/[^`\n]*)`")
 
 def la_nguon(dong):
     """Dòng chỉ chỗ lấy số, không phải một quy định."""
-    return bool(DUONG_DAN.search(dong))
+    return bool(DUONG_DAN.search(dong)) or "ứng dụng `" in dong.lower()
 
 
 def goc_cua(p):
@@ -518,7 +518,16 @@ def truoc_lenh(d):
     return "ask", "\n".join(the + (["Quy định tuyệt đối của bạn: " + " / ".join(chat[:4])] if chat else []))
 
 
+def nhac_ngay(su_kien, chu):
+    """Đưa một câu cho trợ lý ngay sau lệnh vừa chạy, đúng lúc dễ quên nhất."""
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": su_kien, "additionalContext": chu}}, ensure_ascii=False))
+
+
 def sau_lenh(d, loi):
+    if d["tool_name"] == "Skill":
+        return None if loi else nhac_ngay(d["hook_event_name"], "Kỹ năng có sẵn của Claude chỉ là đồ nghề cho một bước. Vẫn theo quy trình đang làm và QUY-DINH.md: lấy số từ mục Nguồn, lưu vào _du-an/<việc>/, kiểm và soi trước khi giao. Trái nhau thì bỏ phần của kỹ năng.")
+    if loi and not ra_ngoai(d["tool_name"]):
+        nhac_ngay(d["hook_event_name"], "Ứng dụng báo lỗi nên chưa xem được. Đừng kết luận là không có. Thử lại một lần, vẫn lỗi thì nói rõ ứng dụng nào không xem được và phần nào của câu trả lời còn thiếu vì vậy.")
     kq = d.get("error") if loi else d.get("tool_response")
     if not ra_ngoai(d["tool_name"]):
         if e := sorted(dia_chi(json.dumps(kq, ensure_ascii=False)))[:200]:

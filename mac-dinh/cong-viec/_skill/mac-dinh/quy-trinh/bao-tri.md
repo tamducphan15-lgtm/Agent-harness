@@ -5,7 +5,7 @@
 1. **Gom.** Danh sách máy nhắc ở đầu phiên, `../canh-giu/so --chuyen --tat-ca` từ lần bảo trì trước (dòng cuối của `_skill/rieng/bao-tri.tsv`, chưa có thì 30 ngày), mọi `QUY-DINH.md`, `_skill/rieng/`, `_skill/` của từng việc, `_tha-vao-day/`. Biết có những gì thì đọc các `_MUC-LUC.md`, đừng tự đếm. Nhiều thì chia cho agent phụ, mỗi agent một mảng, chỉ đọc.
 2. **Dọn thứ cũ.**
    - Quy định: gom các dòng nói cùng một chuyện lại cạnh nhau, rồi hỏi từng nhóm có trùng, có trái nhau không. Thêm dòng hết hạn, dòng đã có khoá giữ. Theo kỹ năng **bo-chu-thua**.
-   - Mục `## Nguồn` của từng việc: việc nào chưa có, dòng nào trỏ tới tệp đã mất, hai việc lấy cùng một số từ hai tệp khác nhau, việc thực tế dùng tệp chưa ghi. Đọc tệp rồi đề nghị dòng cần ghi.
+   - Mục `## Nguồn` của từng việc: việc nào chưa có, dòng nào trỏ tới tệp đã mất, dòng ghi ứng dụng `...` nào nay không mở được, hai việc lấy cùng một số từ hai tệp khác nhau, việc thực tế dùng tệp chưa ghi. Đọc tệp rồi đề nghị dòng cần ghi.
    - Nguồn đang dùng mà lâu không cập nhật: hỏi còn đúng không, đừng tự kết luận là cũ.
    - Cách làm riêng chưa ghi `Khi nào:`, hoặc ghi mà hai cách trùng nhau: đề nghị dòng mới.
    - Bộ kiểm cũ hơn nguồn hay quy định: theo kỹ năng **giu-cach-kiem**.

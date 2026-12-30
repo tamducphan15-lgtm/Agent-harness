@@ -70,7 +70,7 @@ Cùng một việc gửi báo giá cho chị Hạnh:
 
 Mẹo phân biệt: **đem câu đó sang một tiệm khác, bỏ hết tên và con số đi, nó còn đúng không?** Còn đúng thì là mặc định. Không thì là riêng.
 
-Khi trái nhau thì theo điều cụ thể hơn: quy định của bạn, rồi cách làm riêng, rồi quy trình, rồi nguyên lý.
+Khi trái nhau thì theo điều cụ thể hơn: quy định của bạn, rồi cách làm riêng, rồi quy trình, rồi nguyên lý, sau cùng là kỹ năng có sẵn của Claude.
 
 ### Mặc định đứng yên, phần riêng khôn lên
 
@@ -147,6 +147,8 @@ Lời dặn thì AI có thể quên. Code thì không, nhưng code không hiểu
 | Không kết thúc bằng lời hứa "để mình báo lại" | Câu trả lời chỉ có lời hứa thì bắt viết kết quả ngay |
 | Mục lục của `_du-lieu/`, `_du-an/`, từng việc và `_skill/` khớp với folder thật | Máy viết lại khi mở, mỗi lần bạn nhờ, và cuối mỗi lượt. AI không phải đếm |
 | Nguồn ghi cho từng việc còn đúng chỗ | Mỗi lần bạn nhờ, máy thử từng đường dẫn trong mục Nguồn. Tệp chỉ đổi tên, đổi chỗ, giống hệt từng byte, thì máy tự sửa đường dẫn và báo bạn. Bị xoá, bị sửa, hoặc có hai tệp giống nhau thì chỉ báo, không tự chọn. Tệp có đúng nội dung không thì vẫn do AI và bạn |
+| Ứng dụng lỗi thì không nói nhầm là "không có" | Ứng dụng báo lỗi là máy nhắc trợ lý ngay. Ứng dụng chưa nối thì chỉ có lời dặn |
+| Kỹ năng có sẵn của Claude không lấn quy trình của bộ này | Mở kỹ năng nào là máy nhắc trợ lý vẫn phải theo quy trình, quy định và chỗ lưu. Nhắc chứ không chặn |
 | Không để lại tệp lệnh tạm, không để tệp nằm rải trong `_du-an/` | Cuối lượt máy tìm tệp mới sinh ra sai chỗ, có thì bắt dọn. Tệp phải giữ lại thì lượt sau nhắc thêm một lần |
 | Code AI viết không làm hại máy | Vùng cách ly của Claude Code: không mạng, không thấy tệp riêng. Vì vậy lệnh máy chạy luôn, không hỏi bạn |
 
@@ -171,7 +173,8 @@ Khoá một quy định thì ghi ngay cuối dòng quy định đó. Bạn cứ 
 ## Sao lưu, nối ứng dụng, cập nhật
 
 - **Sao lưu.** Bộ cài hỏi muốn lưu ra đâu, chọn một folder trên ổ ngoài hoặc OneDrive. Mỗi ngày một tệp zip, giữ 14 bản, bốn ngày không có bản mới thì trợ lý báo. Đổi chỗ thì xoá `canh-giu/noi-sao-luu` rồi chạy lại bộ cài. Lấy lại thì mở tệp zip, chép thứ cần vào `cong-viec`.
-- **Nối ứng dụng.** Gmail, Drive, Lịch: vào claude.ai, **Settings > Connectors**, bấm Connect, mở lại trợ lý.
+- **Nối ứng dụng.** Gmail, Drive, Lịch: vào claude.ai, **Settings > Connectors**, bấm Connect, mở lại trợ lý. Đọc thì trợ lý làm luôn, gửi hay sửa thì hỏi bạn. Số nào lấy từ ứng dụng thì bảo nó ghi vào mục Nguồn của việc, ví dụ ứng dụng `Google Drive`, bảng Kho 2026.
+- **Kỹ năng có sẵn của Claude.** Kỹ năng và plugin trong tài khoản Claude của bạn vẫn dùng được, như đồ nghề cho từng bước. Chúng không nằm trong `_skill/` nên không có trong mục lục. Muốn biết đang có gì thì hỏi: "Bạn đang có kỹ năng và ứng dụng nào?"
 - **Cập nhật.** Tải ZIP mới rồi cài lại. Quy định, tài liệu và cách làm bạn tự thêm không bị đụng. Phần mặc định được thay mới. Lỡ sửa gì trong phần mặc định thì phần sửa được cất sang `_skill/rieng/`.
 
 ## Giấy phép

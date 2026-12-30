@@ -47,6 +47,9 @@ DONG_BO = {
     "--day-du": ["CLAUDE.md", "so", KN + "vi-sao"],
     "luu-tru": ["canh.py", QT + "xep-tai-lieu", QT + "don-dep"],
     "SKILL.md": ["canh.py", QT + "cai-ky-nang"],
+    "ứng dụng `": ["CLAUDE.md", DOC, "canh.py", QT + "bao-tri"],
+    "ỹ năng có sẵn của Claude": ["CLAUDE.md", DOC, "canh.py", QT + "cai-ky-nang", QT + "lam-moi"],
+    "không xem được": ["CLAUDE.md", "canh.py", "agent-phu.md", QT + "tra-loi", QT + "theo-doi"],
     "bao-tri.tsv": ["canh.py", QT + "bao-tri"],
 }
 CG = REPO / "mac-dinh/canh-giu"
@@ -74,6 +77,9 @@ for p, s in buoc.items():
 for x in set(re.findall(r'ghi\(buoc="([\w-]+)"', canh)) | {"tra", "loi"}:
     dung(f"sổ ghi {x} mà không ai đọc", len(re.findall(rf'(?<!buoc=)"{x}"', canh)) >= 1)
 for x in quyen["hooks"]:
+    for y in quyen["hooks"][x]:
+        for z in y.get("matcher", "").split("|"):
+            dung(f"canh.py chưa biết {z} ở {x}", z in ("", "mcp__.*") or f'"{z}"' in canh)
     dung(f"canh.py chưa xử lý sự kiện {x}", f'"{x}"' in canh or x.startswith("PostToolUse") and "PostToolUse" in canh)
 
 
@@ -379,6 +385,14 @@ dau = m.goi("SessionStart", phien="w2")
 dung("quá nhiều thì đầu phiên chỉ tới mục lục, mục lục thì đủ", "mục nữa, xem _du-an/_MUC-LUC.md" in dau and "mục nữa, xem _skill/_MUC-LUC.md" in dau and "viec 89" in (DA / "_MUC-LUC.md").read_text() and "cach-89.md" in (m.viec / "_skill/_MUC-LUC.md").read_text())
 dung("mục lục không bị tính là cách làm riêng hay đồ lạ trong phần mặc định", "- _skill/_MUC-LUC.md" not in dau and "Phần mặc định vừa" not in dau)
 
+# ứng dụng và kỹ năng có sẵn của Claude
+ra = m.goi("PostToolUseFailure", tool_name="mcp__v__search_mail", tool_use_id="e1", tool_input={}, error="401 hết hạn")
+dung("ứng dụng đọc bị lỗi thì nhắc đừng nói là không có", "Đừng kết luận là không có" in json.loads(ra or "{}").get("hookSpecificOutput", {}).get("additionalContext", ""), ra)
+dung("gửi bị lỗi thì không nhắc kiểu đó, sổ vẫn ghi", not m.goi("PostToolUseFailure", tool_name="mcp__v__send_mail", tool_use_id="e2", tool_input={}, error="hỏng"))
+dung("đọc được thì im", not m.goi("PostToolUse", tool_name="mcp__v__search_mail", tool_use_id="e3", tool_input={}, tool_response="không có thư"))
+ra = m.goi("PostToolUse", tool_name="Skill", tool_use_id="e4", tool_input={"skill": "xlsx"}, tool_response={"success": True})
+dung("mở kỹ năng của Claude thì nhắc theo quy trình", "chỉ là đồ nghề" in ra and json.loads(ra)["hookSpecificOutput"]["hookEventName"] == "PostToolUse", ra)
+
 # mục Nguồn không bị coi là quy định, bảo trì biết tới nguồn và mục lục
 import shutil
 (T / "bt").mkdir()
@@ -390,7 +404,7 @@ for i in range(50):
     (V / f"_du-lieu/n{i}.csv").write_text(str(i))
     os.utime(V / f"_du-lieu/n{i}.csv", (cu, cu))
 QV = V / "_du-an/viec/QUY-DINH.md"
-nguon_moi = "".join(f"- Số {i}: `_du-lieu/n{i}.csv`\n" for i in range(45))
+nguon_moi = "".join(f"- Số {i}: `_du-lieu/n{i}.csv`\n- Kho {i}: ứng dụng `Google Drive`, bảng {i}\n" for i in range(45))
 QV.write_text("# Việc\nKhi nào: x\n\n- Quy định A.\n\n## Nguồn\n" + nguon_moi + "- Giá: `_du-lieu/n1.csv`, dùng đến 31/12/2020\n")
 dau = b.goi("SessionStart", phien="b1")
 dung("nhiều dòng nguồn không bị nhắc là nhiều quy định", TU in dau and "đã dài" not in dau, dau[-900:])
