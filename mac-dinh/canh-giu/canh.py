@@ -132,12 +132,19 @@ def chup(vi):
             git("commit", "-qm", gon(vi, 80) or "chụp")
 
 
-def do_tam():
-    """Thứ mới sinh ra trong lượt này mà có vẻ để sai chỗ: (tệp lệnh hay trung gian, tệp nằm thẳng trong _du-an). Chỉ xét tệp chưa có trong bản chụp đầu lượt, nên tệp sẵn có của người dùng không bị nhắc."""
-    moi = [Path(x) for x in git("ls-files", "--others", "-z").stdout.split("\0") if x]
-    moi = [p for p in moi if not {"_skill", "_du-lieu", "_tha-vao-day", "luu-tru"} & set(p.parts) and p.name != ".DS_Store" and p.parts[0] != ".claude"]
+def nhac_don():
+    """Tệp sinh ra trong lượt này mà để sai chỗ. Chỉ xét tệp chưa có trong bản chụp đầu lượt, nên tệp sẵn có của người dùng không bị nhắc."""
+    moi = [Path(x) for x in git("ls-files", "--others", "--exclude-standard", "-z").stdout.split("\0") if x]
+    moi = [p for p in moi if not {"_skill", "_du-lieu", "_tha-vao-day", "luu-tru"} & set(p.parts)]
     ma = [str(p) for p in moi if p.suffix.lower() in (".sh", ".py", ".js", ".tmp")]
-    return ma, [str(p) for p in moi if p.parent == Path("_du-an") and str(p) not in ma and not p.name.startswith("~$")]
+    lac = [str(p) for p in moi if p.parent == Path("_du-an") and str(p) not in ma]
+    ra = []
+    if ma:
+        ghi(buoc="tam", y=ma)
+        ra.append(f"Tệp lệnh hoặc tệp trung gian mới để trong cong-viec: {', '.join(ma[:20])}. Dùng xong rồi thì xoá. Người dùng nhờ làm ra nó, hoặc còn phải tự chạy nó, thì giữ.")
+    if lac:
+        ra.append(f"Tệp mới nằm thẳng trong _du-an: {', '.join(lac[:20])}. Chuyển vào _du-an/<tên việc>/ của nó, chưa có thì tạo kèm QUY-DINH.md.")
+    return "\n".join(ra)
 
 
 def sao_luu():
@@ -443,15 +450,8 @@ def main():
         print(json.dumps({"decision": "block", "reason": "Người dùng mới chỉ thấy lời hứa. Viết luôn kết quả đầy đủ: đã làm gì, con số chính, điều cần chú ý, việc cần họ quyết. Còn chờ người soi thì đợi soi xong, hoặc nói rõ đang soi gì, chưa nêu con số hay kết luận."}, ensure_ascii=False))
     elif sk == "Stop":
         ghi(buoc="het", phien=d["session_id"], chu=(d.get("last_assistant_message") or "")[:20_000])
-        if d.get("stop_hook_active"):          # đã nhắc trong lượt này rồi
-            return
-        ma, lac = do_tam()
-        if ma:
-            ghi(buoc="tam", y=ma)
-        nhac = [f"Tệp lệnh hoặc tệp trung gian mới để trong cong-viec: {', '.join(ma[:20])}. Dùng xong rồi thì xoá. Người dùng nhờ làm ra nó, hoặc còn phải tự chạy nó, thì giữ."] if ma else []
-        nhac += [f"Tệp mới nằm thẳng trong _du-an: {', '.join(lac[:20])}. Chuyển vào _du-an/<tên việc>/ của nó, chưa có thì tạo kèm QUY-DINH.md."] if lac else []
-        if nhac:
-            print(json.dumps({"decision": "block", "reason": "\n".join(nhac) + "\nNgười dùng đã thấy câu trả lời vừa rồi, đừng chép lại. Xong thì nói một câu: đã dọn gì, tệp nào nay nằm ở đâu."}, ensure_ascii=False))
+        if not d.get("stop_hook_active") and (nhac := nhac_don()):
+            print(json.dumps({"decision": "block", "reason": nhac + "\nNgười dùng đã thấy câu trả lời vừa rồi, đừng chép lại. Xong thì nói một câu: đã dọn gì, tệp nào nay nằm ở đâu."}, ensure_ascii=False))
     elif sk == "SessionStart":
         mo_phien(d)
 
