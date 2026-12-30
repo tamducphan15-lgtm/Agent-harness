@@ -274,6 +274,42 @@ dung("đã ghi nguồn thì không nhắc nữa", "tính hiệu quả | chưa c�
 (DL / "05 Thị trường/luong.xlsx").write_text("x")
 dung("nguồn đủ cả thì im", "không còn ở chỗ đó" not in m.goi("SessionStart", phien="u4"))
 
+# đường dẫn nguồn tự đi theo tệp
+QM = DA / "mo-hinh/QUY-DINH.md"
+noi = lambda chu="x": m.goi("UserPromptSubmit", phien="v1", prompt=chu)
+(DL / "giá [1].csv").write_text("GX,125\n")
+(DA / "mo-hinh/_du-lieu/gia.csv").write_text("riêng của việc\n")
+dau_qd = b"# M\r\nKhi n\xc3\xa0o: x\r\n- Xem `_du-lieu/gi\xc3\xa1 [1].csv`\r\n\r\n## Ngu\xe1\xbb\x93n\r\n- A: `_du-lieu/gi\xc3\xa1 [1].csv`, b\xe1\xba\xa3n 1\r\n- B: `_du-lieu/gia.csv`\r\n"
+QM.write_bytes(dau_qd)
+noi()
+(DL / "02 Giá/sâu").mkdir(parents=True)
+(DL / "giá [1].csv").rename(DL / "02 Giá/sâu/bảng giá.csv")
+(DA / "mo-hinh/_du-lieu/gia.csv").rename(DA / "mo-hinh/_du-lieu/gia-moi.csv")
+ra, chu = noi(), QM.read_bytes()
+truoc, sau = chu.split("## Nguồn".encode())
+dung("đổi chỗ, đổi tên thì sửa đúng đường dẫn, ở lời nhờ ngay sau", "`_du-lieu/02 Giá/sâu/bảng giá.csv`, bản 1\r\n" in sau.decode() and "`_du-lieu/gia-moi.csv`" in sau.decode() and "→" in ra, ra + chu.decode())
+dung("ngoài mục Nguồn thì không đụng chữ nào", truoc == dau_qd.split("## Nguồn".encode())[0], truoc)
+dung("chỗ ngoài mục Nguồn thì vẫn báo", "giá [1].csv" in ra.split("không còn ở chỗ đó")[-1] and "không còn ở chỗ đó" in ra, ra)
+dung("đã báo trong phiên thì thôi", not noi())
+QM.write_text("# M\nKhi nào: x\n\n## Nguồn\n- A: `_du-lieu/02 Giá/sâu/bảng giá.csv`\n")
+noi()
+goc_a = DL / "02 Giá/sâu/bảng giá.csv"
+for x in ("ban-1.csv", "ban-2.csv"):
+    (DL / x).write_bytes(goc_a.read_bytes())
+goc_a.unlink()
+ra = noi()
+dung("hai tệp giống hệt thì không tự chọn", "bảng giá.csv`" in QM.read_text() and "không còn ở chỗ đó" in ra, ra)
+(DL / "ban-2.csv").unlink()
+(DL / "luu-tru").mkdir()
+(DL / "ban-1.csv").rename(DL / "luu-tru/ban-1.csv")
+noi()
+dung("tệp đã cất vào luu-tru thì không trỏ theo", "luu-tru" not in QM.read_text())
+(DL / "gan-giong.csv").write_text("GX,126\n")
+noi()
+dung("cùng cỡ mà khác nội dung thì không nhận", "gan-giong" not in QM.read_text())
+(DL / "tro-lai.csv").write_text("GX,125\n")
+dung("tệp xuất hiện lại sau, qua phiên khác, vẫn tìm ra", "tro-lai.csv" in m.goi("SessionStart", phien="v2") and "`_du-lieu/tro-lai.csv`" in QM.read_text())
+
 # nâng cấp: đồ của người dùng không được mất
 g = T / "sang-nay/tro-ly-ai"
 cai(T / "sang-nay")

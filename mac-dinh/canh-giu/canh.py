@@ -238,10 +238,54 @@ def viet_muc_luc():
 
 
 def nguon_mat():
-    """Đường dẫn `_du-lieu/...` ghi trong QUY-DINH.md mà không còn trên folder thật: tệp đã đổi tên, đổi chỗ hoặc bị xoá."""
-    return [f"{p.relative_to(VIEC)} ghi {x}" for p in tep_quy_dinh() if "luu-tru" not in p.parts
-            for x in re.findall(r"`([^`\n]*_du-lieu/[^`\n]*)`", p.read_text(errors="replace"))
+    """[(tệp quy định, đường dẫn)]: `_du-lieu/...` ghi trong QUY-DINH.md mà không còn trên folder thật."""
+    return [(p, x) for p in tep_quy_dinh() if "luu-tru" not in p.parts
+            for x in dict.fromkeys(re.findall(r"`([^`\n]*_du-lieu/[^`\n]*)`", p.read_text(errors="replace")))
             if not re.search(r"[<>*]|\.\.\.|…", x) and not (VIEC / x).exists() and not (p.parent / x).exists()]
+
+
+def ma_cu(p):
+    """Mã nội dung của tệp ngay trước khi nó biến mất, lấy từ kho bản chụp."""
+    if VIEC not in p.parents:
+        return ""
+    ten = p.relative_to(VIEC)
+    lan = git("log", "-1", "--no-renames", "--diff-filter=D", "--format=%H", "--", f":(literal){ten}").stdout.strip()
+    return git("rev-parse", "--verify", "-q", f"{lan}~1:{ten}").stdout.strip() if lan else ""
+
+
+def cho_moi(p, x):
+    """Tệp nguồn duy nhất giống hệt từng byte tệp cũ, hoặc None. Phân vân thì None, để người chọn."""
+    ma = {m for g in {VIEC, p.parent} if (m := ma_cu(g / x))}
+    if len(ma) != 1:
+        return None
+    ma = ma.pop()
+    co = int(git("cat-file", "-s", ma).stdout or 0)
+    giong = [q for q in tep_nguon() if co and q.stat().st_size == co and hashlib.sha1(b"blob %d\0" % co + q.read_bytes()).hexdigest() == ma]
+    return giong[0] if len(giong) == 1 and "`" not in giong[0].name else None
+
+
+def giu_nguon(phien):
+    """Tệp nguồn chỉ đổi tên, đổi chỗ thì sửa đường dẫn trong mục Nguồn, không đụng chữ khác. Còn lại chỉ báo. Gọi sau chup(), để luôn có bản trước khi sửa. Mỗi phiên nghe mỗi chuyện một lần."""
+    sua, mat = [], []
+    for p, x in nguon_mat():
+        q, chu = cho_moi(p, x), p.read_bytes().decode("utf-8", "surrogateescape")
+        if q:
+            y = str(q.relative_to(p.parent if p.parent in q.parents else VIEC))
+            moi = re.sub(r"(?ims)^#+[ \t]*nguồn\b.*?(?=^#|\Z)", lambda m: m[0].replace(f"`{x}`", f"`{y}`"), chu)
+            if moi != chu:
+                p.write_bytes(moi.encode("utf-8", "surrogateescape"))
+                sua.append(f"{p.relative_to(VIEC)}: {x} → {y}")
+                if f"`{x}`" not in moi:          # còn thì là ở ngoài mục Nguồn, chỉ báo
+                    continue
+        mat.append(f"{p.relative_to(VIEC)} ghi {x}")
+    da = {y for x in doc_so() if x["buoc"] == "nguon" and x["phien"] == phien for y in x["y"]}
+    ra = []
+    if sua:
+        ra.append("Tệp nguồn đã đổi tên hoặc đổi chỗ, nội dung y nguyên. Máy đã sửa đường dẫn trong mục Nguồn, báo người dùng một câu:\n" + "\n".join("- " + x for x in sua))
+    if moi := [x for x in mat if x not in da]:
+        ghi(buoc="nguon", phien=phien, y=moi)
+        ra.append("Nguồn ghi trong quy định mà không còn ở chỗ đó, và máy không tìm được đúng một tệp giống hệt. Tìm xem nó đổi thành tệp nào, hỏi người dùng rồi mới sửa đường dẫn. Đừng tự thay bằng tệp khác:\n" + "\n".join("- " + x for x in moi[:20]))
+    return "\n\n".join(ra)
 
 
 def co_chu(p, chu):
@@ -423,8 +467,8 @@ def mo_phien(d):
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     dau_nguon = nguon if len(nguon) <= 60 else nguon[:20]
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in dau_nguon) or "- chưa có"))
-    if mat := nguon_mat():
-        ra.append("Nguồn ghi trong quy định mà không còn ở chỗ đó. Tìm tệp ấy nay ở đâu rồi sửa đường dẫn. Không thấy thì báo người dùng, đừng tự thay bằng tệp khác:\n" + "\n".join("- " + x for x in mat[:20]))
+    if x := giu_nguon(d["session_id"]):
+        ra.append(x)
     if len(nguon) > 60:
         folder = [f"- {goc.relative_to(VIEC)}/{ten}: {n} tệp" for goc in sorted(VIEC.rglob("_du-lieu")) for ten, n in dem_folder([p for p in nguon if goc in p.parents], goc)]
         ra.append(f"Cả thảy {len(nguon)} tệp nguồn. Tìm tệp khác bằng {MUC_LUC} trong từng _du-lieu/:\n" + "\n".join(folder[:60]))
@@ -482,6 +526,8 @@ def main():
         if d["prompt"].lstrip().startswith("<task-notification>"):          # máy báo agent phụ xong, không phải người dùng nhờ
             return chup("agent phụ làm xong")
         chup(d["prompt"])
+        if x := giu_nguon(d["session_id"]):
+            print(x)
         if not any(x["buoc"] == "soat" and x["luc"][:10] == f"{dt.date.today()}" for x in doc_so()[-3000:]):          # cửa sổ để mở qua đêm
             print(f"Đã sang ngày mới. Bây giờ là {dt.datetime.now():%H:%M ngày %d/%m/%Y}.\n" + soat_ngay()[0])
         tam = next((x["y"] for x in reversed(doc_so()) if x["buoc"] == "tam"), [])          # nhắc đúng một lần, ở lượt ngay sau
