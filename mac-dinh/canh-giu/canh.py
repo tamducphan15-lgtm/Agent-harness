@@ -137,7 +137,7 @@ def nhac_don():
     moi = [Path(x) for x in git("ls-files", "--others", "--exclude-standard", "-z").stdout.split("\0") if x]
     moi = [p for p in moi if not {"_skill", "_du-lieu", "_tha-vao-day", "luu-tru"} & set(p.parts)]
     ma = [str(p) for p in moi if p.suffix.lower() in (".sh", ".py", ".js", ".tmp")]
-    lac = [str(p) for p in moi if p.parent == Path("_du-an") and str(p) not in ma]
+    lac = [str(p) for p in moi if p.parent == Path("_du-an") and str(p) not in ma and p.name != MUC_LUC]
     ra = []
     if ma:
         ghi(buoc="tam", y=ma)
@@ -220,21 +220,80 @@ def dem_folder(tep, goc):
     return sorted(dem.items())
 
 
-def viet_muc_luc():
-    """Mỗi _du-lieu/ một mục lục, viết từ folder thật nên không lệch được. Không đổi gì thì không ghi. Tệp trùng tên mà không phải của máy thì để yên."""
-    nguon = tep_nguon()
-    for goc in VIEC.rglob("_du-lieu"):
-        tep, dich = [p for p in nguon if goc in p.parents], goc / MUC_LUC
-        cu = dich.read_text(errors="replace") if dich.is_file() else ""
-        if not goc.is_dir() or not (tep or cu) or cu and not cu.startswith(DAU_MUC_LUC):
+def cac_viec():
+    """[(folder, chữ trong QUY-DINH.md)]. Việc nằm trong _du-an/. Bản trước để ngay ở gốc, vẫn nhận."""
+    ra = []
+    for p in sorted(p for p in VIEC.rglob("*") if p.is_dir()):
+        phan = p.relative_to(VIEC).parts
+        phan = phan[1:] if phan[0] == "_du-an" else phan
+        if not phan or any(x[0] in "._" or x == "luu-tru" for x in phan):
             continue
-        ra = [DAU_MUC_LUC, "# Mục lục", "", f"Tổng: {len(tep)} tệp. Không kể bản cũ trong `luu-tru/`.", "", "| Folder | Số tệp |", "|---|---|"]
-        ra += [f"| {ten or '(để thẳng ở đây)'} | {n} |" for ten, n in dem_folder(tep, goc)]
-        for cha in sorted({p.parent for p in tep}):
-            ra += ["", f"## {cha.relative_to(goc) if cha != goc else '(để thẳng ở đây)'}", ""]
-            ra += [f"- {p.name} ({p.stat().st_size / 1024:,.0f} KB, sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in tep if p.parent == cha]
-        if (moi := "\n".join(ra) + "\n") != cu:
+        chu = (p / "QUY-DINH.md").read_text(errors="replace") if (p / "QUY-DINH.md").is_file() else ""
+        if chu or len(phan) == 1:
+            ra.append((p, chu))
+    return ra
+
+
+def dong_viec(p, chu):
+    dau = lambda dat, thieu: next((d.strip("# ") for d in chu.splitlines() if dat(d)), thieu)
+    o = [dau(str.strip, "chưa có QUY-DINH.md"), dau(lambda d: d.lower().startswith("khi nào"), ""), "" if re.search(r"(?mi)^#+ *nguồn", chu) else "chưa có mục Nguồn"]
+    return f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in o if x)
+
+
+def cach_rieng():
+    """Cách làm và bộ kiểm của người dùng. Kỹ năng đã cài thì chỉ kể SKILL.md, không kể tài liệu kèm."""
+    return [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "mac-dinh") and p.name != MUC_LUC and not p.name.startswith(("ban-sua-", "gop-y"))
+            and not any((c / "SKILL.md").is_file() and p != c / "SKILL.md" for c in p.parents if VIEC in c.parents)]
+
+
+def dong_cach(p):
+    return f"- {p.relative_to(VIEC)} " + " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|dựa trên|description)\s*:", d))
+
+
+def san_pham(viec):
+    """Thứ đã làm ra của một việc: mọi tệp trong đó, trừ nguồn, cách làm, bản cũ và tệp máy tự sinh."""
+    return [p for p in sorted(viec.rglob("*")) if p.is_file() and p.name[0] not in ".~" and p.name not in ("QUY-DINH.md", MUC_LUC) and not {"_du-lieu", "_skill", "luu-tru"} & set(p.relative_to(viec).parts) and not rac_windows(p)]
+
+
+def ke_tep(tep, goc):
+    ra = [f"Tổng: {len(tep)} tệp. Không kể bản cũ trong `luu-tru/`.", "", "| Folder | Số tệp |", "|---|---|"]
+    ra += [f"| {ten or '(để thẳng ở đây)'} | {n} |" for ten, n in dem_folder(tep, goc)]
+    theo = {}
+    for p in tep:
+        theo.setdefault(p.parent, []).append(p)
+    for cha, ds in sorted(theo.items()):
+        ra += ["", f"## {cha.relative_to(goc) if cha != goc else '(để thẳng ở đây)'}", ""]
+        ra += [f"- {p.name} ({p.stat().st_size / 1024:,.0f} KB, sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in ds]
+    return ra
+
+
+def viet_muc_luc():
+    """Mục lục của _du-lieu/, _du-an/, từng việc và _skill/, viết từ folder thật nên không lệch được."""
+    def viet(goc, ten, than, co):
+        """Không đổi gì thì không ghi. Chưa có gì để kể thì không tạo. Tệp trùng tên mà không phải của máy thì để yên."""
+        dich = goc / MUC_LUC
+        cu = dich.read_text(errors="replace") if dich.is_file() else ""
+        moi = "\n".join([DAU_MUC_LUC, f"# Mục lục {ten}", "", *than]) + "\n"
+        if (co or cu) and moi != cu and (not cu or cu.startswith(DAU_MUC_LUC)):
             dich.write_text(moi)
+    nguon, viec, rieng = tep_nguon(), cac_viec(), cach_rieng()
+    for goc in [p for p in VIEC.rglob("_du-lieu") if p.is_dir()]:
+        tep = [p for p in nguon if goc in p.parents]
+        viet(goc, "tài liệu", ke_tep(tep, goc), tep)
+    dong = []
+    for p, chu in viec:
+        tep = san_pham(p)
+        moi_nhat = f", sửa gần nhất {dt.datetime.fromtimestamp(max(x.stat().st_mtime for x in tep)):%d/%m/%Y}" if tep else ""
+        dong.append(f"{dong_viec(p, chu)} | {len(tep)} tệp{moi_nhat}")
+        if p.parent in (VIEC, VIEC / "_du-an"):          # việc con đã nằm trong mục lục của việc cha
+            viet(p, "thứ đã làm ra", ke_tep(tep, p), tep)
+    if (VIEC / "_du-an").is_dir():
+        viet(VIEC / "_du-an", "các việc", [f"Tổng: {len(viec)} việc.", "", *dong], viec)
+    if (VIEC / "_skill").is_dir():
+        than = [f"Tổng: {len(rieng)} cách làm riêng.", "", "## Riêng", "", *(d if ":" in d else d + "(chưa ghi khi nào dùng)" for d in map(dong_cach, rieng))]
+        for nhom in ("quy-trinh", "ky-nang", "nguyen-ly"):
+            than += ["", f"## Mặc định, {nhom}", ""] + [f"- {p.stem}: {gon(next(iter(p.read_text(errors='replace').splitlines()), '').strip('# '))}" for p in sorted((VIEC / "_skill" / "mac-dinh" / nhom).glob("*.md"))]
+        viet(VIEC / "_skill", "cách làm", than, True)
 
 
 def nguon_mat():
@@ -454,16 +513,8 @@ def mo_phien(d):
     if noi_sao_luu():
         subprocess.Popen([sys.executable, "-B", __file__, "sao-luu"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     ds, ra = doc_so(), [f"Bây giờ là {dt.datetime.now():%H:%M ngày %d/%m/%Y}."]
-    viec = []
-    for p in sorted(p for p in VIEC.rglob("*") if p.is_dir()):
-        phan = p.relative_to(VIEC).parts
-        phan = phan[1:] if phan[0] == "_du-an" else phan          # việc nằm trong _du-an/. Bản trước để ngay ở gốc, vẫn nhận
-        if not phan or any(x[0] in "._" or x == "luu-tru" for x in phan):
-            continue
-        chu = (p / "QUY-DINH.md").read_text(errors="replace") if (p / "QUY-DINH.md").is_file() else ""
-        if chu or len(phan) == 1:
-            viec.append(f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in [next((d.strip("# ") for d in chu.splitlines() if d.strip()), "chưa có QUY-DINH.md"), next((d.strip() for d in chu.splitlines() if d.lower().startswith("khi nào")), ""), "" if re.search(r"(?mi)^#+ *nguồn", chu) else "chưa có mục Nguồn"] if x))
-    ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào"))
+    het = lambda ds, n, o: "\n".join(ds[:n]) + (f"\n- và {len(ds) - n} mục nữa, xem {o}/{MUC_LUC}" if len(ds) > n else "")
+    ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + (het([dong_viec(*x) for x in cac_viec()], 80, "_du-an") or "- chưa có việc nào"))
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     dau_nguon = nguon if len(nguon) <= 60 else nguon[:20]
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in dau_nguon) or "- chưa có"))
@@ -472,10 +523,8 @@ def mo_phien(d):
     if len(nguon) > 60:
         folder = [f"- {goc.relative_to(VIEC)}/{ten}: {n} tệp" for goc in sorted(VIEC.rglob("_du-lieu")) for ten, n in dem_folder([p for p in nguon if goc in p.parents], goc)]
         ra.append(f"Cả thảy {len(nguon)} tệp nguồn. Tìm tệp khác bằng {MUC_LUC} trong từng _du-lieu/:\n" + "\n".join(folder[:60]))
-    if rieng := [p for p in sorted(VIEC.rglob("_skill/**/*.md")) if p.relative_to(VIEC).parts[:2] != ("_skill", "mac-dinh") and not p.name.startswith(("ban-sua-", "gop-y"))
-                 and not any((c / "SKILL.md").is_file() and p != c / "SKILL.md" for c in p.parents if VIEC in c.parents)]:          # tài liệu kèm của một kỹ năng đã cài thì không kể riêng
-        dau = lambda p: " ".join(gon(d, 140) for d in p.read_text(errors="replace").splitlines()[:12] if re.match(r"(?i)(khi nào|thay cho|dựa trên|description)\s*:", d))
-        ra.append("Cách làm và bộ kiểm riêng của người dùng, dùng thay bản mặc định khi đúng việc:\n" + "\n".join(f"- {p.relative_to(VIEC)} {dau(p)}".rstrip() for p in rieng[:60]))
+    if rieng := cach_rieng():
+        ra.append("Cách làm và bộ kiểm riêng của người dùng, dùng thay bản mặc định khi đúng việc:\n" + het([dong_cach(p).rstrip() for p in rieng], 60, "_skill"))
     if tha := [p for p in (VIEC / "_tha-vao-day").rglob("*") if p.is_file() and p.name[0] != "." and not rac_windows(p)]:
         ra.append(f"_tha-vao-day/ đang có {len(tha)} tệp chưa xếp: " + ", ".join(p.name for p in tha[:12]))
     ra.append("Sổ việc đã làm ra ngoài, code ghi (tìm thêm: ../canh-giu/so \"từ khoá\"):\n" + ("\n".join("- " + gon(x, 480) for x in viec_da_lam()[-10:]) or "- chưa từng gửi hay tạo gì"))

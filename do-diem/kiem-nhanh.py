@@ -310,6 +310,34 @@ dung("cùng cỡ mà khác nội dung thì không nhận", "gan-giong" not in QM
 (DL / "tro-lai.csv").write_text("GX,125\n")
 dung("tệp xuất hiện lại sau, qua phiên khác, vẫn tìm ra", "tro-lai.csv" in m.goi("SessionStart", phien="v2") and "`_du-lieu/tro-lai.csv`" in QM.read_text())
 
+# mục lục của _du-an, từng việc, _skill
+noi = lambda: m.goi("UserPromptSubmit", phien="w1", prompt="x")
+(DA / "mo-hinh/bao-cao/thang 1").mkdir(parents=True)
+(DA / "mo-hinh/bao-cao/thang 1/ket-qua.xlsx").write_text("x")
+(DA / "mo-hinh/luu-tru/ban-cu.xlsx").write_text("x")
+(DA / "mo-hinh/_skill").mkdir()
+(DA / "mo-hinh/_skill/cach-tinh.md").write_text("Khi nào: tính lãi vay\n")
+(R / "khong-ghi.md").write_text("chỉ có chữ\n")
+noi()
+mv, md, ms = ((x / "_MUC-LUC.md").read_text() for x in (DA / "mo-hinh", DA, m.viec / "_skill"))
+dung("mục lục của việc kê thứ đã làm ra, mọi lớp", "## bao-cao/thang 1" in mv and "ket-qua.xlsx" in mv, mv)
+dung("mục lục của việc không lẫn nguồn, cách làm, bản cũ", not any(x in mv for x in ("gia-moi.csv", "cach-tinh.md", "ban-cu.xlsx", "QUY-DINH.md")), mv)
+dung("mục lục các việc có lúc dùng và số tệp", "_du-an/mo-hinh/: M | Khi nào: x | 2 tệp" in md and "_du-an/chua-dat-ten/" in md and "- ban-hang/" in md, md)
+dung("mục lục cách làm có cả riêng, của việc, và mặc định", all(x in ms for x in ("_du-an/mo-hinh/_skill/cach-tinh.md Khi nào: tính lãi vay", "soi-bang/SKILL.md", "- gui-di: ")) and "phu-luc.md" not in ms, ms[:900])
+dung("cách làm chưa ghi lúc dùng thì mục lục nói", "khong-ghi.md (chưa ghi khi nào dùng)" in ms, ms[:900])
+(DA / "viec-moi").mkdir()
+ra = m.goi("Stop", phien="w1", last_assistant_message="Đã tạo.")
+dung("việc mới vào mục lục ngay cuối lượt, mục lục không bị coi là tệp để rải", "viec-moi" in (DA / "_MUC-LUC.md").read_text() and not ra, ra)
+luc = [(x / "_MUC-LUC.md").stat().st_mtime_ns for x in (DA, DA / "mo-hinh", m.viec / "_skill")]
+noi()
+dung("không đổi gì thì không ghi lại mục lục nào", luc == [(x / "_MUC-LUC.md").stat().st_mtime_ns for x in (DA, DA / "mo-hinh", m.viec / "_skill")])
+for i in range(90):
+    (DA / f"viec {i:02}").mkdir()
+    (R / f"cach-{i:02}.md").write_text("Khi nào: x\n")
+dau = m.goi("SessionStart", phien="w2")
+dung("quá nhiều thì đầu phiên chỉ tới mục lục, mục lục thì đủ", "mục nữa, xem _du-an/_MUC-LUC.md" in dau and "mục nữa, xem _skill/_MUC-LUC.md" in dau and "viec 89" in (DA / "_MUC-LUC.md").read_text() and "cach-89.md" in (m.viec / "_skill/_MUC-LUC.md").read_text())
+dung("mục lục không bị tính là cách làm riêng hay đồ lạ trong phần mặc định", "- _skill/_MUC-LUC.md" not in dau and "Phần mặc định vừa" not in dau)
+
 # nâng cấp: đồ của người dùng không được mất
 g = T / "sang-nay/tro-ly-ai"
 cai(T / "sang-nay")

@@ -113,10 +113,10 @@ tro-ly-ai/
 │  │  └─ rieng/               riêng   cách làm của bạn, nhật ký bảo trì
 │  ├─ _du-lieu/               riêng   tài liệu bạn đưa, nhiều việc cùng dùng
 │  │  └─ _MUC-LUC.md          máy tự viết, luôn khớp với folder
-│  └─ _du-an/                 riêng   mỗi việc một folder con
+│  └─ _du-an/                 riêng   mỗi việc một folder con, có mục lục các việc
 │     └─ ban-hang/            một việc, tên đổi được
 │        ├─ QUY-DINH.md       khi nào dùng, lấy số ở tệp nào, quy định của việc này
-│        ├─ bao-gia-....docx  thứ đã làm ra
+│        ├─ bao-gia-....docx  thứ đã làm ra, kê trong _MUC-LUC.md cạnh đó
 │        ├─ _du-lieu/         nguồn chỉ việc này dùng, nếu có
 │        └─ _skill/           cách làm và cách kiểm của riêng việc này, nếu có
 └─ canh-giu/                  MẶC ĐỊNH phần canh, trợ lý không sửa được
@@ -145,7 +145,7 @@ Lời dặn thì AI có thể quên. Code thì không, nhưng code không hiểu
 | Lỡ xoá, lỡ sửa vẫn lấy lại được | Chụp folder trước mỗi lượt |
 | Phần mặc định không bị sửa, không lẫn đồ riêng | Khoá quyền ghi, và so với bản gốc mỗi lần mở |
 | Không kết thúc bằng lời hứa "để mình báo lại" | Câu trả lời chỉ có lời hứa thì bắt viết kết quả ngay |
-| Mục lục `_du-lieu/` khớp với folder thật | Máy viết lại khi mở, mỗi lần bạn nhờ, và cuối mỗi lượt. AI không phải đếm |
+| Mục lục của `_du-lieu/`, `_du-an/`, từng việc và `_skill/` khớp với folder thật | Máy viết lại khi mở, mỗi lần bạn nhờ, và cuối mỗi lượt. AI không phải đếm |
 | Nguồn ghi cho từng việc còn đúng chỗ | Mỗi lần bạn nhờ, máy thử từng đường dẫn trong mục Nguồn. Tệp chỉ đổi tên, đổi chỗ, giống hệt từng byte, thì máy tự sửa đường dẫn và báo bạn. Bị xoá, bị sửa, hoặc có hai tệp giống nhau thì chỉ báo, không tự chọn. Tệp có đúng nội dung không thì vẫn do AI và bạn |
 | Không để lại tệp lệnh tạm, không để tệp nằm rải trong `_du-an/` | Cuối lượt máy tìm tệp mới sinh ra sai chỗ, có thì bắt dọn. Tệp phải giữ lại thì lượt sau nhắc thêm một lần |
 | Code AI viết không làm hại máy | Vùng cách ly của Claude Code: không mạng, không thấy tệp riêng. Vì vậy lệnh máy chạy luôn, không hỏi bạn |
