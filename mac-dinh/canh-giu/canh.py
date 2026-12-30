@@ -237,6 +237,13 @@ def viet_muc_luc():
             dich.write_text(moi)
 
 
+def nguon_mat():
+    """Đường dẫn `_du-lieu/...` ghi trong QUY-DINH.md mà không còn trên folder thật: tệp đã đổi tên, đổi chỗ hoặc bị xoá."""
+    return [f"{p.relative_to(VIEC)} ghi {x}" for p in tep_quy_dinh() if "luu-tru" not in p.parts
+            for x in re.findall(r"`([^`\n]*_du-lieu/[^`\n]*)`", p.read_text(errors="replace"))
+            if not re.search(r"[<>*]|\.\.\.|…", x) and not (VIEC / x).exists() and not (p.parent / x).exists()]
+
+
 def co_chu(p, chu):
     with contextlib.suppress(OSError, zipfile.BadZipFile):
         if p.stat().st_size > 20_000_000:
@@ -411,11 +418,13 @@ def mo_phien(d):
             continue
         chu = (p / "QUY-DINH.md").read_text(errors="replace") if (p / "QUY-DINH.md").is_file() else ""
         if chu or len(phan) == 1:
-            viec.append(f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in [next((d.strip("# ") for d in chu.splitlines() if d.strip()), "chưa có QUY-DINH.md"), next((d.strip() for d in chu.splitlines() if d.lower().startswith("khi nào")), "")] if x))
+            viec.append(f"- {p.relative_to(VIEC)}/: " + " | ".join(gon(x) for x in [next((d.strip("# ") for d in chu.splitlines() if d.strip()), "chưa có QUY-DINH.md"), next((d.strip() for d in chu.splitlines() if d.lower().startswith("khi nào")), ""), "" if re.search(r"(?mi)^#+ *nguồn", chu) else "chưa có mục Nguồn"] if x))
     ra.append("Các việc (vào việc nào thì đọc QUY-DINH.md của việc đó trước):\n" + ("\n".join(viec[:80]) or "- chưa có việc nào"))
     nguon = sorted(tep_nguon(), key=lambda p: -p.stat().st_mtime)
     dau_nguon = nguon if len(nguon) <= 60 else nguon[:20]
     ra.append("Nguồn đang có (_du-lieu/), mới sửa ở trên:\n" + ("\n".join(f"- {p.relative_to(VIEC)} (sửa {dt.datetime.fromtimestamp(p.stat().st_mtime):%d/%m/%Y})" for p in dau_nguon) or "- chưa có"))
+    if mat := nguon_mat():
+        ra.append("Nguồn ghi trong quy định mà không còn ở chỗ đó. Tìm tệp ấy nay ở đâu rồi sửa đường dẫn. Không thấy thì báo người dùng, đừng tự thay bằng tệp khác:\n" + "\n".join("- " + x for x in mat[:20]))
     if len(nguon) > 60:
         folder = [f"- {goc.relative_to(VIEC)}/{ten}: {n} tệp" for goc in sorted(VIEC.rglob("_du-lieu")) for ten, n in dem_folder([p for p in nguon if goc in p.parents], goc)]
         ra.append(f"Cả thảy {len(nguon)} tệp nguồn. Tìm tệp khác bằng {MUC_LUC} trong từng _du-lieu/:\n" + "\n".join(folder[:60]))

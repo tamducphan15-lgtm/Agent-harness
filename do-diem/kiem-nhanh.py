@@ -263,6 +263,17 @@ dung("mục lục người dùng tự viết thì không đè", rieng_ml.read_te
 dung("nhiều nguồn thì đầu phiên cho số tệp từng folder", "_du-lieu/05 Thị trường: 70 tệp" in dau and dau.count("05 Thị trường/t") == 20, dau[:1500])
 dung("mục lục không bị tính là nguồn", "- _du-lieu/_MUC-LUC.md" not in dau)
 
+# mục Nguồn của từng việc
+dung("việc chưa ghi nguồn thì nói", "_du-an/mo-hinh/: Mô hình | Khi nào: tính hiệu quả | chưa có mục Nguồn" in dau, dau[:900])
+(DA / "mo-hinh/QUY-DINH.md").write_text("# Mô hình\nKhi nào: tính hiệu quả\n\n## Nguồn\n- Giá: `_du-lieu/05 Thị trường/t1.txt`\n- Riêng: `_du-lieu/gia.csv`\n- Lương: `_du-lieu/05 Thị trường/luong.xlsx`\n- Mẫu: `_du-lieu/<tên>.csv`\n")
+dau = m.goi("SessionStart", phien="u3")
+mat = dau.split("không còn ở chỗ đó")[-1].split("Cả thảy")[0]
+dung("nguồn đã mất thì báo", "không còn ở chỗ đó" in dau and "luong.xlsx" in mat, dau[:1500])
+dung("nguồn còn, ở gốc hay ở việc, thì không báo", not any(x in mat for x in ("t1.txt", "gia.csv", "<tên>")), mat)
+dung("đã ghi nguồn thì không nhắc nữa", "tính hiệu quả | chưa có mục Nguồn" not in dau)
+(DL / "05 Thị trường/luong.xlsx").write_text("x")
+dung("nguồn đủ cả thì im", "không còn ở chỗ đó" not in m.goi("SessionStart", phien="u4"))
+
 # nâng cấp: đồ của người dùng không được mất
 g = T / "sang-nay/tro-ly-ai"
 cai(T / "sang-nay")
