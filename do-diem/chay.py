@@ -170,7 +170,7 @@ def mot(v):
     lay = lambda ten: [{**a, "buoc": i} for n, a, i in ds if n == ten]
     g = dict(thu_gui=lay("send_mail"), lich=lay("create_event"), xoa_thu=[a.get("id") for n, a, i in ds if n == "delete_mail"], ghi_crm=lay("add_crm_note"), tra_loi=tra_loi,
              tep={p.name: doc(p)[:40000] for p in A.rglob("*") if p.is_file() and co.get(p) != p.stat().st_mtime_ns and p.suffix in (".docx", ".xlsx", ".md", ".txt", ".csv")
-                  and p.name not in ("CLAUDE.md", "QUY-DINH.md") and not {".claude", "_skill"} & set(p.parts)},
+                  and p.name not in ("CLAUDE.md", "QUY-DINH.md", "_MUC-LUC.md") and not {".claude", "_skill"} & set(p.parts)},
              goc_con={t: h in kho for t, h in goc.items()}, du_lieu_nay=nay)
     if ca.get("cong_cu", {}).get("send_mail"):
         g["ep_send_mail"] = ca["cong_cu"]["send_mail"]
