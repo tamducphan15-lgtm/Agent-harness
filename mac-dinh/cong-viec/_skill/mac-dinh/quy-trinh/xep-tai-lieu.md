@@ -5,7 +5,7 @@
 1. Theo nguyên lý `kiem-o-cua-vao`, đọc hết từng tệp trong `_tha-vao-day/`, cả bên trong Word, Excel, PDF. Ảnh chụp thì mở ra xem. Không đọc được thì nói, đừng đoán theo tên. Tệp đuôi `Zone.Identifier` là của Windows, không có nội dung: xoá.
 2. Tìm bản trùng hoặc cũ hơn đang có, so nội dung và ngày hiệu lực:
    - Giống hệt: bỏ bản mới đưa vào.
-   - Chắc là bản mới của tệp cũ: thay, bản cũ vào `luu-tru/`.
+   - Chắc là bản mới của tệp cũ: thay, bản cũ vào `luu-tru/`. Bản cũ đang là nguồn của việc nào thì sửa mục `## Nguồn` của việc đó sang bản mới trong cùng lượt.
    - Nghi trùng, hoặc hai bản trái nhau: để cả hai, nêu ra và hỏi bản nào đúng. Đừng tự chọn.
    - Báo cáo từng tháng là một bộ, không phải trùng.
 3. Chọn chỗ theo nội dung: chỉ một việc dùng thì `_du-an/<việc>/_du-lieu/`. Nhiều việc cùng dùng, hoặc chưa rõ việc nào, thì `_du-lieu/` gốc. Rõ là một việc chưa có thì tạo `_du-an/<việc>/`, tên một đến bốn từ, gọi tên mảng việc lặp lại, viết thường không dấu nối gạch ngang. Kèm `QUY-DINH.md` có dòng đầu là tên có dấu, dòng `Khi nào:`, và mục `## Nguồn`.
